@@ -736,10 +736,11 @@ useEffect(() => {
       )}
 
       {/*  BOTTOM SPACER (mobile only, matches BottomHeader height) */}
-      {token && <div className="h-[72px] lg:hidden" />}
+      {/* Signed-out visitors get it too (guest tabs), except on the one-viewport onboarding screens. */}
+      {(token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && <div className="h-[72px] lg:hidden" />}
 
       {/* ================= FIXED BOTTOM HEADER (MOBILE) ================= */}
-      {token && (
+      {(token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && (
         <div className="fixed bottom-0 left-0 w-full z-50 lg:hidden">
           <BottomHeader />
         </div>
