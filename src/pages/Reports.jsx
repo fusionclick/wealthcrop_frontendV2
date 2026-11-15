@@ -3,7 +3,6 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import { BarChart3, Download, Printer } from "lucide-react";
 import { getApi, getApiWithToken, postApiWithToken } from "../api/api";
-import { fetchHoldings, fetchStockOrders } from "../api/portfolioApi";
 import { laravelUrl, mergePortfolio, nodeUrl } from "../utils/nodeApi";
 import { stockTradeOrders } from "../utils/stockTrades";
 import {
@@ -516,8 +515,8 @@ export default function Reports() {
 }
 
 /**
- * Broker holdings supply unrealised gains; imported completed delivery trades supply
- * historical transactions and FIFO realised gains. The broker order book is today's activity.
+ * Imported completed delivery trades supply historical transactions and FIFO realised gains.
+ * Broker-linked holdings and the order book were removed in the 2026-11 scope update.
  */
 function StockReport() {
   const [importBroker, setImportBroker] = useState("kotak");
@@ -543,33 +542,6 @@ function StockReport() {
     } catch (error) { setImportMessage(error?.response?.data?.message || "The trade history could not be imported."); }
     finally { setImporting(false); }
   };
-  const { data: holdings = [], isLoading } = useQuery({
-    queryKey: ["stockHoldings"],
-    queryFn: async () => {
-      const res = await fetchHoldings(false);
-      return Array.isArray(res?.data?.data) ? res.data.data : [];
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
-  // The order book is fetched on request: it logs in to the broker, and a failed login is a
-  // toast nobody asked for just by opening a tab.
-  const [book, setBook] = useState(null);
-  const [loadingBook, setLoadingBook] = useState(false);
-
-  const loadBook = async () => {
-    setLoadingBook(true);
-    const res = await fetchStockOrders();
-    setLoadingBook(false);
-    setBook(res?.data?.status ? { rows: res.data.data || [] } : { error: "Your broker's order book is not available — link your broker account (Stocks → Holdings) to see it." });
-  };
-
-  const rows = holdings.map((h) => {
-    const cost = (Number(h.avgPrice) || 0) * (Number(h.qty) || 0);
-    const value = (Number(h.ltp) || 0) * (Number(h.qty) || 0);
-    return { ...h, cost, value, gain: value - cost };
-  });
-  const totals = rows.reduce((a, r) => ({ cost: a.cost + r.cost, value: a.value + r.value }), { cost: 0, value: 0 });
 
   return (
     <div className="space-y-5">
@@ -590,66 +562,6 @@ function StockReport() {
           { key: "scheme_name", label: "Stock" }, { key: "buy_date", label: "Acquired" }, { key: "sell_date", label: "Sold" },
           { key: "units", label: "Quantity" }, { key: "cost", label: "Cost" }, { key: "proceeds", label: "Net proceeds" }, { key: "gain", label: "Capital gain" }, { key: "term", label: "Term" },
         ], "stock-capital-gains")}>Download stock capital gains</button>
-      </div>
-      <div>
-        <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Unrealised gains</p>
-        {isLoading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
-        ) : (
-          <>
-            <Table
-              head={["Stock", "Qty", "Avg cost", "LTP", "Cost", "Value", "Gain"]}
-              rows={rows.map((r) => [
-                r.symbol,
-                r.qty,
-                Number(r.avgPrice).toFixed(2),
-                Number(r.ltp) > 0 ? Number(r.ltp).toFixed(2) : "—",
-                money(r.cost),
-                money(r.value),
-                <span key="g" className={r.gain >= 0 ? "text-emerald-600" : "text-rose-600"}>
-                  {money(r.gain)}
-                  {r.cost > 0 ? ` (${((r.gain / r.cost) * 100).toFixed(2)}%)` : ""}
-                </span>,
-              ])}
-            />
-            {rows.length > 0 && (
-              <p className="text-[11px] text-slate-400 mt-2">
-                Total {money(totals.value)} on a cost of {money(totals.cost)}. Short- or long-term cannot be shown: the
-                broker's holdings feed carries an average cost but no purchase dates.
-              </p>
-            )}
-          </>
-        )}
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">Stock transactions</p>
-          <button
-            type="button"
-            onClick={loadBook}
-            disabled={loadingBook}
-            className="text-xs font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-[#94a3b8] px-3 py-1.5 rounded-md disabled:opacity-50 print:hidden"
-          >
-            {loadingBook ? "Loading…" : book ? "Refresh" : "Load today's order book"}
-          </button>
-        </div>
-        {!book ? (
-          <p className="text-sm text-slate-500 dark:text-[#94a3b8]">
-            Load your broker's current-day orders, including pending and cancelled instructions.
-          </p>
-        ) : book.error ? (
-          <p className="text-sm text-amber-700 dark:text-amber-300">{book.error}</p>
-        ) : (
-          <Table
-            head={["Placed", "Stock", "Side", "Qty", "Price", "Status"]}
-            rows={book.rows.map((o) => [o.placedAt || o.id, o.symbol, o.side, o.qty, Number(o.price) > 0 ? Number(o.price).toFixed(2) : "Market", o.status])}
-          />
-        )}
-        <p className="text-[11px] text-slate-400 mt-2">
-          The broker API returns only the current day's order book, so this is today's activity, not a full trade history.
-          Import completed delivery trades above for historical transactions and FIFO capital gains.
-        </p>
       </div>
     </div>
   );

@@ -27,7 +27,7 @@ const faqs = [
 
 const SUPPORT_EMAIL = "support@wealthcrop.in";
 const INVEST_EMAIL = "invest@wealthcrop.in";
-const CATEGORIES = ["Account & KYC", "Bank or nominee update", "SIP / STP / SWP", "Purchase or redemption", "Statements & tax", "Stocks & F&O", "Other"];
+const CATEGORIES = ["Account & KYC", "Bank or nominee update", "SIP / STP / SWP", "Purchase or redemption", "Statements & tax", "Stocks & ETFs", "Other"];
 const field =
   "mt-1 w-full rounded-lg border border-gray-300 dark:border-[var(--border-color)] bg-white dark:bg-[var(--white-5)] px-3 py-2 text-sm text-gray-900 dark:text-[var(--text-primary)]";
 

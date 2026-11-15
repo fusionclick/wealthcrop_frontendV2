@@ -34,9 +34,6 @@ const Dashboard = () => {
 
  const topTabs = [
   { name: "Explore", link: "explore" },
-  { name: "Holdings", link: "holdings" },
-  { name: "Positions", link: "positions" },
-  { name: "Orders", link: "orders" },
   { name: "Watchlist", link: "watchlist" },
 ];
 

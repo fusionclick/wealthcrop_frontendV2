@@ -97,7 +97,6 @@ test("the investments page shows insights for the selected portfolio and reports
 
 test("a stock is filed into a portfolio as stk:<SYMBOL>", () => {
   assert.match(code("src/hooks/usePortfolios.js"), /source === "stock"\s*\?\s*`stk:\$\{String\(holding\?\.symbol \|\| ""\)\.trim\(\)\.toUpperCase\(\)\}`/);
-  assert.match(code("src/pages/stocks/Holdings.jsx"), /assign\(e\.target\.value \? Number\(e\.target\.value\) : null, holdingKey\(stock, "stock"\)\)/);
   assert.match(read("../admin_php/app/Http/Controllers/Api/PortfolioController.php"), /stk:\[A-Z0-9&-\]\{1,32\}/);
 });
 

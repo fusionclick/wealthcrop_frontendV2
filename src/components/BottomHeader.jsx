@@ -35,14 +35,8 @@ const BottomHeader = () => {
   // };
 
   const isActive = (key) => {
-  if (key === "orders") {
-    // Check more specific orders route first
-    return pathname.startsWith("/user/stocks/orders") || pathname.startsWith("/user/order");
-  }
-  if (key === "stocks") {
-    // Only match /user/stocks that is not /orders
-    return pathname.startsWith("/user/stocks") && !pathname.startsWith("/user/stocks/orders");
-  }
+  if (key === "orders") return pathname.startsWith("/user/order");
+  if (key === "stocks") return pathname.startsWith("/user/stocks");
   if (key === "funds") return pathname.startsWith("/user/mutual_fund");
   if (key === "baskets") return pathname.startsWith("/baskets") || pathname.startsWith("/basket");
   if (key === "profile") return pathname.startsWith("/profile");
@@ -59,7 +53,7 @@ const BottomHeader = () => {
     },
     {
       key: "stocks",
-      label: "Stocks & F&O",
+      label: "Stocks & ETFs",
       icon: <PiChartLineUpFill size={20} />,
       path: "/user/stocks/explore",
     },
@@ -73,7 +67,6 @@ const BottomHeader = () => {
       key: "orders",
       label: "Orders",
       icon: <MdReceiptLong size={20} />,
-      // All Orders opens on Mutual Funds; /user/stocks/orders sits behind KotakGate.
       path: "/user/order/mutual-funds",
     },
     {

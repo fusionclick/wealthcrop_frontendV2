@@ -28,7 +28,7 @@ const StocksMenu = () => {
   }, [location.pathname]);
 
   const isActive =
-    location.pathname.startsWith("/user/stocks") || location.pathname.startsWith("/user/future_and_options");
+    location.pathname.startsWith("/user/stocks");
 
   return (
     <div
@@ -48,7 +48,7 @@ const StocksMenu = () => {
           }
         `}
       >
-        Stocks &amp; F&amp;O
+        Stocks &amp; ETFs
       </button>
 
       {/* MEGA MENU */}
@@ -75,11 +75,11 @@ const StocksMenu = () => {
                 </div>
 
                 <h2 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-2">
-                  Stocks &amp; F&amp;O
+                  Stocks &amp; ETFs
                 </h2>
 
                 <p className="text-sm leading-relaxed mb-4 text-slate-600 dark:text-gray-400">
-                  Stocks, ETFs, IPOs and futures, traded on your own linked broker account.
+                  Prices, charts and watchlists for stocks, ETFs and IPOs.
                 </p>
 
                 <button
@@ -125,22 +125,6 @@ const StocksMenu = () => {
                     title="Market Watchlist"
                     desc="Track stocks live."
                     onClick={() => navigate("/user/stocks/watchlist")}
-                  />
-                </div>
-
-                {/* Futures & Options. Only what has a page: Options Trading, Option Chain,
-                    Margin Calculator and Brokerage Estimator were advertised once and never
-                    built. Index and stock futures both live on ExploreFO. */}
-                <div className="space-y-4 pr-8 border-r border-slate-300 dark:border-white/10">
-                  <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                    Futures &amp; Options
-                  </h3>
-
-                  <MenuItem
-                    icon={TrendingUp}
-                    title="Index & Stock Futures"
-                    desc="NIFTY, BANKNIFTY and leading stocks."
-                    onClick={() => navigate("/user/future_and_options/explore")}
                   />
                 </div>
 

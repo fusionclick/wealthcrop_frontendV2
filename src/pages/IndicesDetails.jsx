@@ -350,16 +350,6 @@ export default function IndicesDetails() {
 
             {/* ================= RIGHT (ACTIONS) ================= */}
             <div className="flex flex-col gap-3 w-full lg:w-auto">
-              {/* Buy / Sell */}
-              <div className="grid grid-cols-2 gap-3">
-                <button className="w-full px-6 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
-                  Buy
-                </button>
-                <button className="w-full px-6 py-2.5 rounded-xl bg-red-600 text-white hover:bg-red-700">
-                  Sell
-                </button>
-              </div>
-
               {/* Share + Save */}
               <div className="grid grid-cols-2 gap-3">
                 <button

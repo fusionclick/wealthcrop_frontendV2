@@ -52,13 +52,11 @@ test("the stock page reads stats and fundamentals, not the empty NSE fields", ()
   assert.doesNotMatch(page, /pdSectorPe|basePrice|issuedSize|pdSymbolPe/, "a tile still reads an NSE field nothing fills");
   assert.match(page, /fetchFundamentals\(name\)/, "the fundamentals endpoint must actually be called");
   assert.match(page, /fmtVolume\(stats\.avg_volume_3m\)/, "Avg Volume (3M) must be a volume");
-  assert.match(page, /RECOMMENDATION\[analyst\.recommendation\]/, "the analyst card must read the consensus");
-  // Client 2026-10-09 — one analyst card, below Financials and away from Buy/Sell, carrying
-  // the third-party disclaimer in its header.
-  assert.ok(page.search(/>\s*Analyst consensus\s*</) > page.search(/>Financials<\/h3>/), "the analyst card must sit below Financials");
-  assert.match(page, /lg:grid-cols-\[1fr_260px\]/, "depth is beside the quote and Buy/Sell controls on desktop");
-  assert.equal((page.match(/RECOMMENDATION\[/g) || []).length, 1, "the header analyst tile beside Buy/Sell is back");
-  assert.match(page, /Wealthcrop does not provide stock recommendations or price targets/);
+  // Client scope update 2026-11 (QA I1, I72, I73): no order buttons, no market depth, no
+  // analyst consensus or target prices on the stock page.
+  assert.doesNotMatch(page, /Analyst consensus|RECOMMENDATION|target_mean/, "the analyst consensus block is back");
+  assert.doesNotMatch(page, /Market Depth|marketDepth/, "market depth is back");
+  assert.doesNotMatch(page, /OrderEntryPage|openBuy|openSell/, "an order entry path is back");
   assert.doesNotMatch(page, /Live market data/, "the hard-coded analyst placeholder is back");
   assert.doesNotMatch(page, /href="#"/, "dead links are back");
 });

@@ -25,7 +25,6 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import Dashboard from "./components/DashBoard";
 import OldHeader from "./components/OldHeader";
 import ProtectRoute from "./components/ProtectRoute";
-import FODashboard from "./components/F&ODashboard";
 import MFDashboard from "./components/MFDashboard";
 import { useDispatch, useSelector } from "react-redux";
 import BasicDetails from "./pages/profile/BasicDetails";
@@ -34,20 +33,14 @@ import ChangePin from "./pages/profile/ChangePin";
 import ReportActivity from "./pages/profile/ReportActivity";
 import AccountForm from "./pages/profile/AccountForm";
 import Explore from "./pages/stocks/Explore";
-import Holdings from "./pages/stocks/Holdings";
-import Positions from "./pages/stocks/Positions";
-import Orders from "./pages/stocks/Orders";
 import Watchlist from "./pages/stocks/Watchlist";
 import NomineeDetails from "./pages/profile/NomineeDetails";
 import DataRights from "./pages/profile/DataRights";
 import UserOrder from "./pages/profile/order/UserOrder";
-import Stocks from "./pages/profile/order/Stocks";
-import FutureandOptions from "./pages/profile/order/FutureandOptions";
 import MutualFundOrder from "./pages/profile/order/MutualFundOrder";
 import Support from "./pages/Support";
 import Grievance from "./pages/Grievance";
 import Reports from "./pages/Reports";
-import Balance from "./pages/Balance";
 import AddMoney from "./pages/AddMoney";
 import BottomHeader from "./components/BottomHeader";
 import ExploreMF from "./pages/mutual_fund/ExploreMF";
@@ -105,9 +98,6 @@ import RedeemMF from "./pages/mutual_fund/RedeemMF";
 import SwitchMF from "./pages/mutual_fund/SwitchMF";
 import SpreadInvest from "./pages/mutual_fund/SpreadInvest";
 import Approvals from "./pages/Approvals";
-import ExploreFO from "./pages/future_&_options/ExploreFO";
-import PositionsFO from "./pages/future_&_options/PositionsFO";
-import OrdersFO from "./pages/future_&_options/OrdersFO";
 import { isPinExpired } from "./utils/pinExpireChecker";
 
 // PIN gate sirf dashboard par lagta hai. Onboarding (signup -> verify -> KYC) ke
@@ -119,8 +109,6 @@ const PUBLIC_LEGAL_ROUTES = ["/terms", "/privacy", "/investor-charter"];
 // scroll banate hain. Wahi routes jinme PIN gate nahi lagta.
 const CHROME_FREE_ROUTES = PIN_FREE_ROUTES;
 
-import KotakGate from "./components/stocks/KotakGate";
-import ModuleGate from "./components/ModuleGate";
 import LoginPinModal from "./utils/LoginPinModal";
 import KycPrompt from "./components/kyc/KycPrompt";
 import ResetPassword from "./pages/ResetPassword";
@@ -413,20 +401,13 @@ useEffect(() => {
           <Routes>
             {/* Protected routes */}
             <Route element={<ProtectRoute user={token} />}>
-              {/* Stocks — trades on the investor's own Kotak account, so the gate asks
-                  them to link one the first time they open this section. */}
-              <Route element={<ModuleGate setting="equity_enabled" label="Stock trading" />}>
-              <Route element={<KotakGate />}>
+              {/* Stocks — market data only. Client scope update 2026-11: no order execution
+                  and no broker account linking, so no holdings/positions/orders tabs. */}
                 <Route path="/user/stocks" element={<Dashboard />}>
                   <Route index element={<Navigate to="explore" replace />} />
                   <Route path="explore" element={<Explore />} />
-                  <Route path="holdings" element={<Holdings />} />
-                  <Route path="positions" element={<Positions />} />
-                  <Route path="orders" element={<Orders />} />
                   <Route path="watchlist" element={<Watchlist />} />
                 </Route>
-              </Route>
-              </Route>
 
               {/* MutualFund */}
               <Route path="/user/mutual_fund" element={<MFDashboard />}>
@@ -440,18 +421,6 @@ useEffect(() => {
                 <Route path="sip" element={<Navigate to="/user/mutual_fund/systematic-plans" replace />} />
                 <Route path="orders" element={<OrdersMF />} />
                 <Route path="watchlist" element={<WatchlistMF />} />
-              </Route>
-
-              {/* Future and Options — same Kotak account as stocks */}
-              <Route element={<ModuleGate setting="fno_enabled" label="Futures & Options" />}>
-              <Route element={<KotakGate />}>
-                <Route path="/user/future_and_options" element={<FODashboard />}>
-                  <Route index element={<Navigate to="explore" replace />} />
-                  <Route path="explore" element={<ExploreFO />} />
-                  <Route path="positions" element={<PositionsFO />} />
-                  <Route path="orders" element={<OrdersFO />} />
-                </Route>
-              </Route>
               </Route>
 
               <Route path="/mutual_fund/manage-sip" element={<ManageSipPage />} />
@@ -480,20 +449,11 @@ useEffect(() => {
                 element={<FundCategorySection />}
               />
 
-              {/* F&O and Mutual Fund */}
-              {/* Purana duplicate route — asli F&O dashboard /user/future_and_options par hai,
-                  yahan Outlet khali tha is liye page blank aata tha. */}
-              <Route path="/user/f&o" element={<Navigate to="/user/future_and_options" replace />} />
               {/* <Route path="/user/mutual_fund" element={<MFDashboard />} /> */}
 
               {/* Profile Order */}
               <Route path="/user/order" element={<UserOrder />}>
                 <Route index element={<Navigate to="mutual-funds" replace />} />
-                <Route path="stocks" element={<Stocks />} />
-                <Route
-                  path="futures-and-options"
-                  element={<FutureandOptions />}
-                />
                 <Route path="mutual-funds" element={<MutualFundOrder />} />
               </Route>
 
@@ -538,7 +498,6 @@ useEffect(() => {
               <Route path="/reports" element={guard(<Reports />)} />
               {/* SRS §4 — transactions held for authorisation. */}
               <Route path="/user/approvals" element={guard(<Approvals />)} />
-              <Route path="/user/balance" element={<Balance />} />
               <Route path="/user/balance/inr" element={<AddMoney />} />
               <Route path="/investments" element={<InvestmentOptions />} />
               <Route path="/portfolio" element={guard(<Portfolio />)} />

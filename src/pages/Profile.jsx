@@ -5,7 +5,6 @@ import { FaAngleRight } from "react-icons/fa6";
 import { ArrowLeft } from "lucide-react";
 import { HiBell } from "react-icons/hi";
 import {
-  IndianRupee,
   FileText,
   Headphones,
   BarChart3,
@@ -402,16 +401,6 @@ const email = current?.email
                   <span>{label}</span>
                 </Link>
               ))}
-              {/* Client 2026-10-09 — after every mutual-fund option, for stock traders only. */}
-              <Link
-                to="/user/balance"
-                className="flex items-center gap-3 px-4 py-2
-                           text-gray-800 dark:text-gray-200
-                           hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-white/5"
-              >
-                <IndianRupee size={18} />
-                <span>Margin with Broker</span>
-              </Link>
             </div>
           </div>
 

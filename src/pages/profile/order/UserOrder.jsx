@@ -3,12 +3,10 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 const UserOrder = () => {
 
-    // Client 2026-10-09 — Mutual Funds first, then Stocks and F&O. ("Others" waits for an
-    // order type that is not one of these three; none exists yet.)
+    // Client scope update 2026-11: stock and F&O orders are no longer placed here, so
+    // mutual funds are the only order book.
     const headerItems = [
   { name: "Mutual Funds", link: "mutual-funds" },
-  { name: "Stocks", link: "stocks" },
-  { name: "F&O", link: "futures-and-options" },
     ]
 
 

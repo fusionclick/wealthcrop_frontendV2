@@ -12,7 +12,6 @@ import PortfolioBar from "../../components/mutual_fund/PortfolioBar";
 import usePortfolios, { holdingKey } from "../../hooks/usePortfolios";
 import { History, Split } from "lucide-react";
 import { useActiveSipCount } from "../../hooks/useActiveSipCount";
-import { fetchHoldings } from "../../api/portfolioApi";
 import { allocationByMarketValue, stockValue, fundValue, fundPortfolioValue } from "../../utils/portfolioAnalytics";
 import PortfolioInsights from "../../components/mutual_fund/PortfolioInsights";
 import { titleCase } from "../../utils/schemeName";
@@ -49,17 +48,10 @@ const DashBoardMF = () => {
     [laravelOrders, bseHoldings]
   );
 
-  // Audit #54 — stock holdings (synced from the broker) count towards the allocation and can be
-  // filed into the same portfolios as funds.
-  const { data: stockRows = [] } = useQuery({
-    queryKey: ["stockHoldings"],
-    queryFn: async () => {
-      const res = await fetchHoldings(false);
-      return Array.isArray(res?.data?.data) ? res.data.data : [];
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
+  // ponytail: stock holdings came only from the investor's linked broker, which the 2026-11
+  // scope update removed. Empty keeps the stock-aware allocation code inert; delete it once
+  // the client confirms stocks will never be held through the platform.
+  const stockRows = [];
 
   // Audit #55 / #65 — Laravel never sees BSE units, so the page reports what it just loaded;
   // portfolio alerts and the "your holding" line in a fund alert are valued from this.

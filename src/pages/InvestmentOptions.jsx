@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   FaChartLine,
   FaCoins,
-  FaExchangeAlt,
   FaCalculator,
   FaBookmark,
   FaLock,
@@ -104,14 +103,6 @@ const InvestmentOptions = () => {
           </p>
         </div>
 
-        {/* F&O */}
-        <div onClick={() => navigate("/user/f&o")} className="p-6 bg-linear-to-br from-orange-100 to-orange-50 rounded-2xl shadow-md border border-white hover:shadow-lg transition cursor-pointer">
-          <FaExchangeAlt className="text-3xl text-orange-600 mb-3" />
-          <h3 className="text-xl font-semibold text-slate-800 dark:text-[var(--text-primary)]">F&O</h3>
-          <p className="text-gray-600 dark:text-[var(--text-secondary)] mt-1 text-sm">
-            High-leverage trading for experienced investors.
-          </p>
-        </div>
       </div>
 
       {/* BENEFITS SECTION */}

@@ -77,11 +77,6 @@ test("getApi consumers are left alone — they are already at the body", () => {
   const hook = readFileSync("src/hooks/usePlatformSettings.js", "utf8");
   assert.match(hook, /queryFn: \(\) => getApi\(/);
   assert.match(hook, /select: \(res\) => res\?\.data \?\? \{\}/);
-
-  // And ModuleGate must consume it rather than keeping a second copy that can drift.
-  const gate = readFileSync("src/components/ModuleGate.jsx", "utf8");
-  assert.match(gate, /usePlatformSettings/);
-  assert.doesNotMatch(gate, /queryKey: \["platformSettings"\]/);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────────────────

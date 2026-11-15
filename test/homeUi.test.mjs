@@ -271,8 +271,8 @@ test("F&O menu: sirf wahi item hain jinka page mojood hai", () => {
   const item = readCode("../src/components/hovercomp/MenuItem.jsx");
   assert.match(item, /function MenuItem\(\{ icon: Icon, title, desc, onClick \}\)/);
   assert.match(item, /<div\s+onClick=\{onClick\}/);
-  // Index and stock futures share one page, so one wired item reaches it.
-  assert.equal((src.match(/onClick=\{\(\) => navigate\("\/user\/future_and_options\/explore"\)\}/g) || []).length, 1);
+  // Client scope update 2026-11: F&O execution is gone, so the menu has no F&O column.
+  assert.equal(src.includes("future_and_options"), false, "the stocks menu still links to F&O");
   // Logged-out par menu label chup chaap mar nahi jata.
   assert.equal(/if \(token\) navigate/.test(src), false);
   // Hataye gaye icon ke import bhi sath jayen.
@@ -447,15 +447,12 @@ test("profile ka KYC badge shared helper se aata hai", () => {
 // linked" and offers "Link My Broker" (link an existing Kotak Neo account, or open one first).
 // The old KYC copy went with "remove the rest words"; a verified investor is still never sent
 // back to KYC from here, because nothing here navigates to /kyc at all.
-test("balance page is Margin with Broker and never sends anyone back to KYC", () => {
-  const src = readCode("../src/pages/Balance.jsx");
-  assert.match(src, /Margin with Broker/);
-  assert.match(src, /Broker not yet linked/);
-  assert.match(src, /Link My Broker/);
-  assert.match(src, /href=\{KOTAK_SIGNUP_URL\}/, "no account yet: open one through the partner link");
-  assert.match(src, /<KotakLinkForm forceOpen/, "has an account: link it here");
-  assert.equal(/navigate\("\/kyc"\)/.test(src), false);
-  assert.equal(/₹0\.00/.test(src), false, "no invented balance");
+test("QA I16: no Margin with Broker item in either profile drawer", () => {
+  for (const f of ["../src/components/OldHeader.jsx", "../src/pages/Profile.jsx"]) {
+    const src = readCode(f);
+    assert.equal(src.includes("Margin with Broker"), false, `${f} still offers Margin with Broker`);
+    assert.equal(src.includes("/user/balance\""), false, `${f} still links to the broker balance page`);
+  }
 });
 
 test("risk profile ke jawab top level par jate hain, answers ke andar nahi", () => {

@@ -4,7 +4,6 @@ import { AiOutlineStar } from "react-icons/ai";
 import { MdOutlineInfo } from "react-icons/md";
 import { useParams } from "react-router-dom";
 import StockLiveChart from "./charts/StockLiveChart";
-import OrderEntryPage from "../pages/stocks/OrderEntryPage";
 import { fetchFundamentals, fetchStockDetails } from "../api/marketApi";
 import { stockLogoUrl } from "../utils/stockLogo";
 import { normalizeTvSymbol, tradingViewChartUrl } from "../utils/tradingView";
@@ -14,7 +13,6 @@ import { loadWatchlists } from "../utils/watchlists";
 import {
   DASH,
   RATIO_LINES,
-  RECOMMENDATION,
   STATEMENT_LINES,
   fmtCrore,
   fmtNum,
@@ -85,7 +83,6 @@ const StockDetails = () => {
   }, [name]);
 
   const stats = stockDetails?.stats || {};
-  const analyst = fin?.analyst || null;
 
   const livePrice = stockDetails?.priceInfo?.lastPrice ?? 0;
   const pctChange = stockDetails?.priceInfo?.pChange ?? 0;
@@ -135,18 +132,6 @@ const StockDetails = () => {
 };
 const [activeInfo, setActiveInfo] = useState(null); 
 
-  const depth = stockDetails?.marketDepth?.depth;
-  const bids = depth?.buy?.filter((b) => b.price).slice(0, 5) ?? [];
-  const asks = depth?.sell?.filter((a) => a.price).slice(0, 5) ?? [];
-  const maxQty = Math.max(
-    ...bids.map((b) => Number(b.quantity) || 0),
-    ...asks.map((a) => Number(a.quantity) || 0),
-    1
-  );
-  // The buy/sell split bar used to be a hard-coded 33% / 67% whatever the book said.
-  const bidTotal = bids.reduce((acc, c) => acc + (Number(c.quantity) || 0), 0);
-  const askTotal = asks.reduce((acc, c) => acc + (Number(c.quantity) || 0), 0);
-  const bidPct = bidTotal + askTotal > 0 ? Math.round((bidTotal / (bidTotal + askTotal)) * 100) : 50;
   const status = marketStatus(stockDetails?.priceInfo?.lastTradeTime);
   const [watchlists, setWatchlists] = useState(() => loadWatchlists());
   const [watchlistOpen, setWatchlistOpen] = useState(false);
@@ -157,11 +142,6 @@ const [activeInfo, setActiveInfo] = useState(null);
     setWatchlistOpen(false);
   };
 
-  const [buySellModal, setBuySellModal] = useState({ open: false, type: "buy" });
-
-  const openBuy = () => setBuySellModal({ open: true, type: "buy" });
-  const openSell = () => setBuySellModal({ open: true, type: "sell" });
-  const closeModal = () => setBuySellModal({ open: false, type: "buy" });
   const shareWhatsApp = () => {
     const company = stockDetails?.info?.companyName ?? name;
     const symbol = stockDetails?.info?.symbol ?? name;
@@ -300,20 +280,6 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
     </div>
 
     <div className="flex items-center gap-3 flex-wrap">
-      <button
-        onClick={openBuy}
-        className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-semibold shadow hover:bg-emerald-700"
-      >
-        Buy
-      </button>
-
-      <button
-        onClick={openSell}
-        className="px-5 py-2 rounded-xl bg-red-600 text-white font-semibold shadow hover:bg-red-700"
-      >
-        Sell
-      </button>
-
       <div className="text-right text-sm text-slate-500 dark:text-[var(--text-secondary)]">
         <div>
           Vol:
@@ -333,66 +299,6 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
     </div>
   </div>
 
-  {/* Client 2026-10-09 — market depth lives with the LTP and the Buy/Sell buttons, folded
-      away by default. The quote feed carries no order book yet, so it says so. */}
-  <details className="rounded-xl border border-slate-200 dark:border-[var(--border-color)] px-4 py-2">
-    <summary className="cursor-pointer text-sm font-semibold text-slate-700 dark:text-[var(--text-primary)]">
-      Market Depth
-    </summary>
-    {bids.length === 0 && asks.length === 0 ? (
-      <p className="py-2 text-sm text-slate-500 dark:text-[var(--text-secondary)]">
-        {loading ? "Loading depth…" : "Market depth will appear here once the broker's order-book feed is connected."}
-      </p>
-    ) : (
-    <>
-    <div className="w-full pt-2">
-      <div className="flex justify-between text-sm font-medium text-slate-600 dark:text-[var(--text-secondary)]">
-        <span>Buy order quantity</span>
-        <span>Sell order quantity</span>
-      </div>
-
-      <div className="flex w-full h-2 rounded-full overflow-hidden mt-2 bg-slate-200 dark:bg-[var(--gray-800)]">
-        <div className="bg-emerald-500" style={{ width: `${bidPct}%` }} />
-        <div className="bg-red-500" style={{ width: `${100 - bidPct}%` }} />
-      </div>
-
-      <div className="flex justify-between mt-1 text-sm font-medium">
-        <span className="text-emerald-600">{bidPct}%</span>
-        <span className="text-red-500">{100 - bidPct}%</span>
-      </div>
-    </div>
-
-    <div className="grid grid-cols-2 gap-4 mt-4 pb-2 divide-x dark:divide-[var(--border-color)]">
-      {[["Bid Price", bids, "text-emerald-600", "bg-emerald-100 dark:bg-emerald-500/20", "Bid Total", bidTotal], ["Ask Price", asks, "text-red-500", "bg-red-100 dark:bg-red-500/20", "Ask Total", askTotal]].map(
-        ([title, rows, tone, bar, totalLabel, total], side) => (
-          <div key={title} className={side ? "pl-4" : "pr-4"}>
-            <div className="grid grid-cols-2 text-sm mb-2 text-slate-600 dark:text-[var(--text-secondary)]">
-              <span className="font-medium">{title}</span>
-              <span className="text-right font-medium">Qty</span>
-            </div>
-            {rows.map((r, i) => (
-              <div key={i} className="grid grid-cols-2 items-center text-sm mb-2 relative">
-                <span className="dark:text-[var(--text-primary)]">{Number(r.price).toLocaleString()}</span>
-                <div className="relative text-right">
-                  <span className={`${tone} font-medium relative z-10`}>{Number(r.quantity).toLocaleString()}</span>
-                  <div
-                    className={`absolute right-0 top-1/2 -translate-y-1/2 h-full ${bar} rounded`}
-                    style={{ width: `${(Number(r.quantity) / maxQty) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-            <div className="flex justify-between mt-3 font-semibold dark:text-[var(--text-primary)]">
-              <span>{totalLabel}</span>
-              <span>{total.toLocaleString()}</span>
-            </div>
-          </div>
-        )
-      )}
-    </div>
-    </>
-    )}
-  </details>
   </div>
 </div>
 
@@ -446,8 +352,6 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
       </p>
     </div>
 
-    {/* Client 2026-10-09 — the Analyst Rating card that sat here, beside Buy/Sell, moved
-        below Financials as "Analyst consensus", away from the order buttons. */}
 
   </div>
 </aside>
@@ -735,82 +639,6 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
       </section>
 
 
-        {/* ANALYST CONSENSUS — client 2026-10-09: below Fundamentals and Financials, away
-            from the Buy/Sell buttons, with the third-party disclaimer in its header. */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-  {/* ANALYST CONSENSUS — Audit #53 / FR 5.4 */}
-  <aside className="bg-white/60 backdrop-blur-sm border border-white/40 rounded-2xl p-4 shadow-md dark:bg-[var(--white-10)] dark:border-[var(--border-color)]">
-    <h4 className="text-lg font-semibold text-slate-900 dark:text-[var(--text-primary)]">
-      Analyst consensus
-    </h4>
-    {/* Client 2026-10-09 — mandatory, inside the card header, 11px. */}
-    <p className="mb-3 text-slate-500 dark:text-[var(--text-secondary)]" style={{ fontSize: 11 }}>
-      Third-Party Brokerage Consensus (Source: Yahoo Finance / Refinitiv). Wealthcrop does not provide stock recommendations or price targets.
-    </p>
-    {!analyst ? (
-      <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)]">
-        {fin === undefined ? "Loading…" : "No analyst covering this company has published a rating."}
-      </p>
-    ) : (
-      <div className="space-y-3 text-sm">
-        <div className="flex items-baseline justify-between">
-          <span className="text-base font-semibold text-slate-900 dark:text-[var(--text-primary)]">
-            {RECOMMENDATION[analyst.recommendation] || analyst.recommendation || DASH}
-          </span>
-          <span className="text-xs text-slate-500 dark:text-[var(--text-secondary)]">
-            {analyst.analysts ? `${analyst.analysts} analysts` : ""}
-          </span>
-        </div>
-        {analyst.counts && (
-          <div className="space-y-1">
-            {[
-              ["strong_buy", "Strong buy", "bg-emerald-600"],
-              ["buy", "Buy", "bg-emerald-400"],
-              ["hold", "Hold", "bg-amber-400"],
-              ["sell", "Sell", "bg-rose-400"],
-              ["strong_sell", "Strong sell", "bg-rose-600"],
-            ].map(([key, label, tone]) => {
-              const count = Number(analyst.counts[key] || 0);
-              const total = Object.values(analyst.counts).reduce((a, b) => a + Number(b || 0), 0) || 1;
-              return (
-                <div key={key} className="flex items-center gap-2 text-xs">
-                  <span className="w-20 text-slate-600 dark:text-[var(--text-secondary)]">{label}</span>
-                  <div className="flex-1 h-2 rounded bg-slate-100 dark:bg-[var(--gray-800)] overflow-hidden">
-                    <div className={`h-2 ${tone}`} style={{ width: `${(count / total) * 100}%` }} />
-                  </div>
-                  <span className="w-5 text-right text-slate-700 dark:text-[var(--text-primary)]">{count}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {analyst.target_mean && (
-          <div className="pt-2 border-t border-slate-200 dark:border-[var(--border-color)] text-xs space-y-1">
-            <div className="flex justify-between text-slate-600 dark:text-[var(--text-secondary)]">
-              <span>Target price (mean)</span>
-              <span className="font-semibold text-slate-900 dark:text-[var(--text-primary)]">{fmtRupee(analyst.target_mean)}</span>
-            </div>
-            <div className="flex justify-between text-slate-600 dark:text-[var(--text-secondary)]">
-              <span>Range</span>
-              <span>
-                {fmtRupee(analyst.target_low)} – {fmtRupee(analyst.target_high)}
-              </span>
-            </div>
-            {livePrice > 0 && (
-              <div className="flex justify-between text-slate-600 dark:text-[var(--text-secondary)]">
-                <span>vs today</span>
-                <span className={analyst.target_mean >= livePrice ? "text-emerald-600" : "text-rose-600"}>
-                  {analyst.target_mean >= livePrice ? "+" : ""}
-                  {(((analyst.target_mean - livePrice) / livePrice) * 100).toFixed(1)}%
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    )}
-  </aside>
-        </section>
 
 
         {/* ABOUT & FOOTER */}
@@ -912,110 +740,11 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
 </section>
 
 
-        {/* sticky quick order */}
-        {/* <div className="hidden md:block fixed bottom-6 left-1/2 -translate-x-1/2 w-[min(900px,95%)] z-50">
-  <div
-    className="
-      bg-white/80 backdrop-blur-md
-      border border-white/30
-      rounded-3xl p-4 shadow-lg
-      flex items-center justify-between gap-4
-
-      dark:bg-[var(--white-10)]
-      dark:border-[var(--border-color)]
-    "
-  >
-    <div className="flex items-center gap-6">
-      <div className="text-sm text-slate-500 dark:text-[var(--text-secondary)]">
-        Quick Order
-      </div>
-
-      <div className="text-lg font-semibold dark:text-[var(--text-primary)]">
-        ₹{livePrice.toFixed(2)}
-      </div>
-
-      <div
-        className={`px-2 py-1 rounded text-sm ${
-          pctChange >= 0
-            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
-            : "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400"
-        }`}
-      >
-        {pctChange >= 0 ? "+" : ""}
-        {pctChange}%
-      </div>
-    </div>
-
-    <div className="flex items-center gap-3">
-      <button
-        onClick={openBuy}
-        className="px-6 py-2 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
-      >
-        Buy
-      </button>
-
-      <button
-        onClick={openSell}
-        className="px-6 py-2 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700"
-      >
-        Sell
-      </button>
-    </div>
-  </div>
-</div> */}
 
 
         <div className="h-28" />
       </div>
 
-      {/* BUY / SELL modal */}
-{buySellModal.open && (
-  <div
-  className="
-    fixed inset-0 z-50 flex items-center justify-center p-4
-    bg-black/40
-  "
-  onClick={closeModal}
->
-  <div
-    className="
-      w-full max-w-2xl h-[90vh]
-      rounded-2xl shadow-xl overflow-y-auto p-6 relative
-
-      bg-white
-      dark:bg-[var(--card-bg)]
-      dark:border
-      dark:border-[var(--border-color)]
-    "
-    onClick={(e) => e.stopPropagation()}
-  >
-    {/* Close button */}
-    <button
-      onClick={closeModal}
-      className="
-        absolute top-5 right-9 text-3xl transition cursor-pointer
-
-        text-slate-400 hover:text-slate-700
-        dark:text-[var(--text-secondary)]
-        dark:hover:text-[var(--text-primary)]
-      "
-    >
-      ×
-    </button>
-
-    {/* Your content */}
-    <OrderEntryPage
-      symbol={yahooSymbol || name}
-      initialSide={buySellModal.type === "sell" ? "SELL" : "BUY"}
-      ltp={livePrice}
-      changePct={pctChange}
-      change={(livePrice * pctChange) / 100}
-      onSuccess={closeModal}
-    />
-  </div>
-</div>
-
-)}
 
       {watchlistOpen && <WatchlistPopup symbol={yahooSymbol} onClose={closeWatchlist} />}
     </div>

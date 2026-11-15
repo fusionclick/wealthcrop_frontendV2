@@ -11,7 +11,6 @@ import { login, logout } from "../redux/authenticationSlice";
 import {
   User,
   Mail,
-  IndianRupee,
   FileText,
   Headphones,
   BarChart3,
@@ -418,24 +417,6 @@ const email = current?.email
       </Link>
     ))}
 
-    {/* Client 2026-10-09 — "Margin with Broker" replaces the hard-coded "₹0.00 Stocks, F&O
-        balance", and sits after everything mutual-fund: it is only for investors who also
-        want to trade stocks. The page behind it says whether a broker is linked. */}
-    <Link
-      to="/user/balance"
-      className="
-        flex items-center justify-between px-4 py-2 mt-1
-        border-t border-gray-100 dark:border-gray-700
-        text-gray-800 dark:text-gray-200
-        hover:bg-gray-50 dark:hover:bg-gray-800
-        transition dark:bg-white/5"
-    >
-      <div className="flex items-center gap-3">
-        <IndianRupee size={18} className="dark:text-gray-300" />
-        <span>Margin with Broker</span>
-      </div>
-      <ChevronRight size={18} className="text-gray-400 dark:text-gray-500" />
-    </Link>
   </div>
 
   {/* Footer — shrink-0 so Log out is never the thing that gets squeezed out. */}
@@ -539,7 +520,7 @@ const email = current?.email
       text-[var(--text-primary)]
       font-medium"
     >
-      <span>Stocks &amp; F&amp;O</span>
+      <span>Stocks &amp; ETFs</span>
       <span>{stocksOpen ? "▴" : "▾"}</span>
     </button>
 
@@ -547,9 +528,6 @@ const email = current?.email
       <div className="pl-4 pt-2 space-y-2 text-sm">
         <Link to="/user/stocks" className="block text-[var(--text-secondary)]">
           Stock Dashboard
-        </Link>
-        <Link to="/user/future_and_options/explore" className="block text-[var(--text-secondary)]">
-          Futures &amp; Options
         </Link>
         <Link to="/ipo" className="block text-[var(--text-secondary)]">
           IPO
