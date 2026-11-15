@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { androidDownloadLabel } from '../src/utils/appLinks.js';
+import { readdirSync } from 'node:fs';
+import { androidDownloadLabel, isPlayStoreUrl } from '../src/utils/appLinks.js';
 
-test('direct Android APK URLs are distinguished from store listings and ordinary app pages', () => {
-  assert.equal(androidDownloadLabel('https://downloads.example.com/Wealthcrop.APK?v=2'), 'Download Android APK');
+// QA row I27 (SEBI CSCRF) — store listings only, never a raw APK.
+test('only a Google Play listing counts as an Android download', () => {
+  assert.equal(isPlayStoreUrl('https://play.google.com/store/apps/details?id=co.wealthcrop.app'), true);
+  assert.equal(isPlayStoreUrl('https://downloads.example.com/Wealthcrop.APK?v=2'), false);
+  assert.equal(isPlayStoreUrl('https://wealthcrop.co.in/downloads/wealthcrop-1.0.3.apk'), false);
+  assert.equal(isPlayStoreUrl('https://play.google.com.fake.example/store/apps/details'), false);
+  assert.equal(isPlayStoreUrl('http://play.google.com/store/apps/details?id=x'), false);
+  assert.equal(isPlayStoreUrl(''), false);
   assert.equal(androidDownloadLabel('https://play.google.com/store/apps/details?id=co.wealthcrop.app'), 'Google Play (Android)');
-  assert.equal(androidDownloadLabel('https://play.google.com.fake.example/store/apps/details'), 'Android app');
-  assert.equal(androidDownloadLabel('https://wealthcrop.example/mobile'), 'Android app');
-  assert.equal(androidDownloadLabel(''), 'Android app');
+  assert.equal(androidDownloadLabel('https://downloads.example.com/Wealthcrop.apk'), 'Android app');
+});
+
+test('no APK is shipped with the website', () => {
+  const apks = readdirSync('public', { recursive: true }).filter((f) => /\.apk$/i.test(String(f)));
+  assert.deepEqual(apks, []);
 });
