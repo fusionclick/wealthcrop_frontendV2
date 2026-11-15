@@ -20,7 +20,7 @@ const fmtDate = (d) =>
 
 // Audit #56 — one line, wherever the profile answers appear, so nobody reads them as scored.
 const CONTEXT_NOTE =
-  "These describe you — they do not change your risk score. The Advisor uses your age to suggest a life stage and your goal to suggest a time horizon.";
+  "These describe you — they do not change your risk score. Wealthcrop Asset Navigator uses your age to suggest a life stage and your goal to suggest a time horizon.";
 
 const ABOUT_KEYS = ["age", ...profileQuestions.map((q) => q.key)];
 const aboutComplete = (a) =>
@@ -196,7 +196,7 @@ const RiskProfilingPage = () => {
             onClick={() => navigate("/advisor")}
             className="flex-1 px-4 py-3 rounded-lg bg-blue-600 text-white font-medium dark:bg-blue-500"
           >
-            Open the Advisor
+            Open Wealthcrop Asset Navigator
           </button>
           <button
             onClick={() => navigate("/profile/basic")}

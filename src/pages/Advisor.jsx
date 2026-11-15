@@ -532,7 +532,7 @@ export default function Advisor() {
             {actual && <PortfolioVsPlan actual={actual} plan={viewing.allocation} tone="amber" />}
             {viewing.model_return_pct != null && (
               <p className="text-xs text-slate-600 dark:text-[#94a3b8]">
-                Suggested portfolio NAV return: <b>{viewing.model_return_pct >= 0 ? "+" : ""}{viewing.model_return_pct}%</b>
+                Illustrative Model Allocation NAV return: <b>{viewing.model_return_pct >= 0 ? "+" : ""}{viewing.model_return_pct}%</b>
                 {viewing.holdings_return_pct != null && <> · MF holdings captured at save: <b>{viewing.holdings_return_pct >= 0 ? "+" : ""}{viewing.holdings_return_pct}%</b></>}
                 {" "}since {planDate(viewing.market_basis?.as_of || viewing.created_at)}. Uses the saved scheme weights; excludes distributions, fees and subsequent contributions.
               </p>
@@ -626,7 +626,8 @@ export default function Advisor() {
           {riskInfo !== undefined && done && (
             <>
               <Bubble side="bot">
-                Here is the plan. {monthlyAmount ? `${money(monthlyAmount)} a month, split like this:` : "Split it like this:"}
+                {/* QA B28 — every output is labelled as illustrative, never as advice. */}
+                Illustrative Model Allocation. {monthlyAmount ? `${money(monthlyAmount)} a month, split like this:` : "Split it like this:"}
               </Bubble>
 
               {/* Audit #72 — what the investor's own orders and votes changed, said out loud. */}
