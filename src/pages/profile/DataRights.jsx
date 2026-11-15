@@ -148,14 +148,14 @@ export default function DataRights() {
         <div className="flex items-center gap-2 mb-2">
           <Trash2 className="w-4 h-4 text-red-500" />
           <h3 className="font-semibold text-blue-950 dark:text-[var(--text-primary)]">
-            Request erasure of your data
+            Request account closure
           </h3>
         </div>
+        {/* QA B16 — a closure keeps every record (PMLA); the copy must not promise deletion. */}
         <p className="text-sm text-gray-600 dark:text-[var(--text-secondary)] mb-3">
-          We remove your name, contact details and account activity, and deactivate your
-          login. Your transaction and KYC records are kept — SEBI and PMLA require us to
-          hold them, and that obligation overrides an erasure request. You will be told
-          exactly what was removed.
+          We close your account and disable your login. SEBI and PMLA require us to keep
+          your records, including your identity, KYC and transactions, so nothing is
+          deleted.
         </p>
 
         {/* A refusal is a banner, not a branch.
@@ -175,13 +175,13 @@ export default function DataRights() {
           <div className="flex items-start gap-2 text-sm rounded-lg p-3 bg-amber-50 dark:bg-[var(--white-5)] text-amber-900 dark:text-[var(--text-secondary)]">
             <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
             <span>
-              Your erasure request is with our compliance team. We will write to you when
+              Your closure request is with our compliance team. We will write to you when
               it has been reviewed.
             </span>
           </div>
         ) : request?.status === "completed" ? (
           <div className="text-sm rounded-lg p-3 bg-gray-50 dark:bg-[var(--white-5)] text-gray-700 dark:text-[var(--text-secondary)]">
-            Your data has been erased. Retained records remain for regulatory reasons only.
+            Your account is closed. Your records are retained under PMLA.
           </div>
         ) : confirming ? (
           <div className="space-y-3">
@@ -214,7 +214,7 @@ export default function DataRights() {
             onClick={() => setConfirming(true)}
             className="px-4 py-2 rounded-lg border border-red-500 text-red-600 text-sm font-semibold"
           >
-            Request erasure
+            Request closure
           </button>
         )}
       </div>

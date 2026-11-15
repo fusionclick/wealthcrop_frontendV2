@@ -28,7 +28,9 @@ test("a refused erasure is a banner, not the end of the chain", () => {
 test("the button is reachable after a refusal, and not after completion", () => {
   // The remaining chain gates on pending / completed / confirming only.
   assert.match(src, /\{pending \? \([\s\S]*?\) : request\?\.status === "completed" \? \(/);
-  // Erased data cannot be erased twice, and that account is deactivated anyway.
-  assert.match(src, /Your data has been erased/);
-  assert.match(src, /Request erasure\s*<\/button>/);
+  // A closed account cannot be closed twice, and it is deactivated anyway.
+  assert.match(src, /Your account is closed/);
+  assert.match(src, /Request closure\s*<\/button>/);
+  // QA B16 — closure keeps every record, so the copy must not promise removal.
+  assert.doesNotMatch(src, /We remove your name|has been erased/);
 });
