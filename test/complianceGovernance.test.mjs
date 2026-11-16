@@ -37,7 +37,8 @@ test("the checkout offers 'assisted by' from the register and sends the wire for
   const src = code("src/components/mutual_fund/OrderDisclaimers.jsx");
   assert.match(src, /const acked = wireAcks\(checked, rmEuin\)/);
   assert.match(src, /rms: Array\.isArray\(data\?\.rms\)/, "the register comes from /disclaimers");
-  assert.match(src, /offerRm \? <AssistedBy/, "no RM choice is rendered");
+  // Roadmap 3.3 — still offered at every checkout; only an RM-started order (lockRm) fixes the RM.
+  assert.match(src, /offerRm && !lockRm \? <AssistedBy/, "no RM choice is rendered");
   assert.match(src, /fill\(text\[RM_KEY\], rm\)/, "the RM declaration must name the RM");
 });
 

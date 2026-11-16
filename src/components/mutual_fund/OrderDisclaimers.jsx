@@ -217,6 +217,8 @@ export default function OrderDisclaimers({
   schemeName = "",
   schemes = [],
   className = "",
+  // Roadmap 3.3 — an order the client's RM started: the RM is fixed, execution-only is not offered.
+  lockRm = false,
 }) {
   const scheme = useSchemeName(schemeName);
   const params = useParams();
@@ -236,7 +238,7 @@ export default function OrderDisclaimers({
   const keys = [...new Set([...required, ...Object.keys(text)])].filter((k) => k !== RM_KEY);
   return (
     <div className={`rounded-lg border border-slate-200 dark:border-[var(--border-color)] p-3 space-y-2 ${className}`}>
-      {offerRm ? <AssistedBy rms={rms} rmEuin={rmEuin} setRmEuin={setRmEuin} /> : null}
+      {offerRm && !lockRm ? <AssistedBy rms={rms} rmEuin={rmEuin} setRmEuin={setRmEuin} /> : null}
       {keys.map((key) => {
         const declKey = key === EXEC_KEY && rm ? RM_KEY : key;
         const body = declKey === RM_KEY ? fill(text[RM_KEY], rm) : text[key];

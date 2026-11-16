@@ -14,7 +14,7 @@ import { titleCase } from "../utils/schemeName";
 const money = (n) =>
   `₹${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const KIND = { purchase: "Lumpsum", sip: "SIP", stp: "STP", switch: "Switch" };
+const KIND = { purchase: "Lumpsum", sip: "SIP", stp: "STP", switch: "Switch", redeem: "Redemption", swp: "SWP" };
 
 const STATE = {
   pending: {
@@ -24,6 +24,11 @@ const STATE = {
   approved: {
     label: "Approved",
     className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+  },
+  // Roadmap 3.3 — an order your RM started; you authorise it with a code under Orders.
+  pending_2fa: {
+    label: "Waiting for your code",
+    className: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
   },
   rejected: {
     label: "Not approved",
@@ -99,6 +104,7 @@ export default function Approvals() {
                       <>{r.consumed_at ? "This clearance has been used." : "This clearance has lapsed — place the transaction again to request a new one."}</>
                     )}
                     {r.status === "pending" && <>We will notify you as soon as this is reviewed.</>}
+                    {r.status === "pending_2fa" && <>Started by your relationship manager{r.rm_name ? ` ${r.rm_name}` : ""}. Authorise or decline it under Orders → Mutual funds.</>}
                     {r.status === "rejected" && <>Nothing was placed. Contact support if you think this is wrong.</>}
                   </p>
                 </div>

@@ -13,6 +13,37 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 export function approvalRequest(approval, { acknowledged, investor, today = isoToday() }) {
   const it = approval?.intent || {};
   const base = { acknowledged, approval_id: approval.id };
+  // Roadmap 3.3 — an RM-started redemption, once the client has authorised it.
+  if (approval.kind === "redeem") {
+    return {
+      path: "/purchaseNewOrder",
+      body: {
+        data: {
+          orders: [
+            {
+              type: "r",
+              mem_ord_ref_id: orderRefId(),
+              investor: { ucc: investor?.kyc?.ucc_code },
+              scheme: it.scheme,
+              folio: it.folio,
+              all_units: Boolean(it.all_units),
+              is_fresh: false,
+              amount: it.all_units ? 0 : Number(it.amount),
+              cur: "INR",
+              is_units: false,
+              min_redeem_flag: false,
+              phys_or_demat: "d",
+              holder: [{ holder_rank: "1", email: investor?.email || "" }],
+              kyc_passed: true,
+              dpc: true,
+              email: investor?.email || "",
+            },
+          ],
+          ...base,
+        },
+      },
+    };
+  }
   if (approval.kind === "purchase" || approval.kind === "switch") {
     const sw = approval.kind === "switch";
     return {
@@ -56,6 +87,7 @@ export function approvalRequest(approval, { acknowledged, investor, today = isoT
         sxp_type: approval.kind,
         scheme: it.scheme,
         ...(approval.kind === "stp" ? { dest_scheme: it.dest_scheme, folio: it.folio } : {}),
+        ...(approval.kind === "swp" ? { folio: it.folio } : {}),
         amount: Number(it.amount),
         freq: it.freq || "m",
         start_date: start,
