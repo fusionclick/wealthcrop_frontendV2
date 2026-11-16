@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import { getApiWithToken, postApiWithToken } from "../../../api/api";
 import { apiErrorMessage, laravelUrl, nodeUrl } from "../../../utils/nodeApi";
-import { approvalRequest } from "../../../utils/approvals";
+import { approvalRequest, spreadPlanBody } from "../../../utils/approvals";
 import { toastError, toastSuccess } from "../../../utils/notifyCustom";
 import OrderDisclaimers, { useDisclaimers } from "../../../components/mutual_fund/OrderDisclaimers";
 import { titleCase } from "../../../utils/schemeName";
@@ -18,7 +18,7 @@ import { titleCase } from "../../../utils/schemeName";
  * this approval (`approval_id`), which then reads "Placed".
  */
 
-const KIND = { purchase: "Lumpsum", sip: "SIP", stp: "STP", switch: "Switch", redeem: "Redemption", swp: "SWP" };
+const KIND = { purchase: "Lumpsum", sip: "SIP", stp: "STP", switch: "Switch", redeem: "Redemption", swp: "SWP", sip_modify: "SIP modify", sip_cancel: "SIP cancel", spread: "Spread" };
 const STATE = {
   pending: "Awaiting approval",
   approved: "Approved — ready to place",
@@ -46,28 +46,82 @@ export default function ApprovedOrders({ onPlaced }) {
   const recent = rows.filter((r) => !ready.includes(r) && !assisted.includes(r)).slice(0, 4);
   if (!rows.length) return null;
 
+  // Records a placed purchase / switch / redemption in Laravel, as every checkout does.
+  const record = (item, body, approval, scheme, amount) =>
+    postApiWithToken(laravelUrl(import.meta.env.VITE_SEND_FUND_ORDER_DETAILS), {
+      bse_order_id: item.id,
+      mem_ord_ref_id: item.mem_ord_ref_id || body.data.orders[0].mem_ord_ref_id,
+      scheme_name: approval.scheme_name || scheme,
+      scheme_bse_code: scheme,
+      inv_amo: amount,
+      folio: approval.intent?.folio || null,
+      order_type: approval.kind === "switch" ? "switch" : approval.kind === "redeem" ? "redeem" : "purchase",
+    }, { silent: true });
+
+  // QA B21 — a spread: the client's own plan, then one purchase per leg; the first leg spends it.
+  const placeSpread = async (approval, acknowledged) => {
+    const created = await postApiWithToken(laravelUrl("/spreads"), spreadPlanBody(approval), { silent: true, throwOnError: true });
+    const plan = created?.data;
+    if (!plan?.id) throw new Error(created?.message || "Could not create the spread plan.");
+    let placed = 0;
+    for (const [i, leg] of plan.legs.entries()) {
+      const { path, body } = approvalRequest(
+        { id: i === 0 ? approval.id : undefined, kind: "purchase", scheme_name: leg.scheme_name, intent: { scheme: leg.scheme_code, amount: leg.amount } },
+        { acknowledged, investor }
+      );
+      let res = null;
+      try {
+        res = await postApiWithToken(nodeUrl(path), body, { silent: true, throwOnError: true });
+      } catch (e) {
+        res = { status: "error", message: apiErrorMessage(e, "Rejected") };
+      }
+      const item = res?.status === "success" ? res?.data?.items?.[0] : null;
+      if (item?.id) {
+        placed += 1;
+        await record(item, body, { ...approval, kind: "purchase", scheme_name: leg.scheme_name }, leg.scheme_code, Number(leg.amount));
+      }
+      await postApiWithToken(laravelUrl(`/spreads/${plan.id}/legs/${leg.id}`), {
+        status: item?.id ? "placed" : "failed",
+        reference: item?.id ? String(item.id) : null,
+        error: item?.id ? null : String(res?.message || "Rejected").slice(0, 500),
+      }, { silent: true });
+      // The first leg spends the RM's approval; if it was refused, the rest must not go.
+      if (i === 0 && !item?.id) throw new Error(res?.message || "The spread was not placed.");
+    }
+    return placed === plan.legs.length ? "Spread placed. Complete the payment for each order from Orders." : `${placed} of ${plan.legs.length} spread legs placed. Open Spread for the rest.`;
+  };
+
   // An RM order passes the acknowledgements from its own notices (assisted by that RM).
   const place = async (approval, acknowledged = disc.acked) => {
     setPlacing(approval.id);
+    if (approval.kind === "spread") {
+      try {
+        toastSuccess(await placeSpread(approval, acknowledged));
+        queryClient.invalidateQueries({ queryKey: ["mfOrderHistory"] });
+        onPlaced?.();
+      } catch (e) {
+        toastError(apiErrorMessage(e, "The spread was not placed."));
+      } finally {
+        queryClient.invalidateQueries({ queryKey: ["orderApprovals"] });
+        setPlacing(null);
+      }
+      return;
+    }
     const { path, body } = approvalRequest(approval, { acknowledged, investor });
     try {
       const res = await postApiWithToken(nodeUrl(path), body, { silent: true, throwOnError: true });
-      if (res?.status !== "success") throw new Error(res?.message || "The order was not placed.");
+      // A SIP modify answers "partial" when the new SIP is live but the old one still runs.
+      if (res?.status !== "success" && res?.status !== "partial") throw new Error(res?.message || "The order was not placed.");
       const item = res?.data?.items?.[0];
       if (item?.id && path === "/purchaseNewOrder") {
-        await postApiWithToken(laravelUrl(import.meta.env.VITE_SEND_FUND_ORDER_DETAILS), {
-          bse_order_id: item.id,
-          mem_ord_ref_id: item.mem_ord_ref_id || body.data.orders[0].mem_ord_ref_id,
-          scheme_name: approval.scheme_name || approval.scheme_code,
-          scheme_bse_code: approval.kind === "switch" ? approval.intent.dest_scheme : approval.scheme_code,
-          inv_amo: Number(approval.intent.amount) || Number(approval.amount),
-          folio: approval.intent.folio || null,
-          order_type: approval.kind === "switch" ? "switch" : approval.kind === "redeem" ? "redeem" : "purchase",
-        }, { silent: true });
+        await record(item, body, approval, approval.kind === "switch" ? approval.intent.dest_scheme : approval.scheme_code,
+          Number(approval.intent.amount) || Number(approval.amount));
       }
       toastSuccess(
         approval.kind === "purchase"
           ? "Order placed. Complete the payment from your orders."
+          : approval.kind === "sip_cancel" ? "SIP cancelled."
+          : approval.kind === "sip_modify" ? (res.status === "partial" ? res.message : "SIP updated.")
           : `${KIND[approval.kind]} placed.`
       );
       queryClient.invalidateQueries({ queryKey: ["mfOrderHistory"] });
@@ -163,7 +217,7 @@ function AssistedOrder({ row, placing, onPlace }) {
     if (res?.data) await onPlace(res.data, disc.acked);
   };
 
-  const what = row.intent?.all_units ? "all units" : money(row.amount);
+  const what = row.intent?.all_units ? "all units" : row.kind === "sip_cancel" ? `registration ${row.intent?.reg_no}` : money(row.amount);
   return (
     <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-500/10 p-3 space-y-2" data-testid="assisted-order">
       <p className="text-sm font-medium text-slate-800 dark:text-[var(--text-primary)]">

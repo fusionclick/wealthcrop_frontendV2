@@ -6,6 +6,21 @@ import { installmentCount, nextOccurrence } from "./sipDates.js";
 const isoToday = () => new Date().toISOString().slice(0, 10);
 
 /**
+ * QA B21 — an RM-started spread is one plan of lump sums. The plan is created as the client's own
+ * (POST /spreads, which computes each leg's amount), then each leg is placed as a purchase; only
+ * the first leg names the approval, which spends it.
+ */
+export const spreadPlanBody = (approval, today = isoToday()) => ({
+  name: approval.scheme_name || "Spread",
+  total_amount: Number(approval.intent?.amount || approval.amount),
+  mode: "immediate",
+  instalments: 1,
+  frequency: "m",
+  start_date: today,
+  funds: (approval.intent?.funds || []).map((f) => ({ scheme_code: f.scheme_code, scheme_name: f.scheme_name || null, percent: Number(f.percent) })),
+});
+
+/**
  * The request "Place now" sends: the approval's own order, through the path it was held on,
  * naming the approval it spends. A SIP/STP whose start date passed while it waited starts on
  * the next occurrence of the same day, for the same number of instalments.
@@ -13,6 +28,15 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 export function approvalRequest(approval, { acknowledged, investor, today = isoToday() }) {
   const it = approval?.intent || {};
   const base = { acknowledged, approval_id: approval.id };
+  // QA B21 — an RM-started change to a running SIP. The server re-checks it is this client's SIP.
+  if (approval.kind === "sip_cancel") {
+    return { path: "/cancelXsp", body: { data: { reg_no: it.reg_no, reason: it.reason || "", ...base } } };
+  }
+  if (approval.kind === "sip_modify") {
+    // Required by the RM's form; a date that passed while the client was deciding rolls forward.
+    const start = it.start_date > today ? it.start_date : nextOccurrence(Number(String(it.start_date).slice(8, 10)) || 1, new Date(`${today}T12:00:00`));
+    return { path: "/modifyXsp", body: { data: { reg_no: it.reg_no, amount: Number(it.amount), start_date: start, freq: it.freq || "m", ...base } } };
+  }
   // Roadmap 3.3 — an RM-started redemption, once the client has authorised it.
   if (approval.kind === "redeem") {
     return {
