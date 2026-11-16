@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchUnreadCount } from "../api/notifications";
+import { fetchUnreadCount, registerPushToken } from "../api/notifications";
 
 /**
  * The number on the header bell.
@@ -20,6 +20,7 @@ export default function useUnreadNotifications(enabled = true, intervalMs = 6000
 
     let alive = true;
     const read = async () => {
+      registerPushToken(); // the app's token can arrive after the first poll
       const n = await fetchUnreadCount();
       if (alive) setUnread(n);
     };

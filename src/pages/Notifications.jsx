@@ -571,7 +571,11 @@ function Preferences() {
                   </select>
                 </td>
                 <td className={cell}>
-                  <input type="checkbox" disabled title={unavailable.push} aria-label={`${r.label} push (not available)`} />
+                  {unavailable.push ? (
+                    <input type="checkbox" disabled title={unavailable.push} aria-label={`${r.label} push (not available)`} />
+                  ) : (
+                    <input type="checkbox" disabled checked={!!r.in_app} title="Sent to the Android app along with the in-app notice" aria-label={`${r.label} push (follows in-app)`} />
+                  )}
                 </td>
               </tr>
             ))}

@@ -4,6 +4,7 @@ import { toastError, toastSuccess } from "../utils/notifyCustom";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { logout } from "../redux/authenticationSlice";
+import { clearPushToken } from "../api/notifications";
 import ResetPin from "../pages/ResetPin";
 
 // PIN gate: jiska PIN nahi hai usay pehle set karwao, warna verify karo.
@@ -124,6 +125,7 @@ function LoginPinModal({ onSuccess }) {
   // ================= LOGOUT =================
   const handleLogout = () => {
     localStorage.removeItem("currentAccount");
+    clearPushToken();
     dispatch(logout());
     navigate("/login");
   };

@@ -43,3 +43,30 @@ export const fetchPreferences = async () => {
 export const savePreferences = (prefs) => putApiWithToken(url("/notification-preferences"), { prefs });
 
 export const deleteAlert = (id) => deleteApiWithToken(url(`/alerts/${id}`));
+
+// QA A9 — phone push. The Android app exposes its Firebase token as window.WealthcropApp
+// (MainActivity); in a browser there is none and these do nothing.
+const deviceToken = () => {
+  try {
+    return window.WealthcropApp?.pushToken?.() || "";
+  } catch {
+    return "";
+  }
+};
+let registered = "";
+
+/** Tell Laravel which phone this investor is on. Cheap to call often: it posts only on a change. */
+export const registerPushToken = () => {
+  const token = deviceToken();
+  const key = `${token}|${localStorage.getItem("token")}`; // a switched account re-registers
+  if (!token || key === registered) return;
+  registered = key;
+  postApiWithToken(url("/push-token"), { token }, { silent: true });
+};
+
+/** Before logout, while the session still authenticates: stop this phone getting their notices. */
+export const clearPushToken = () => {
+  if (!deviceToken()) return;
+  registered = "";
+  postApiWithToken(url("/push-token"), { token: null }, { silent: true });
+};
