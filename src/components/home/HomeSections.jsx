@@ -13,12 +13,11 @@ const card = "rounded-2xl border border-slate-200 dark:border-white/10 bg-white 
 const h2 = "text-2xl md:text-3xl font-bold text-blue-950 dark:text-gray-100";
 const sub = "mt-2 text-sm text-slate-600 dark:text-gray-400";
 
-/** AMFI registration from the server (never bundled — see DistributorIdentity) + exchange. */
+/** AMFI registration from the server (never bundled — see DistributorIdentity). */
 export function TrustStrip() {
   const info = useDistributorIdentity();
   const items = [
     info?.arn ? `AMFI-registered Mutual Fund Distributor · ${info.arn}` : null,
-    "Orders placed through BSE StAR MF",
     "Units allotted in your own name by the fund house",
     "Regular plans only",
   ].filter(Boolean);
@@ -39,7 +38,7 @@ const JOURNEY = [
   { icon: Target, title: "Goal", text: "Name what you are saving for, by when and how much.", to: "/goals", cta: "Set a goal" },
   { icon: ShieldCheck, title: "Suitability", text: "Answer a short risk profile so only suitable scheme categories are shown.", to: "/risk", cta: "Check suitability" },
   { icon: ShoppingBasket, title: "Basket", text: "Pick one scheme or a curated basket of several.", to: "/baskets", cta: "See baskets" },
-  { icon: Wallet, title: "Invest", text: "Lumpsum or SIP, placed through BSE StAR MF.", to: "/user/mutual_fund/explore", cta: "Explore funds" },
+  { icon: Wallet, title: "Invest", text: "Lumpsum or SIP, placed through the exchange.", to: "/user/mutual_fund/explore", cta: "Explore funds" },
   { icon: LineChart, title: "Track", text: "Follow every holding, its XIRR and your goal's progress.", to: "/user/mutual_fund/investments", cta: "My investments" },
 ];
 

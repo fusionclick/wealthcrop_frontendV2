@@ -337,7 +337,7 @@ export function checkoutAllows(profileLabel, scheme = {}, policy = DEFAULT_RISK_
   if (scheme.holding_modes?.demat === false) return { ok: false, reason: "Held physically only — not on a demat account." };
   // null = BSE did not say, which is not a "no" (the catalogue filters' own rule).
   if (scheme.txn?.lumpsum === false || scheme.sip_allowed === false) {
-    return { ok: false, reason: "BSE does not accept purchases or SIPs in these." };
+    return { ok: false, reason: "The exchange does not accept purchases or SIPs in these." };
   }
 
   const server = serverSuitability(profileLabel, scheme, policy);

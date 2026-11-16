@@ -74,9 +74,10 @@ export function splitIntoInstalments(amount, count) {
  * @param {object} p
  * @param {number} p.total       lump sum
  * @param {number} p.instalments how many times to invest (1 = all at once)
- * @param {Array}  p.funds       [{ scheme_code, name, percent, min_amount }]
+ * @param {Array}  p.funds       [{ scheme_code, name, percent, min_amount, rupees }]
+ * @param {string} p.by          "percent" (default) or "amount" — QA I51, allocation typed in ₹
  */
-export function buildSpreadPlan({ total, instalments = 1, funds = [] }) {
+export function buildSpreadPlan({ total, instalments = 1, funds = [], by = "percent" }) {
   const errors = [];
   const amount = Number(total) || 0;
   const n = Math.max(1, Math.floor(Number(instalments) || 1));
@@ -84,14 +85,25 @@ export function buildSpreadPlan({ total, instalments = 1, funds = [] }) {
   if (amount <= 0) errors.push("Enter the amount you want to spread.");
   if (!funds.length) errors.push("Add at least one fund.");
 
+  // I51 — rupees typed per fund become each fund's share of the total, UNROUNDED: the
+  // largest-remainder split below (and the server's identical one) then lands back on the
+  // exact rupees typed. Rounding to 2dp here would move ₹123,457 of ₹5,00,000 by ₹7.
+  if (by === "amount") {
+    const typedPaise = funds.reduce((s, f) => s + toPaise(Number(f.rupees) || 0), 0);
+    if (funds.length && amount > 0 && typedPaise !== toPaise(amount)) {
+      errors.push(`Amounts must add up to ₹${amount.toFixed(2)} — they currently add up to ₹${toRupees(typedPaise).toFixed(2)}.`);
+    }
+    funds = funds.map((f) => ({ ...f, percent: amount > 0 ? ((Number(f.rupees) || 0) * 100) / amount : 0 }));
+  }
+
   const pctSum = funds.reduce((s, f) => s + (Number(f.percent) || 0), 0);
   // Compared in paise-equivalent units so 33.33 + 33.33 + 33.34 is accepted and
-  // 33.3 + 33.3 + 33.3 is not.
-  if (funds.length && Math.round(pctSum * 100) !== 10000) {
+  // 33.3 + 33.3 + 33.3 is not. In ₹ mode the rupee check above says the same thing.
+  if (by !== "amount" && funds.length && Math.round(pctSum * 100) !== 10000) {
     errors.push(`Allocations must add up to 100% — they currently add up to ${pctSum.toFixed(2)}%.`);
   }
   if (funds.some((f) => (Number(f.percent) || 0) <= 0)) {
-    errors.push("Every fund needs an allocation above 0%.");
+    errors.push(`Every fund needs an allocation above ${by === "amount" ? "₹0" : "0%"}.`);
   }
   if (new Set(funds.map((f) => f.scheme_code)).size !== funds.length) {
     errors.push("The same fund is listed twice.");

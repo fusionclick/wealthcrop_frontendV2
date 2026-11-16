@@ -403,7 +403,7 @@ const stockList =  useSelector((state) => state.stocks.stockList)
           text-gray-500
           dark:text-[var(--text-secondary)]
         ">
-          NSE • {stock.segment}
+          {stock.segment}
         </p>
       </div>
 
@@ -644,7 +644,7 @@ const stockList =  useSelector((state) => state.stocks.stockList)
             </h3>
 
             <p className="text-gray-500 text-xs mt-1 dark:text-[var(--text-secondary)]">
-              NSE • Equity
+              Equity
             </p>
           </div>
 
@@ -813,7 +813,7 @@ const stockList =  useSelector((state) => state.stocks.stockList)
               dark:text-[var(--text-secondary)]
             "
           >
-            ETF • NSE
+            ETF
           </p>
         </a>
       ))}

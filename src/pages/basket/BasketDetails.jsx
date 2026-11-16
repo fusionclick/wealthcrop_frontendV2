@@ -132,11 +132,11 @@ export default function BasketDetails() {
             Key Metrics
           </h2>
 
-          <div className="grid grid-cols-3 gap-4 text-center">
+          {/* I23 (client decision) — no Sharpe or standard deviation on the investor's screen. */}
+          <div className="grid grid-cols-2 gap-4 text-center">
             {[
-              ["Sharpe Ratio", details.metrics.sharpe],
               ["Expense Ratio", Number(details.metrics.expenseRatio) > 0 ? `${details.metrics.expenseRatio}%` : "—"],
-              ["Std Deviation", details.metrics.stdDev],
+              ["Max Drawdown", Number(details.metrics.maxDrawdown) < 0 ? `${details.metrics.maxDrawdown}%` : "—"],
             ].map(([label, value]) => (
               <div
                 key={label}

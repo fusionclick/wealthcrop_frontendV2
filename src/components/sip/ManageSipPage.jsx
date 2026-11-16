@@ -1104,7 +1104,7 @@ const ModifySipPage = ({ sip, onBack, onSave }) => {
                 new one and cancel this one. The investor should know that before pressing. */}
             <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">
               This registers a <span className="font-medium text-slate-800 dark:text-[var(--text-primary)]">new SIP</span> and cancels the
-              current one — BSE cannot edit an existing registration.
+              current one — the exchange cannot edit an existing registration.
             </p>
             <button
               onClick={handleSubmit}

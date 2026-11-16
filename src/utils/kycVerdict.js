@@ -61,14 +61,14 @@ export const verdictFrom = (res) => ({
   kyc_status: res?.kyc_status || "pending",
   ucc_status: res?.bse?.ucc_status || null,
   reasons: Array.isArray(res?.bse?.reasons) ? res.bse.reasons : [],
-  error: res?.bse ? "" : "Could not reach BSE — your status is unchanged.",
+  error: res?.bse ? "" : "Could not reach the exchange — your status is unchanged.",
 });
 
 export const BSE_UNREACHABLE = {
   kyc_status: "pending",
   ucc_status: null,
   reasons: [],
-  error: "Could not reach BSE — your status is unchanged.",
+  error: "Could not reach the exchange — your status is unchanged.",
 };
 
 export const VERIFIED_VERDICT = { kyc_status: "verified", ucc_status: null, reasons: [], error: "" };
@@ -85,10 +85,10 @@ export function reviewCopy(verdict, checking = false) {
   const reasons = (verdict?.reasons || []).filter(Boolean).join("; ");
 
   const heading = verified
-    ? "KYC verified by BSE"
+    ? "KYC verified"
     : rejected
-    ? "BSE could not verify your KYC"
-    : "KYC submitted — awaiting BSE verification";
+    ? "The exchange could not verify your KYC"
+    : "KYC submitted — awaiting verification";
 
   const guidance = verified
     ? verdict?.demo
@@ -96,18 +96,18 @@ export function reviewCopy(verdict, checking = false) {
       // host leaves every new UCC at PENDING_VERIFICATION and refuses to trade on one
       // (order_new answers id_not_exist), so marking KYC verified lets the flow continue
       // but does not make a purchase go through there. Say so rather than promise it.
-      ? "Marked verified so you can continue on BSE's test environment. BSE does not activate new accounts there, so a purchase may still be refused — on the live host BSE approves this itself."
+      ? "Marked verified so you can continue on the exchange's test environment. The exchange does not activate new accounts there, so a purchase may still be refused — on the live host the exchange approves this itself."
       : "You can start investing."
     : rejected
     ? "Please contact support to correct your details — re-checking will not change this."
-    : "BSE has not verified your UCC yet. Check again in a moment, or continue to the dashboard.";
+    : "The exchange has not verified your UCC yet. Check again in a moment, or continue to the dashboard.";
 
   // Reason adds to the guidance, never replaces it — the raw BSE phrase alone
   // ("KYC not found") tells the user nothing about what to do next. BSE's phrases come
   // back unpunctuated, so end each part before joining or they read as one run-on line.
   const sentence = (t) => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
   const parts = checking
-    ? ["Checking with BSE…"]
+    ? ["Checking with the exchange…"]
     : [verdict?.error, reasons, guidance].filter(Boolean).map(sentence);
 
   return { heading, verified, rejected, detail: parts.join(" "), canRecheck: !verified && !rejected };

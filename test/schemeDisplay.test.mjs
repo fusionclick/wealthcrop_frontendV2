@@ -175,12 +175,12 @@ test("ticket 11: Explore asks the server to filter and rank, not just this page"
 // wrong on production, each found by reading the live site rather than the code.
 // ---------------------------------------------------------------------------
 
-test("the NAV ticker Title Cases scheme names like every other surface", () => {
-  // The ticker is the first fund text on the page and was the one place still rendering
-  // BSE's shouted name, so the client's very first impression contradicted the ticket.
+test("the ticker never renders a raw BSE scheme name", () => {
+  // The ticker was the one place still rendering BSE's shouted name. QA I5 (2026-11) made it
+  // indices only, so it carries no scheme names at all; the old titleCase check went with them.
   const code = readCode("../src/carousel/MutualFundCarousel.jsx");
-  assert.ok(/titleCase\(/.test(code), "the ticker still renders the raw BSE name");
   assert.equal(/label:\s*f\.name\b/.test(code), false, "an un-cased fund label is back");
+  assert.equal(/master-scheme-list|VITE_GET_ALL_FUNDS/.test(code), false, "the ticker fetches funds again");
 });
 
 test("expense ratio and exit load carry their units", () => {

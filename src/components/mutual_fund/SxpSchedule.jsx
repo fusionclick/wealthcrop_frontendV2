@@ -144,7 +144,7 @@ export default function SxpSchedule({
       <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">
         {offered === false
           ? `${what} not offered by this scheme.`
-          : `${what} not available for this scheme — BSE has not confirmed it takes one.`}
+          : `${what} not available for this scheme — the exchange has not confirmed it takes one.`}
       </p>
     );
   }
@@ -165,7 +165,7 @@ export default function SxpSchedule({
 
       {refused && (
         <p className="text-xs text-red-500">
-          BSE does not accept a {what} on this scheme. The one-off {verb} above still works.
+          The exchange does not accept a {what} on this scheme. The one-off {verb} above still works.
         </p>
       )}
 
@@ -236,7 +236,7 @@ export default function SxpSchedule({
           </div>
 
           <p className="text-xs text-slate-500 dark:text-[var(--text-secondary)]">
-            Changing the {what} date moves the start date to the next {ordinal(day)} — BSE requires them to match.
+            Changing the {what} date moves the start date to the next {ordinal(day)} — the exchange requires them to match.
           </p>
 
           {installments > 0 && (

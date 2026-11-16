@@ -61,7 +61,7 @@ test("both order surfaces actually use the live status", () => {
 
   const stored = readFileSync("src/pages/profile/order/MutualFundOrder.jsx", "utf8");
   assert.match(stored, /withLiveOrderStatus\(funds, liveOrders\)/);
-  // Shares the order-history cache with OrdersMF instead of paying for a second fetch.
+  // Its own cache entry: OrdersMF now keys ["mfOrderHistory", ucc, filters, page], so they no longer share one.
   assert.match(stored, /queryKey: \["mfOrderHistory", ucc\]/);
   // The table must render the overlaid rows, not the raw stored ones.
   assert.match(stored, /\{rows\.map\(\(fund, idx\) => \(/);

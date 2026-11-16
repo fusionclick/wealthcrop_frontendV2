@@ -47,8 +47,13 @@ test("both signed-in surfaces render the shared list, not their own copy", () =>
 test("the logged-out mega-menu is still the logged-out one", () => {
   // Not a regression to fix — MoreMenu is correctly for visitors. This pins WHY the account
   // list has to exist separately, so nobody "simplifies" it back into MoreMenu.
+  // QA I11 (2026-11) replaced MoreMenu with the client's four Markets & Insights columns, so
+  // its signed-out "Account & Support" column (and the `!token` gate) went. The point stands
+  // and is now stronger: MoreMenu carries no account links at all.
   const more = read("src/components/hovercomp/MoreMenu.jsx");
-  assert.match(more, /!token/, "MoreMenu is gated to signed-out visitors by design");
+  for (const p of ["/user/approvals", "/profile", "/reports"]) {
+    assert.doesNotMatch(more, new RegExp(`navigate\\("${p}"\\)`), `MoreMenu must not carry ${p}`);
+  }
 });
 
 // The account menu grew from 4 entries to 7 and ran off the bottom of the screen: the

@@ -65,25 +65,17 @@ test("the shared guard lets every investor retake, whatever the dates say", asyn
   assert.equal(canRetakeRiskProfile({ expires_at: iso(120 * DAY), is_active: true }), true);
 });
 
-// Audit #56 — the profile questions the spec names, sent with each attempt and validated.
-test("the profile questions match what the server validates, and are sent with the nine answers", () => {
-  const questions = read("src/pages/riskProfile/riskQuestions.js");
+// Audit #56 asked age, income, employment … on the page. QA I67 (PR p.41) replaces that form:
+// the server reads them from the KYC record, and the client asked for the "they do not change
+// your risk score" line to go. What the page asks besides the five is Q0, so that is checked.
+test("Q0's codes match what the server validates, and the about-you form is gone", async () => {
+  const { reprofileQuestion } = await import("../src/pages/riskProfile/riskQuestions.js");
   const request = read("../admin_php/app/Http/Requests/RiskProfileRequest.php");
 
-  // Every option code the page offers is one the server accepts, field by field.
-  const block = request.match(/PROFILE_OPTIONS = \[([\s\S]*?)\];/)[1];
-  const server = Object.fromEntries(
-    [...block.matchAll(/'(\w+)'\s*=>\s*\[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/'([^']+)'/g)].map((x) => x[1])])
-  );
-  for (const key of ["annual_income", "employment_type", "total_assets", "total_liabilities", "investment_experience", "primary_goal"]) {
-    const section = questions.split(`key: "${key}"`)[1].split("key:")[0];
-    const offered = [...section.matchAll(/\["([^"]+)",/g)].map((m) => m[1]);
-    assert.deepEqual(offered, server[key], `${key}: page and server disagree`);
-  }
-  assert.match(request, /'age' => \['required', 'integer', 'between:18,100'\]/);
+  const server = [...request.match(/REPROFILE_REASONS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(reprofileQuestion.options.map(([code]) => code), server);
 
-  // The page sends them alongside the nine — and only the nine are scored server-side.
   const page = read("src/pages/riskProfile/RiskProfilingPage.jsx");
-  assert.match(page, /ABOUT_KEYS\.map\(\(k\) => \[k, about\[k\]\]\)/);
-  assert.match(page, /they do not change your risk score/);
+  assert.match(page, /early \? \{ q0_reprofile_reason: reason \} : \{\}/);
+  assert.doesNotMatch(page, /ABOUT_KEYS|they do not change your risk score/);
 });

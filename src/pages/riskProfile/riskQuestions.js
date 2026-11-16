@@ -1,207 +1,68 @@
 // riskQuestions.js
+// QA I67 — the client's risk profile (PR p.42-44): five visual questions, option n = n points.
+// The server (RiskProfileService) turns them into S_psych 0-100 and multiplies by a capacity
+// multiplier read from the investor's KYC record (income, occupation, age).
 export const riskQuestions = [
   {
     id: 1,
-    question: "How stable is your monthly income?",
-    subText: "(Ability to handle long-term market volatility)",
+    question: "What is the primary wealth objective for the capital you invest?",
     options: [
-      { label: "Very stable (Govt / PSU / MNC)", score: 5 },
-      { label: "Mostly stable", score: 4 },
-      { label: "Somewhat variable", score: 3 },
-      { label: "Unpredictable", score: 2 },
-      { label: "No income", score: 1 },
+      { score: 1, icon: "🛡️", title: "Capital Protection", label: "Protect my principal amount from market loss, prioritising safety over growth." },
+      { score: 2, icon: "🏦", title: "Stable Income", label: "Earn returns slightly higher than traditional bank fixed deposits with minimal price swings." },
+      { score: 3, icon: "⚖️", title: "Balanced Growth", label: "Achieve steady wealth accumulation over time, accepting moderate short-term market movement." },
+      { score: 4, icon: "🚀", title: "Aggressive Wealth Creation", label: "Maximize long-term compounding growth, comfortably accepting significant market volatility." },
     ],
   },
-//   {
-//     id: 2,
-//     question: "How long do you plan to stay invested?",
-//     subText: "(Investment time horizon)",
-//     options: [
-//       { label: "More than 10 years", score: 5 },
-//       { label: "5 – 10 years", score: 4 },
-//       { label: "3 – 5 years", score: 3 },
-//       { label: "1 – 3 years", score: 2 },
-//       { label: "Less than 1 year", score: 1 },
-//     ],
-//   },
   {
     id: 2,
-    question: "How financially prepared are you for emergencies?",
-    subText: "(Composite measure: emergency savings + EMI burden)",
+    question: "How long do you intend to stay invested before you begin withdrawing funds?",
     options: [
-      { label: "Very strong cushion (12+ months savings + low EMI)", score: 5 },
-      { label: "Good cushion (6–12 months)", score: 4 },
-      { label: "Moderate cushion (3–6 months OR medium EMI)", score: 3 },
-      { label: "Weak (1–3 months OR high EMI)", score: 2 },
-      { label: "No savings + high EMI pressure", score: 1 },
+      { score: 1, icon: "⏱️", title: "Near-Term", label: "Less than 1 year (High priority on quick liquidity)" },
+      { score: 2, icon: "📅", title: "Short-Term", label: "1 to 3 years" },
+      { score: 3, icon: "🗓️", title: "Medium-Term", label: "3 to 5 years" },
+      { score: 4, icon: "🌳", title: "Long-Term", label: "More than 5 years (Focus on multi-year compounding)" },
     ],
   },
-   {
+  {
     id: 3,
-    question: "When do you expect to need most of this invested money?",
-    subText: "(Horizon + Liquidity Need — perfect efficiency)",
+    question: "In your personal view, how do you define financial market volatility?",
     options: [
-      { label: "Not needed for 10+ years", score: 5 },
-      { label: "Will need after 7–10 years", score: 4 },
-      { label: "Will need after 5–7 years", score: 3 },
-      { label: "Will need after 2–5 years", score: 2 },
-      { label: "Will need within 12 months", score: 1 },
+      { score: 1, icon: "⚠️", title: "Threat", label: "Volatility represents a risk of permanent capital loss that makes me uneasy." },
+      { score: 2, icon: "❓", title: "Uncertainty", label: "Volatility is unpredictable and requires a cautious, conservative approach." },
+      { score: 3, icon: "💡", title: "Opportunity", label: "Volatility creates price adjustments that lead to long-term growth." },
+      { score: 4, icon: "🎯", title: "Advantage", label: "Volatility provides exciting market entry points to build wealth." },
     ],
   },
-   {
+  {
     id: 4,
-    question: "If your investments fall 20% in a short time, what would you do?",
-    subText: "(Emotional response to volatility)",
+    question: "If a sudden market downturn reduces your portfolio value by 25% within a month, how would you respond?",
     options: [
-      { label: "Invest more", score: 5 },
-      { label: "Stay invested", score: 4 },
-      { label: "Wait and observe", score: 3 },
-      { label: "Reduce exposure", score: 2 },
-      { label: "Exit immediately", score: 1 },
+      { score: 1, icon: "🚪", title: "Exit Position", label: "Redeem my entire investment immediately to protect my remaining capital." },
+      { score: 2, icon: "↘️", title: "De-risk Allocation", label: "Liquidate a portion of my equity holdings and reallocate into lower-risk debt funds." },
+      { score: 3, icon: "⏸️", title: "Maintain Course", label: "Hold my existing investments and wait patiently for the market to recover." },
+      { score: 4, icon: "➕", title: "Accumulate More", label: "Invest additional funds at discounted prices to lower my overall purchase cost." },
     ],
   },
-   {
+  {
     id: 5,
-    question: "How comfortable are you with short-term ups and downs in the market?",
-    subText: "",
+    question: "Reviewing these 5-year historical risk and return scenarios, which portfolio range matches your comfort level?",
+    // gain / downside are the spec's "Visual Metrics", drawn as bars.
     options: [
-      { label: "Very comfortable", score: 5 },
-      { label: "Comfortable", score: 4 },
-      { label: "Neutral", score: 3 },
-      { label: "Slightly uncomfortable", score: 2 },
-      { label: "Very uncomfortable", score: 1 },
-    ],
-  },
-   {
-    id: 6,
-    question: "What return-risk tradeoff do you prefe?",
-    subText: "",
-    options: [
-      { label: "High return + high volatility", score: 5 },
-      { label: "Good returns + moderate volatility", score: 4 },
-      { label: "Balanced risk and return", score: 3 },
-      { label: "Prefer stability", score: 2 },
-      { label: "Avoid volatility entirely", score: 1 },
-    ],
-  },
-   {
-    id: 7,
-    question: "How much temporary loss can you emotionally tolerate in your investments?",
-    subText: "(Numeric drawdown tolerance — very high predictive value)",
-    // Was reversed: "<=5%" scored 5, so the most loss-averse answer counted as the most
-    // aggressive. Same scale as the server's own q7_loss_tolerance (RiskProfileController).
-    options: [
-      { label: "More than 30%", score: 5 },
-      { label: "20–30%", score: 4 },
-      { label: "10–20%", score: 3 },
-      { label: "5–10%", score: 2 },
-      { label: "Up to 5%", score: 1 },
-    ],
-  },
-   {
-    id: 8,
-    question: "During a market crash, what do you typically do?",
-    subText: "(Horizon + Liquidity Need — perfect efficiency)",
-    options: [
-      { label: "Buy more", score: 5 },
-      { label: "Stay invested", score: 4 },
-      { label: "Pause and wait", score: 3 },
-      { label: "Reduce exposure", score: 2 },
-      { label: "Exit completely", score: 1 },
-    ],
-  },
-   {
-    id: 9,
-    question: "If many people around you invest in a trending fund, what do you do?",
-    subText: "(Herd bias test)",
-    options: [
-      { label: "Stick to my plan", score: 5 },
-      { label: "Research first", score: 4 },
-      { label: "Might consider", score: 3 },
-      { label: "Likely follow", score: 2 },
-      { label: "Always follow", score: 1 },
-    ],
-  },
-
-  // 👉 Add 7–8 more questions same way
-];
-
-/**
- * Audit #56 — "about you": age, income, employment, assets/liabilities, experience and goal.
- * Asked with every attempt and stored with its answers, but NOT scored — the nine questions
- * above are the risk model and their formula is unchanged. The codes are the ones
- * RiskProfileRequest::PROFILE_OPTIONS accepts.
- */
-export const profileQuestions = [
-  {
-    key: "annual_income",
-    question: "Annual income",
-    options: [
-      ["below_1l", "Below ₹1 lakh"],
-      ["1l_5l", "₹1–5 lakh"],
-      ["5l_10l", "₹5–10 lakh"],
-      ["10l_25l", "₹10–25 lakh"],
-      ["25l_1cr", "₹25 lakh – ₹1 crore"],
-      ["above_1cr", "Above ₹1 crore"],
-    ],
-  },
-  {
-    key: "employment_type",
-    question: "Employment",
-    options: [
-      ["salaried", "Salaried"],
-      ["self_employed", "Self-employed professional"],
-      ["business", "Business owner"],
-      ["retired", "Retired"],
-      ["student", "Student"],
-      ["homemaker", "Homemaker"],
-      ["other", "Other"],
-    ],
-  },
-  {
-    key: "total_assets",
-    question: "Savings and investments you already have",
-    options: [
-      ["below_5l", "Below ₹5 lakh"],
-      ["5l_25l", "₹5–25 lakh"],
-      ["25l_1cr", "₹25 lakh – ₹1 crore"],
-      ["above_1cr", "Above ₹1 crore"],
-    ],
-  },
-  {
-    key: "total_liabilities",
-    question: "Loans outstanding",
-    options: [
-      ["none", "None"],
-      ["below_5l", "Below ₹5 lakh"],
-      ["5l_25l", "₹5–25 lakh"],
-      ["above_25l", "Above ₹25 lakh"],
-    ],
-  },
-  {
-    key: "investment_experience",
-    question: "Investing experience",
-    options: [
-      ["none", "None yet"],
-      ["under_2y", "Less than 2 years"],
-      ["2_5y", "2–5 years"],
-      ["over_5y", "More than 5 years"],
-    ],
-  },
-  {
-    key: "primary_goal",
-    question: "Main goal for this money",
-    options: [
-      ["retirement", "Retirement"],
-      ["education", "Children's education"],
-      ["purchase", "Buying a home or car"],
-      ["wealth", "Growing wealth"],
-      ["emergency", "Emergency fund"],
-      ["other", "Something else"],
+      { score: 1, title: "Conservative Portfolio", gain: 8, downside: 2 },
+      { score: 2, title: "Balanced Portfolio", gain: 18, downside: 10 },
+      { score: 3, title: "Growth Portfolio", gain: 28, downside: 20 },
+      { score: 4, title: "High-Growth Portfolio", gain: 40, downside: 35 },
     ],
   },
 ];
 
-/** The label for a stored code, for the result screen. */
-export const profileLabel = (key, code) =>
-  profileQuestions.find((q) => q.key === key)?.options.find(([c]) => c === code)?.[1] ?? code;
+/** Q0 — asked only when re-profiling before the 6-month review date. Codes match RiskProfileRequest::REPROFILE_REASONS. */
+export const reprofileQuestion = {
+  question: "What is the primary reason for updating your investment profile today?",
+  options: [
+    ["A", "Re-evaluating financial goals or investment timeframe"],
+    ["B", "Material change in income or active debt/EMI commitments"],
+    ["C", "Adjustment in household expenses or family dependents"],
+    ["D", "My existing risk score no longer reflects my current mindset"],
+  ],
+};

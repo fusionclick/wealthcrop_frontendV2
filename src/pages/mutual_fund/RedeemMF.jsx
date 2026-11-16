@@ -260,7 +260,7 @@ export function RedeemForm({ holding, locked, onCancel, onSuccess, replaceRegNo,
       : refusal ||
         lockLine ||
         (lock.status === "unchecked"
-          ? `This fund has a ${lockIn?.label} lock-in, but your order history could not be read, so we could not check which of your units are still locked. BSE will reject the order if they are.`
+          ? `This fund has a ${lockIn?.label} lock-in, but your order history could not be read, so we could not check which of your units are still locked. The exchange will reject the order if they are.`
           : null);
 
   const handleRedeem = async () => {

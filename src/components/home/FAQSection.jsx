@@ -13,7 +13,7 @@ const faqs = [
     // with the market. What IS true is how orders and units are held.
     question: "How are my orders and units handled?",
     answer:
-      "Orders are placed through BSE StarMF, the mutual fund platform of BSE, and units are allotted by the fund house in your own name. Mutual fund investments are subject to market risks.",
+      "Orders are placed through a stock exchange's mutual fund order platform, and units are allotted by the fund house in your own name. Mutual fund investments are subject to market risks.",
   },
   {
     question: "Can I withdraw my investments anytime?",

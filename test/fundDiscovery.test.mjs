@@ -123,11 +123,13 @@ test("#5 the fund page sends no one off-site except to SID / KIM / SAI", () => {
   const fd = code("../src/pages/mutual_fund/FundDetails.jsx");
   assert.doesNotMatch(fd, /View the factsheet/);
   assert.doesNotMatch(fd, /href=\{fundsList\.factsheetUrl\}/);
-  assert.match(fd, /Holdings for this scheme have not been published here yet/);
+  // QA I63 (2026-11-15) replaced the in-app "not published" holdings note: an empty section is
+  // hidden now, not explained.
+  assert.doesNotMatch(fd, /Holdings for this scheme have not been published here yet/);
   assert.match(fd, /href=\{fundsList\.documentsUrl\}/);
   assert.match(fd, /Scheme documents \(SID \/ KIM \/ SAI\)/);
-  // Alpha / Beta say why they are missing.
-  assert.match(fd, /ratios\?\.alphaBetaNa/);
+  // QA I23 (2026-11-15) took Alpha / Beta off the fund page, so their N/A reason went with them.
+  assert.doesNotMatch(fd, /ratios\?\.alphaBetaNa/);
 });
 
 test("#6 chart ranges longer than the history are hidden, not greyed out", () => {

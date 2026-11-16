@@ -8,7 +8,7 @@ import { nodeUrl, orderErrorMessage, orderRefId, validateInvestorReady } from ".
 import Combo, { fieldClass } from "../../components/ui/Combo";
 import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
 import { buildSxpIntent } from "../../utils/sxp";
-import { buildSpreadPlan, instalmentDates } from "../../utils/spread";
+import { buildSpreadPlan, instalmentDates, splitByPercent } from "../../utils/spread";
 import { titleCase } from "../../utils/schemeName";
 
 /**
@@ -17,12 +17,18 @@ import { titleCase } from "../../utils/schemeName";
  *
  * Two shapes, because they are genuinely different instructions:
  *
- *   immediate — one purchase per fund, today. Each leg is paid for separately, which is
- *               what BSE's payment link is: per order.
- *   staggered — the real spread. The money already sits in one holding (a liquid fund is
- *               the usual choice) and an STP moves it out in instalments. BSE runs that
- *               schedule; this app never needs a nightly job, and could not run one
- *               anyway — placing an order needs the investor's own bearer token.
+ *   immediate — "Basket Lumpsum - Deploy Today": one purchase per fund, today. Each leg is
+ *               paid for separately, which is what BSE's payment link is: per order.
+ *   staggered — the real spread. The money sits in one liquid holding and an STP moves it
+ *               out in instalments. BSE runs that schedule; this app never needs a nightly
+ *               job, and could not run one anyway — placing an order needs the investor's
+ *               own bearer token.
+ *
+ * QA I49 — no liquid holding yet is not a dead end. The plan is saved with its STP legs
+ * pending and only the liquid purchase is placed now: BSE registers an STP only from a folio
+ * that holds units (xspRegister refuses an empty one), and a purchase is allotted on the next
+ * working day. Once the units show in the portfolio the plan offers "Register the STPs", which
+ * runs the same leg loop against the now-real folio.
  *
  * The split is computed by the server. `buildSpreadPlan` here previews it so the investor
  * sees the allocation before committing; the amounts that reach BSE come back from
@@ -33,6 +39,18 @@ const holdingLabel = (h) => `${titleCase(h.scheme_name) || "Fund"}${h.folio ? ` 
 // Same six-digit reference the single-fund invest page generates, per order.
 const generateOrderRefId = () => orderRefId();
 const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Same words the backend's category rule uses for a liquid scheme (mf/scheme.js).
+const isLiquid = (h) => /liquid|overnight|money market/i.test(`${h.scheme_name} ${h.scheme_category}`);
+const today = () => new Date().toISOString().slice(0, 10);
+// A week out, kept on days 1–28 because BSE's STP date must be one of those (mf/xsp.js).
+const weekOut = () => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0); // noon, so the UTC date below is the local one
+  d.setDate(d.getDate() + 7);
+  if (d.getDate() > 28) d.setMonth(d.getMonth() + 1, 1);
+  return d.toISOString().slice(0, 10);
+};
 
 const FREQ = [
   { value: "m", label: "Monthly" },
@@ -52,14 +70,13 @@ export default function SpreadInvest() {
   const [mode, setMode] = useState("staggered");
   const [instalments, setInstalments] = useState(12);
   const [frequency, setFrequency] = useState("m");
-  const [startDate, setStartDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return d.toISOString().slice(0, 10);
-  });
+  const [startDate, setStartDate] = useState(weekOut);
   const [srcText, setSrcText] = useState("");
   const [fundQuery, setFundQuery] = useState("");
-  const [picked, setPicked] = useState([]); // [{ scheme_code, name, percent, min_amount }]
+  const [picked, setPicked] = useState([]); // [{ scheme_code, name, percent, rupees, min_amount }]
+  const [allocBy, setAllocBy] = useState("percent"); // I51 — "percent" | "amount"
+  const [srcMode, setSrcMode] = useState(null); // I49 — "holding" | "buy"; null = decide from holdings
+  const [liquidText, setLiquidText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const staggered = mode === "staggered";
@@ -105,6 +122,26 @@ export default function SpreadInvest() {
 
   const source = holdings.find((h) => holdingLabel(h) === srcText);
 
+  // I49 — no liquid holding means the fresh-purchase path by default, never a "No holdings"
+  // dead end; with no holdings at all it is the only path.
+  const freshLiquid = !holdings.length || (srcMode ?? (holdings.some(isLiquid) ? "holding" : "buy")) === "buy";
+
+  const { data: liquidFunds = [] } = useQuery({
+    queryKey: ["spreadLiquid", liquidText],
+    queryFn: () =>
+      postApi(nodeUrl(import.meta.env.VITE_GET_ALL_FUNDS || "/master-scheme-list"), {
+        start: 0,
+        length: 50,
+        search: liquidText,
+        category: "liquid_overnight",
+      }),
+    select: (res) => res?.data?.lists || [],
+    placeholderData: (prev) => prev,
+    staleTime: 5 * 60 * 1000,
+    enabled: staggered && freshLiquid,
+  });
+  const liquid = liquidFunds.find((f) => f.name === liquidText);
+
   // An immediate spread is a one-off; keeping an instalment count on it would show a
   // schedule nothing runs.
   const effectiveInstalments = staggered ? Number(instalments) || 1 : 1;
@@ -124,8 +161,9 @@ export default function SpreadInvest() {
         total: Number(total),
         instalments: effectiveInstalments,
         funds,
+        by: allocBy,
       }),
-    [total, effectiveInstalments, funds]
+    [total, effectiveInstalments, funds, allocBy]
   );
 
   const dates = useMemo(
@@ -159,20 +197,113 @@ export default function SpreadInvest() {
         percent: 0,
       },
     ];
-    setPicked(evenSplit(next));
+    setPicked(reallocate(next));
     setFundQuery("");
   };
 
-  const removeFund = (code) => setPicked(evenSplit(picked.filter((p) => p.scheme_code !== code)));
+  const removeFund = (code) => setPicked(reallocate(picked.filter((p) => p.scheme_code !== code)));
 
-  const setPercent = (code, value) =>
-    setPicked(picked.map((p) => (p.scheme_code === code ? { ...p, percent: Number(value) } : p)));
+  // Even split in both units, so a fund added in ₹ mode starts with a valid amount too.
+  const reallocate = (list) => {
+    const even = evenSplit(list);
+    const amounts = splitByPercent(Number(total) || 0, even.map((p) => p.percent));
+    return even.map((p, i) => ({ ...p, rupees: amounts[i] }));
+  };
+
+  const setAlloc = (code, value) =>
+    setPicked(picked.map((p) => (p.scheme_code === code ? { ...p, [allocBy === "amount" ? "rupees" : "percent"]: Number(value) } : p)));
+
+  // I51 — carry the split across, so a plan that validated before the switch still does:
+  // % → ₹ takes the exact rupee legs, ₹ → % rounds to 2dp while still summing to 100.
+  const switchAlloc = (next) => {
+    if (next === allocBy) return;
+    const pcts = splitByPercent(100, legs.map((l) => l.percent));
+    setPicked(picked.map((p, i) => (next === "amount" ? { ...p, rupees: legs[i]?.amount ?? 0 } : { ...p, percent: pcts[i] ?? 0 })));
+    setAllocBy(next);
+  };
+
+  // Every leg not yet placed, recorded one by one. A leg that fails is recorded and the rest
+  // still go — one rejected fund should not cost the investor the whole plan. `src` is the
+  // holding an STP moves money out of; a basket lumpsum has none. Returns the count placed.
+  const placeLegs = async (plan, src, start) => {
+    const isStp = plan.mode === "staggered";
+    const end = instalmentDates(start, plan.instalments, plan.frequency).pop();
+    let placed = 0;
+    for (const leg of plan.legs.filter((l) => l.status !== "placed")) {
+      try {
+        const res = isStp
+          ? await postApiWithToken(
+              nodeUrl(import.meta.env.VITE_XSP_REGISTER || "/xspRegister"),
+              buildSxpIntent({
+                type: "stp",
+                source: src,
+                destCode: leg.scheme_code,
+                amount: leg.per_instalment,
+                schedule: {
+                  freq: plan.frequency,
+                  day: Number(start.slice(8, 10)),
+                  startDate: start,
+                  endDate: end,
+                },
+                acknowledged: disc.acked,
+              })
+            )
+          : await postApiWithToken(
+              nodeUrl(import.meta.env.VITE_FUND_ORDER_PLACE || "/purchaseNewOrder"),
+              lumpsumPayload(leg, investorData, disc.acked)
+            );
+
+        const ok = res?.status === 200 || res?.status === true || res?.status === "success";
+        const reference = res?.data?.items?.[0]?.id || res?.data?.id || null;
+
+        await postApiWithToken(`${import.meta.env.VITE_URL}/spreads/${plan.id}/legs/${leg.id}`, {
+          status: ok ? "placed" : "failed",
+          reference: ok ? String(reference || "") : null,
+          error: ok ? null : String(orderErrorMessage(res, "Rejected")).slice(0, 500),
+        });
+        if (ok) placed += 1;
+      } catch (e) {
+        await postApiWithToken(`${import.meta.env.VITE_URL}/spreads/${plan.id}/legs/${leg.id}`, {
+          status: "failed",
+          error: String(e?.response?.data?.message || e?.message || "Failed").slice(0, 500),
+        });
+      }
+    }
+    return placed;
+  };
+
+  // I49 — the second half of a fresh-purchase spread (also a retry for any staggered plan
+  // whose legs did not all register). The folio now exists, so this is an ordinary STP.
+  // A first instalment date that has already passed moves to a week out: BSE takes a
+  // future start only.
+  const sourceFor = (s) => holdings.find((h) => h.scheme_bse_code === s.source_scheme && h.folio);
+  const unplaced = (s) => s.mode === "staggered" && s.status !== "cancelled" && s.legs.some((l) => l.status !== "placed");
+  const registerPending = async (s) => {
+    if (!disc.ready) return toastError("Tick the declaration above before registering the STPs.");
+    const start = s.start_date > today() ? s.start_date : weekOut();
+    setSubmitting(true);
+    try {
+      const todo = s.legs.filter((l) => l.status !== "placed").length;
+      const placed = await placeLegs(s, sourceFor(s), start);
+      if (placed === todo) toastSuccess(`STPs registered from ${start}. The exchange will run the transfers on schedule.`);
+      else toastError(`${placed} of ${todo} STPs registered. Show fund status for the reason on each.`);
+    } finally {
+      setSubmitting(false);
+      refetchSpreads();
+      queryClient.invalidateQueries({ queryKey: ["spread", s.id] });
+    }
+  };
 
   const submit = async () => {
     const ready = validateInvestorReady(investorData);
     if (ready) return toastError(ready);
     if (errors.length) return toastError(errors[0]);
-    if (staggered && !source) return toastError("Choose the holding the money should transfer out of.");
+    if (staggered && !freshLiquid && !source) return toastError("Choose the holding the money should transfer out of.");
+    if (staggered && freshLiquid && !liquid) return toastError("Choose the liquid fund to buy first.");
+    if (staggered && freshLiquid && Number(total) < (Number(liquid.minLumpsum) || 0)) {
+      return toastError(`${titleCase(liquid.name)} takes at least ${money(liquid.minLumpsum)} as a lumpsum.`);
+    }
+    const src = !staggered ? null : freshLiquid ? { scheme_bse_code: liquid.scheme_bse_code, scheme_name: liquid.name } : source;
 
     setSubmitting(true);
     try {
@@ -184,9 +315,10 @@ export default function SpreadInvest() {
         instalments: effectiveInstalments,
         frequency,
         start_date: startDate,
-        source_scheme: staggered ? source.scheme_bse_code : null,
-        source_scheme_name: staggered ? source.scheme_name : null,
-        funds: funds.map((p) => ({
+        source_scheme: staggered ? src.scheme_bse_code : null,
+        source_scheme_name: staggered ? src.scheme_name : null,
+        // `legs`, not `funds`: in ₹ mode the percentages are derived there (I51).
+        funds: legs.map((p) => ({
           scheme_code: p.scheme_code,
           scheme_name: p.name,
           percent: p.percent,
@@ -197,49 +329,32 @@ export default function SpreadInvest() {
       const plan = created?.data;
       if (!plan?.id) throw new Error(created?.data?.message || "Could not create the spread plan.");
 
-      // 2. Place each leg. A leg that fails is recorded and the rest still go — one
-      //    rejected fund should not cost the investor the whole plan.
-      let placed = 0;
-      for (const leg of plan.legs) {
-        try {
-          const res = staggered
-            ? await postApiWithToken(
-                nodeUrl(import.meta.env.VITE_XSP_REGISTER || "/xspRegister"),
-                buildSxpIntent({
-                  type: "stp",
-                  source,
-                  destCode: leg.scheme_code,
-                  amount: leg.per_instalment,
-                  schedule: {
-                    freq: frequency,
-                    day: Number(startDate.slice(8, 10)),
-                    startDate,
-                    endDate: dates[dates.length - 1],
-                  },
-                  acknowledged: disc.acked,
-                })
-              )
-            : await postApiWithToken(
-                nodeUrl(import.meta.env.VITE_FUND_ORDER_PLACE || "/purchaseNewOrder"),
-                lumpsumPayload(leg, investorData, disc.acked)
-              );
-
-          const ok = res?.status === 200 || res?.status === true || res?.status === "success";
-          const reference = res?.data?.items?.[0]?.id || res?.data?.id || null;
-
-          await postApiWithToken(`${import.meta.env.VITE_URL}/spreads/${plan.id}/legs/${leg.id}`, {
-            status: ok ? "placed" : "failed",
-            reference: ok ? String(reference || "") : null,
-            error: ok ? null : String(orderErrorMessage(res, "Rejected")).slice(0, 500),
-          });
-          if (ok) placed += 1;
-        } catch (e) {
-          await postApiWithToken(`${import.meta.env.VITE_URL}/spreads/${plan.id}/legs/${leg.id}`, {
-            status: "failed",
-            error: String(e?.response?.data?.message || e?.message || "Failed").slice(0, 500),
-          });
+      // I49 — buy the liquid fund now; the STP legs stay pending on the plan until the units
+      // are allotted (see the header). A purchase that does not go through takes the plan
+      // with it, so no plan is left waiting for units that will never arrive.
+      if (staggered && freshLiquid) {
+        const res = await postApiWithToken(
+          nodeUrl(import.meta.env.VITE_FUND_ORDER_PLACE || "/purchaseNewOrder"),
+          lumpsumPayload({ scheme_code: liquid.scheme_bse_code, per_instalment: total }, investorData, disc.acked)
+        );
+        if (!(res?.status === 200 || res?.status === true || res?.status === "success")) {
+          await deleteApiWithToken(`${import.meta.env.VITE_URL}/spreads/${plan.id}`);
+          refetchSpreads();
+          throw new Error(orderErrorMessage(res, "The liquid fund purchase was not placed, so the plan was not kept."));
         }
+        refetchSpreads();
+        toastSuccess(
+          `Liquid fund order placed — pay for it from Orders. Your ${plan.legs.length} STP(s) are saved on this plan, ` +
+            "not yet registered: once the units are allotted (usually the next working day), open Spread and press “Register the STPs”."
+        );
+        setPicked([]);
+        setTotal("");
+        navigate("/user/order/mutual-funds");
+        return;
       }
+
+      // 2. Place each leg.
+      const placed = await placeLegs(plan, src, startDate);
 
       queryClient.invalidateQueries({ queryKey: ["bsePortfolio"] });
       refetchSpreads();
@@ -247,7 +362,7 @@ export default function SpreadInvest() {
       if (placed === plan.legs.length) {
         toastSuccess(
           staggered
-            ? "Spread registered. BSE will run the transfers on schedule."
+            ? "Spread registered. The exchange will run the transfers on schedule."
             : "Spread placed. Complete the payment for each order from Orders."
         );
         setPicked([]);
@@ -270,7 +385,7 @@ export default function SpreadInvest() {
     // running until it is cancelled where it lives, so say that before the click, not after.
     const ok = window.confirm(
       "Cancel this spread plan?\n\n" +
-        "Instructions already registered with BSE are NOT cancelled with the plan — " +
+        "Instructions already registered with the exchange are NOT cancelled with the plan — " +
         "cancel those from Manage SIPs."
     );
     if (!ok) return;
@@ -321,12 +436,12 @@ export default function SpreadInvest() {
               {
                 value: "staggered",
                 title: "Over time",
-                body: "Transfer out of a fund you already hold, in instalments. BSE runs the schedule.",
+                body: "Transfer out of a liquid fund — one you hold, or one bought now — in instalments. The exchange runs the schedule.",
               },
               {
                 value: "immediate",
-                title: "All at once",
-                body: "One purchase per fund, today. Each order is paid for separately.",
+                title: "Basket Lumpsum - Deploy Today",
+                body: "One purchase per fund, across as many funds as you add, today. Each order is paid for separately.",
               },
             ].map((opt) => (
               <button
@@ -349,22 +464,54 @@ export default function SpreadInvest() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="sm:col-span-3">
                 <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Transfer out of</span>
-                <Combo
-                  id="spread-source"
-                  value={srcText}
-                  onChange={setSrcText}
-                  options={holdings.map((h, i) => ({
-                    key: `${h.scheme_bse_code}-${h.folio}-${i}`,
-                    label: holdingLabel(h),
-                  }))}
-                  placeholder={holdings.length ? "Pick a holding" : "No holdings to transfer from"}
-                />
-                {!holdings.length && (
-                  <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
-                    An instalment plan moves money out of units you already own. Buy into a
-                    liquid fund first, then come back once it is allotted — or choose
-                    “All at once” above.
-                  </p>
+                {holdings.length > 0 && (
+                  <div className="mt-1 mb-2 flex gap-2">
+                    {[
+                      { value: "holding", label: "A fund I hold" },
+                      { value: "buy", label: "Buy a liquid fund now" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSrcMode(opt.value)}
+                        className={`rounded-lg border px-2.5 py-1 text-xs ${
+                          (freshLiquid ? "buy" : "holding") === opt.value
+                            ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
+                            : "border-gray-200 dark:border-[var(--border-color)]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {freshLiquid ? (
+                  <>
+                    <Combo
+                      id="spread-liquid"
+                      value={liquidText}
+                      onChange={setLiquidText}
+                      options={liquidFunds.map((f) => ({ key: f.scheme_bse_code || f.scheme_isin, label: f.name }))}
+                      placeholder="Search a liquid fund to buy"
+                    />
+                    <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                      The full amount buys this liquid fund now (pay for it from Orders). The exchange can
+                      only register an STP from units you already hold, so the STPs are saved on
+                      the plan and registered from “Your spread plans” below once the units are
+                      allotted — usually the next working day.
+                    </p>
+                  </>
+                ) : (
+                  <Combo
+                    id="spread-source"
+                    value={srcText}
+                    onChange={setSrcText}
+                    options={holdings.map((h, i) => ({
+                      key: `${h.scheme_bse_code}-${h.folio}-${i}`,
+                      label: holdingLabel(h),
+                    }))}
+                    placeholder="Pick a holding"
+                  />
                 )}
               </div>
               <label className="block">
@@ -395,9 +542,26 @@ export default function SpreadInvest() {
         <section className="rounded-2xl bg-white dark:bg-[var(--card-bg)] dark:border dark:border-[var(--border-color)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-gray-900 dark:text-[var(--text-primary)]">Funds</h2>
-            <span className="text-[11px] text-gray-500 dark:text-[var(--text-secondary)]">
-              Allocations must total 100%
-            </span>
+            <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-[var(--text-secondary)]">
+              <span>{allocBy === "amount" ? `Amounts must total ${money(total)}` : "Allocations must total 100%"}</span>
+              {[
+                { value: "percent", label: "%" },
+                { value: "amount", label: "₹" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => switchAlloc(opt.value)}
+                  className={`rounded-md border px-2 py-0.5 ${
+                    allocBy === opt.value
+                      ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
+                      : "border-gray-200 dark:border-[var(--border-color)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <Combo
@@ -436,10 +600,10 @@ export default function SpreadInvest() {
                     <input
                       className="w-20 rounded-lg border border-gray-200 dark:border-[var(--border-color)] bg-transparent px-2 py-1 text-sm text-right dark:text-white"
                       inputMode="decimal"
-                      value={leg.percent}
-                      onChange={(e) => setPercent(leg.scheme_code, e.target.value.replace(/[^\d.]/g, ""))}
+                      value={allocBy === "amount" ? leg.rupees : leg.percent}
+                      onChange={(e) => setAlloc(leg.scheme_code, e.target.value.replace(/[^\d.]/g, ""))}
                     />
-                    <span className="text-sm text-gray-500">%</span>
+                    <span className="text-sm text-gray-500">{allocBy === "amount" ? "₹" : "%"}</span>
                   </div>
                   <button
                     type="button"
@@ -550,6 +714,23 @@ export default function SpreadInvest() {
                       ))}
                     </div>
                   )}
+                  {unplaced(s) &&
+                    (sourceFor(s) ? (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => registerPending(s)}
+                        className="mt-2 mr-3 text-xs font-semibold text-blue-600 hover:underline disabled:opacity-50"
+                      >
+                        Register the STPs
+                      </button>
+                    ) : (
+                      <p className="mt-2 text-[11px] text-amber-600 dark:text-amber-400">
+                        Waiting for units in {titleCase(s.source_scheme_name) || s.source_scheme}. The exchange can only
+                        register an STP from a folio that holds units, so the STPs are not registered yet —
+                        “Register the STPs” appears here once the purchase is allotted.
+                      </p>
+                    ))}
                   <button
                     type="button"
                     onClick={() => setOpenId(openId === s.id ? null : s.id)}

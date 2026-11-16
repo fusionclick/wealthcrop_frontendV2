@@ -45,6 +45,33 @@ export const fundPortfolioValue = (funds = []) => {
 export const stockValue = (s) => (Number(s?.qty) || 0) * (Number(s?.ltp) || 0);
 
 /**
+ * QA I47 — one holding's columns: Cost of Investment (units @ average cost per unit), Current
+ * Value (units × current NAV) and Absolute Return. Unknown stays null, never cost or zero.
+ * @param f a mergePortfolio row (inv_amo, units, current_nav, current_value)
+ */
+export function holdingFigures(f = {}) {
+  const cost = Number(f.inv_amo) || 0;
+  const units = Number(f.units) || 0;
+  const value = fundValue(f);
+  const gain = value == null ? null : value - cost;
+  return {
+    cost,
+    units,
+    avgNav: units > 0 && cost > 0 ? cost / units : null,
+    nav: Number(f.current_nav) > 0 ? Number(f.current_nav) : null,
+    value,
+    gain,
+    gainPct: gain == null || cost <= 0 ? null : (gain / cost) * 100,
+  };
+}
+
+/**
+ * QA I48 — /portfolio-metrics' composite benchmark ({ timestamp, nav }) as the candles
+ * benchmarkXirr reads ({ time, close }). Empty when there is no composite.
+ */
+export const compositeCandles = (composite) => (composite?.series || []).map((p) => ({ time: p.timestamp, close: p.nav }));
+
+/**
  * [{ name, value, pct }] in ALLOCATION_ORDER, empty buckets left out.
  * @param funds rows from mergePortfolio (scheme_category, current_value, inv_amo)
  * @param stocks rows from /portfolio/stocks/holdings (qty, ltp)

@@ -26,7 +26,7 @@ const formatVolume = (vol) => {
 const StockList = () => {
   const { name } = useParams();
   const slug = name || "all-nse-stocks";
-  const title = slug.includes("nse") ? "All NSE Stocks" : formatTitle(slug);
+  const title = slug.includes("nse") ? "All Stocks" : formatTitle(slug);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [hoveredRow, setHoveredRow] = useState(null);
@@ -98,7 +98,7 @@ const StockList = () => {
             {title}
           </h1>
           <p className="text-sm text-gray-500 dark:text-[var(--text-secondary)] mt-1">
-            {loading ? "Loading…" : `${filteredList.length} stocks on NSE`}
+            {loading ? "Loading…" : `${filteredList.length} stocks`}
           </p>
         </div>
 

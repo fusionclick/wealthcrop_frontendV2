@@ -174,9 +174,7 @@ export default function Advisor() {
         ? [
             `You set this split yourself, inside the band your profile allows (${SLEEVE_KEYS.map(
               (k) => `${k} ${band[k][0]}–${band[k][1]}%`
-            ).join(", ")}). Expected return ${(stats.ret * 100).toFixed(1)}% a year with ${(stats.vol * 100).toFixed(
-              1
-            )}% volatility, on the same long-run assumptions.`,
+            ).join(", ")}). Expected return ${(stats.ret * 100).toFixed(1)}% a year, on the same long-run assumptions.`,
           ]
         : mptRationale(mpt, alloc)),
       ...adj.lines.map((line) => `Adjusted because ${line}`),
@@ -523,7 +521,8 @@ export default function Advisor() {
 
             {(viewing.rationale || []).length > 0 && (
               <ul className="space-y-1 text-xs text-slate-600 dark:text-[#94a3b8] list-disc list-inside">
-                {viewing.rationale.map((line) => (
+                {/* ponytail: plans saved before I23 stored the volatility/Sharpe lines in their text; hide them here, drop when those rows age out. */}
+                {viewing.rationale.filter((line) => !/sharpe|volatility/i.test(line)).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
@@ -589,7 +588,7 @@ export default function Advisor() {
                 Change these
               </button>
               <span className="block mt-1 text-[11px] text-slate-500 dark:text-[#94a3b8]">
-                Your age and goal set the starting life stage and horizon; they never change your risk score.
+                Your age and goal set the starting life stage and horizon here; you can change them.
               </span>
             </Bubble>
           )}
@@ -764,13 +763,11 @@ export default function Advisor() {
                 )}
               </div>
 
-              {/* SRS §8 — the two numbers MPT exists to produce. Shown next to the split
-                  so "why this and not something bolder" has an answer on screen. */}
+              {/* SRS §8 — expected return beside the split. I23 (client decision): volatility
+                  and Sharpe stay inside the optimiser, never on the investor's screen. */}
               {stats && (
                 <div className="ml-10 mb-2 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-[#94a3b8]">
                   <span>Expected return <b className="text-slate-800 dark:text-white">{(stats.ret * 100).toFixed(1)}%</b></span>
-                  <span>Volatility <b className="text-slate-800 dark:text-white">{(stats.vol * 100).toFixed(1)}%</b></span>
-                  <span>Sharpe <b className="text-slate-800 dark:text-white">{stats.sharpe.toFixed(2)}</b></span>
                 </div>
               )}
 

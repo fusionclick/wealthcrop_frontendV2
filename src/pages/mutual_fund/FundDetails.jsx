@@ -1,20 +1,17 @@
 ﻿import React, { useEffect, useMemo, useState } from "react";
 import { FiShare2 } from "react-icons/fi";
 import { AiOutlineStar } from "react-icons/ai";
-import { MdOutlineInfo } from "react-icons/md";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import DonutChart, { sliceColor } from "../../components/DonutChart";
 import MFChart from "../../components/chart/MFChart";
 import MutualFundInvestPage from "./MutualFundInvestPage";
-import { RedeemForm } from "./RedeemMF";
 import Riskometer from "../../components/Riskometer";
-import FundBadges, { DIRECT_NOT_OFFERED, isDirectPlan } from "../../components/FundBadges";
+import { DIRECT_NOT_OFFERED, isDirectPlan, TxnBadges } from "../../components/FundBadges";
 import AddToBasket from "../../components/AddToBasket";
-import { getApi, postApi, postApiWithToken } from "../../api/api";
+import { getApi, postApi } from "../../api/api";
 import { useQuery } from "@tanstack/react-query";
-import { useSelector } from "react-redux";
 import FundDetailsPageSkeleton from "../../components/ui/skeleton/main/FundDetailsPageSkeleton";
-import { fundCodeFor, fundPath, fundSipPath, holdingMatchesScheme, isMfSaved, nodeUrl, toggleMfWatchlist } from "../../utils/nodeApi";
+import { fundCodeFor, fundPath, fundSipPath, isMfSaved, nodeUrl, toggleMfWatchlist } from "../../utils/nodeApi";
 import { toastSuccess } from "../../utils/notifyCustom";
 import { titleCase, fmtAge, fmtDate, fmtRatio, fmtExitLoad } from "../../utils/schemeName";
 
@@ -29,6 +26,54 @@ const minText = (amount, source) =>
 
 // The windows the backend's rollingReturns() measures, in years.
 const ROLLING_WINDOWS = { "1Y": 1, "3Y": 3, "5Y": 5 };
+// QA I60 — every section on this page is the same collapsible card: a native <details> (no
+// state, no library), the pattern MFDashboard's menu already uses. Open by default.
+const Section = ({ title, children }) => (
+  <details open className="group bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-4 sm:p-6 min-w-0">
+    <summary className="flex items-center justify-between gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-lg sm:text-2xl font-semibold text-[var(--text-primary)]">
+      {title}
+      <span className="text-base transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
+    </summary>
+    <div className="mt-4 min-w-0">{children}</div>
+  </details>
+);
+
+// The segmented tab bar inside a section — the client asked for tabs, not nested accordions.
+// It wraps instead of scrolling, so nothing clips at 375px.
+const Tabs = ({ tabs, value, onChange }) => (
+  <div role="tablist" className="flex flex-wrap gap-1 p-1 mb-4 rounded-xl bg-[var(--white-5)]">
+    {tabs.map((t) => (
+      <button
+        key={t}
+        type="button"
+        role="tab"
+        aria-selected={value === t}
+        onClick={() => onChange(t)}
+        className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-sm font-medium ${
+          value === t ? "bg-emerald-600 text-white" : "text-[var(--text-secondary)] hover:bg-[var(--white-10)]"
+        }`}
+      >
+        {t}
+      </button>
+    ))}
+  </div>
+);
+
+// Label / value rows. A row with nothing to say is dropped; long values wrap rather than clip.
+const KeyValues = ({ rows, empty }) => {
+  const shown = rows.filter(([, v]) => v != null && v !== "" && v !== "—");
+  if (!shown.length) return <p className="text-sm text-[var(--text-secondary)]">{empty}</p>;
+  return (
+    <dl className="divide-y divide-[var(--border-color)] text-sm">
+      {shown.map(([k, v]) => (
+        <div key={k} className="flex justify-between gap-4 py-2">
+          <dt className="text-[var(--text-secondary)]">{k}</dt>
+          <dd className="min-w-0 text-right font-medium text-[var(--text-primary)] break-words">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
 
 const FundDetails = () => {
   // Audit #1 — the address bar carries the ISIN alone (/mutual_fund/:isin). The exact BSE code
@@ -41,8 +86,6 @@ const FundDetails = () => {
   const code = codeParam || location.state?.code || fundCodeFor(isin) || undefined;
   const option = new URLSearchParams(location.search).get("option") || undefined;
   const navigate = useNavigate();
-  const { data: investorData } = useSelector((state) => state.investorData);
-  const ucc = investorData?.kyc?.ucc_code;
   const [mode, setMode] = useState("sip");
   const [sipAmt, setSipAmt] = useState(5000);
   const [lumpAmt, setLumpAmt] = useState(10000);
@@ -53,7 +96,9 @@ const FundDetails = () => {
   // Audit #11 — Explore's "Invest Now" lands here with `buy: true` and opens this page's own
   // Invest modal: the same target the button on this page uses, with the exact scheme.
   const [buyModal, setBuyModal] = useState(() => location.state?.buy === true);
-  const [sellModal, setSellModal] = useState(false);
+  const [limitTab, setLimitTab] = useState("SIP");
+  const [perfTab, setPerfTab] = useState("Live Calculator");
+  const [peerTab, setPeerTab] = useState("Trailing Returns");
 
     const detailsUrl = nodeUrl(import.meta.env.VITE_SCHEME_DETAILS || "/scheme-details");
 
@@ -69,12 +114,14 @@ const FundDetails = () => {
     refetchOnWindowFocus: true,
   });
 
-  const { data: holdings = [] } = useQuery({
-    queryKey: ["bsePortfolio", ucc],
-    queryFn: () => postApiWithToken(nodeUrl("/getClientPortfolio"), { data: { ucc } }, { silent: true }),
-    select: (res) => (Array.isArray(res?.data?.holdings) ? res.data.holdings : []),
-    enabled: !!ucc,
-  });
+  // QA I57 — the buy dock is fixed to the bottom of the screen; this room under the page (and
+  // under the footer after it) is what lets every line scroll clear of it.
+  useEffect(() => {
+    document.body.style.paddingBottom = "5rem";
+    return () => {
+      document.body.style.paddingBottom = "";
+    };
+  }, []);
 
   // SRS §11 — declared IDCW history. Uploaded by an admin from the AMC's declaration:
   // nothing this platform reads publishes it, and inferring it from NAV drops would
@@ -132,6 +179,9 @@ const FundDetails = () => {
       categoryPeers: extra.categoryPeers ?? null,
       rankedOf: extra.rankedOf || {},
       categoryLabel: extra.categoryLabel || null,
+      // QA I64 — the category's best 3Y peers and the benchmark's own trailing returns.
+      topPeers: extra.topPeers || [],
+      benchmarkReturns: extra.benchmarkReturns || null,
       advancedRatios: schemeInfo?.advancedRatios || extra.advancedRatios,
       // Everything BSE does not publish, filled in by the backend's enrichment layer, plus
       // the per-transaction rulebook BSE DOES publish (lumpsum[] / systematic[]).
@@ -172,18 +222,6 @@ const FundDetails = () => {
   // known once the scheme has loaded.
   const schemeCode = code || schemeInfo?.scheme_bse_code;
   useEffect(() => setSaved(isMfSaved(isin, schemeCode)), [isin, schemeCode]);
-
-  const thisHolding = useMemo(
-    () =>
-      holdings.find((h) =>
-        holdingMatchesScheme(h, {
-          isin,
-          code,
-          schemeBse: fundsList?.scheme_bse_code,
-        })
-      ) || null,
-    [holdings, isin, code, fundsList?.scheme_bse_code]
-  );
 
   function futureValueSIP(P, annualR, years) {
     const i = annualR / 12;
@@ -265,11 +303,8 @@ const FundDetails = () => {
     toastSuccess(nowSaved ? "Saved to watchlist" : "Removed from watchlist");
   };
 
-  const openBuy = () => setBuyModal(true);
-  const openSell = () => setSellModal(true);
   const closeModal = () => {
     setBuyModal(false);
-    setSellModal(false);
     // Arrived from a card's Invest Now: drop the flag, or a refresh would reopen the modal.
     if (location.state?.buy) {
       navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...location.state, buy: false } });
@@ -278,23 +313,7 @@ const FundDetails = () => {
 
 
 
-//   const fundamentals = [
-//   { label: "Top 5", value: "45%" },
-//   { label: "Top 20", value: "87%" },
-//   { label: "P/E Ratio", value: "66.22" },
-//   { label: "P/B Ratio", value: "9.00" },
-
-//   { label: "Alpha", value: "4.56" },
-//   { label: "Beta", value: "0.92" },
-//   { label: "Sharpe", value: "1.10" },
-//   { label: "Sortino", value: "1.37" },
-// ];
-
 const ratios = fundsList?.advancedRatios;
-// Audit #5 — when the backend could not measure Alpha/Beta it now says why
-// (`alphaBetaNa`: "no benchmark series" for debt, hybrid, gold, international…). The two
-// tiles then read "N/A" with that reason instead of silently disappearing.
-const abNa = ratios?.alphaBetaNa ? "N/A" : undefined;
 
 // Audit #2 — a scheme that does not take a SIP never shows a SIP minimum (the platform floor
 // used to fill one in for it).
@@ -305,57 +324,63 @@ const minSipText = sipOffered ? minText(fundsList?.minSip, fundsList?.minSource?
 // Direct plan's page offers no way to buy it — no Invest, SIP or basket button — and says why.
 const direct = isDirectPlan(fundsList);
 
-// Only metrics the published NAV series can actually support, and a metric is shown only
-// when it was measured. Top 5 / Top 20 needed portfolio holdings, and Alpha / Beta needed
-// the scheme's benchmark price series — we have neither, so the backend stopped returning
-// them rather than deriving them from constants, and the tiles are gone with them.
-const fundamentals = [
-  { label: "Volatility", value: ratios?.volatility, suffix: "%" },
-  { label: "Sharpe", value: ratios?.sharpe },
-  { label: "Sortino", value: ratios?.sortino },
-  { label: "Max Drawdown", value: ratios?.maxDrawdown, suffix: "%" },
-  // Sits next to Max Drawdown because the two are easily confused and answer different
-  // questions: how bad a typical bad day is, versus the worst stretch of the whole year.
-  { label: "VaR (95%)", value: ratios?.var95, suffix: "%" },
-  // Measured, not assumed: the backend computes both against a real index price series —
-  // the scheme's own benchmark where BSE names one, otherwise the index SEBI prescribes for
-  // its category. Which of the two it was is on the tooltip, so a category benchmark is
-  // never read as the AMC's own. No index the backend can price = no tiles, as before.
-  { label: "Alpha", value: ratios?.alpha ?? abNa, suffix: ratios?.alpha != null ? "%" : "", vs: ratios?.benchmark, na: ratios?.alphaBetaNa },
-  { label: "Beta", value: ratios?.beta ?? abNa, vs: ratios?.benchmark, na: ratios?.alphaBetaNa },
-  { label: "P/E Ratio", value: ratios?.peRatio },
-  { label: "P/B Ratio", value: ratios?.pbRatio },
-].filter((m) => m.value != null);
-
-const rf = ratios?.riskFreeRate;
-// Says so out loud when the index came from the scheme's category rather than from the AMC
-// naming it. Alpha and Beta against a standard category index are still real numbers, but
-// the investor should know which of the two they are reading.
-const benchmarkOrigin =
-  fundsList?.riskMetrics?.benchmarkSource === "category"
-    ? ", the standard benchmark for this category"
-    : "";
-const advancedDefinitions = {
-  "Volatility": "Annualised standard deviation of the fund's daily NAV moves over the last year. Higher means the NAV swings more.",
-  // The return inside Sharpe and Sortino is the annualised ARITHMETIC mean of the daily
-  // moves, which is what the ratio is defined on — not the compounded figure shown on the
-  // "1Y" card above. The two differ by roughly half the variance, so on a volatile fund
-  // they can even carry opposite signs. Say so, rather than let it read as a bug.
-  "Sharpe": `Return above the risk-free rate${rf != null ? ` (${rf}%)` : ""} per unit of total volatility, over the last year. Higher is better risk-adjusted performance. It uses the average of the daily moves, so it will not match the compounded 1Y return exactly.`,
-  "Sortino": `Same idea as Sharpe, but only falls below the risk-free rate${rf != null ? ` (${rf}%)` : ""} count as risk. It ignores upside swings.`,
-  "Max Drawdown": "The worst peak-to-trough fall in NAV over the last year — how far the fund dropped before recovering.",
-  "VaR (95%)": "On its worst 1 day in 20, this fund fell at least this much. Taken from the days that actually happened over the last year, not from a bell curve — NAV moves have fatter tails than that. Max Drawdown is the worst single stretch; this is how bad an ordinary bad day gets.",
-  Alpha: `Return earned beyond what this fund's market exposure alone would explain, measured against ${
-    fundsList?.riskMetrics?.benchmark || "its benchmark"
-  }${benchmarkOrigin}${fundsList?.riskMetrics?.benchmarkIsPriceIndex ? " (price index, so a TRI-based alpha would read slightly lower)" : ""}. Positive means the manager added value.`,
-  Beta: `How much the fund moves for each 1% move in ${
-    fundsList?.riskMetrics?.benchmark || "its benchmark"
-  }${benchmarkOrigin}. Above 1 is more volatile than the index, below 1 is less.`,
-  "P/E Ratio": "Price-to-Earnings Ratio shows how much investors are willing to pay for each unit of earnings. A higher P/E may indicate growth expectations.",
-  "P/B Ratio": "Price-to-Book Ratio compares a company's market price to its book value. A lower P/B can indicate undervaluation or financial stability.",
+// QA I60 — "Investment Limits & Options": BSE's own per-type rulebook (lumpsum[] / systematic[]),
+// one tab per type. A type BSE did not mark allowed has no rows and says it is not offered.
+const tx = fundsList?.transactions || {};
+const ruleRows = (t, pre = "") =>
+  t?.allowed
+    ? [
+        [`${pre}Cut-off time`, t.cutoff],
+        ...(t.frequencies || [])
+          .filter((f) => f.registrationAllowed)
+          .map((f) => [
+            `${pre}${f.frequency}`,
+            [
+              f.minAmount != null && `min ${inr(f.minAmount)}`,
+              f.minInstallments != null && `from ${f.minInstallments} instalments`,
+              f.dates?.length > 0 && f.dates.length < 28 && `dates ${f.dates.join(", ")}`,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Allowed",
+          ]),
+      ]
+    : [];
+const sxpRows = (t, pre = "") => (t?.allowed ? [[`${pre}Min. amount`, inr(t.minAmount)], ...ruleRows(t, pre)] : []);
+const LIMIT_TABS = {
+  SIP: [["Min. SIP amount", minSipText], ...ruleRows(tx.sip)],
+  // Audit #2 — the 2nd-investment line is BSE's additional-purchase minimum, not redemption's.
+  Lumpsum: [
+    ["Min. for 1st investment", minText(fundsList?.minLumpsum, fundsList?.minSource?.lumpsum)],
+    ["Min. for 2nd investment onwards", minText(fundsList?.minAdditional, fundsList?.minSource?.additional)],
+    ...ruleRows(tx.lumpsum),
+  ],
+  SWP: sxpRows(tx.swp),
+  STP: [...sxpRows(tx.stpOut, "Out · "), ...sxpRows(tx.stpIn, "In · ")],
 };
 
-const [activeInfo, setActiveInfo] = useState(null);
+// QA I64 — Peer Comparison rows. QA I23 wins over the mock-up: no Alpha, Sharpe, Beta or
+// standard deviation anywhere on this page, so "Expense & Ratios" is plain published facts.
+const peerLink = (p) => (
+  <button
+    type="button"
+    onClick={() => navigate(fundPath(p.scheme_isin, p.scheme_bse_code), { state: { code: p.scheme_bse_code } })}
+    className="text-left hover:underline"
+  >
+    {titleCase(p.name)}
+  </button>
+);
+const fundRows = [
+  { key: "self", label: "This fund", returns: fundsList?.returns, expense: fundsList?.expense, aum: fundsList?.aum },
+  ...(fundsList?.topPeers || []).map((p) => ({ ...p, key: p.scheme_isin || p.name, label: peerLink(p) })),
+];
+const trailingRows = [
+  fundRows[0],
+  ...(fundsList?.benchmarkReturns
+    ? [{ key: "benchmark", label: `Benchmark: ${fundsList.benchmarkReturns.name}`, returns: fundsList.benchmarkReturns }]
+    : []),
+  ...fundRows.slice(1),
+  { key: "category", label: "Category average", returns: fundsList?.categoryAvg },
+];
 
 // Absolute vs CAGR. The chart owns the visible toggle and calls back here, so the numbers
 // in the returns table and the headline always agree with the line being drawn — one
@@ -432,12 +457,9 @@ const pctOf = (key) => {
           ) : null}
         </div>
 
-        {/* PHYSICAL / SIP / PLAN — same BSE flags Explore shows on the card. `/scheme-details`
-            runs the same mapScheme() as `/master-scheme-list`, so `physical_only`, `sip_allowed`
-            and `plan` arrive on `data.scheme_info` and are already inside fundsList. The admin-set
-            `admin_category` pill is the one Explore has and this page does not: it is attached
-            by the catalogue, not by this endpoint. */}
-        <FundBadges fund={fundsList} className="mt-2" />
+        {/* QA I59 — transaction types only (SIP, Lumpsum, SWP, STP, Switch); plan, payout and
+            the other attributes stay off the header. Same BSE flags Explore's cards read. */}
+        <TxnBadges txn={fundsList?.txn} className="mt-2" />
 
         {/* SAVE + SHARE (SMALL) */}
         <div className="flex md:hidden gap-3 mt-3">
@@ -519,71 +541,6 @@ const pctOf = (key) => {
     </div>
     </div>
 
-    {/* INVEST */}
-    <div className="flex gap-3 items-center flex-wrap">
-      {direct ? (
-        <p className="px-3 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-          {DIRECT_NOT_OFFERED}
-        </p>
-      ) : (
-      <button
-        onClick={openBuy}
-        className="
-          px-5 py-2 rounded-xl
-          bg-emerald-600 hover:bg-emerald-700
-          text-white font-semibold shadow
-        "
-      >
-        {thisHolding ? "Invest more" : "Invest Now"}
-      </button>
-      )}
-      <button
-        onClick={openSell}
-        className="
-          px-5 py-2 rounded-xl
-          bg-red-600 hover:bg-red-700
-          text-white font-semibold shadow
-        "
-      >
-        Redeem
-      </button>
-
-      {/* The SIP setup page needs a fund, and until now nothing passed it one — its only
-          entry point was a promo link carrying no state, so every registration reached BSE
-          with an empty src_scheme. This is that entry point. Shown only where BSE says the
-          scheme accepts a SIP — and never on a Direct plan (Compliance #31). */}
-      {fundsList?.sip_allowed === true && !direct && (
-        <button
-          onClick={() => navigate(fundSipPath(fundsList?.scheme_isin || isin, fundsList?.scheme_bse_code || code), {
-            state: {
-              fund: {
-                name: fundsList?.name,
-                scheme_bse_code: fundsList?.scheme_bse_code || code,
-                scheme_isin: fundsList?.scheme_isin || isin,
-                minSip: fundsList?.minSip,
-                nav: fundsList?.nav,
-              },
-            },
-          })}
-          className="
-            px-5 py-2 rounded-xl
-            border border-emerald-600 text-emerald-700 dark:text-emerald-400
-            font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-500/10
-          "
-        >
-          Start SIP
-        </button>
-      )}
-
-      {/* Audit #11 — the same action Explore's cards have (a Direct plan cannot be bought, in
-          a basket or otherwise). */}
-      {fundsList?.name && !direct ? (
-        <AddToBasket
-          fund={fundsList}
-          className="px-5 py-2 rounded-xl border border-[var(--border-color)] text-[var(--text-primary)] font-semibold hover:bg-[var(--white-5)]"
-        />
-      ) : null}
-
       <div className="text-right text-sm text-[var(--text-secondary)]">
         <div>
           Nav:
@@ -598,7 +555,6 @@ const pctOf = (key) => {
           </span>
         </div>
       </div>
-    </div>
 
   </div>
 </div>
@@ -680,10 +636,9 @@ const pctOf = (key) => {
 
 
       {/* Chart Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <div
   className="
-    lg:col-span-2
     bg-white dark:bg-[var(--card-bg)]
     dark:border
     border-[var(--border-color)]
@@ -757,78 +712,27 @@ const pctOf = (key) => {
 </div>
 
 
-        {/* Needs at least 20 daily NAVs to measure anything; a brand-new scheme has none,
-            and an empty tile grid under a heading reads as broken. */}
-        {fundamentals.length ? (
-        <aside className="bg-white/60 dark:bg-[var(--white-10)] backdrop-blur-sm border border-white/40 rounded-2xl p-4 shadow-md dark:border border-[var(--border-color)]">
-          <h4 className="text-lg font-semibold text-slate-900 mb-3 dark:text-[var(--text-primary)] ">
-            Advanced Ratios
-          </h4>
-
-          <div className="grid grid-cols-2 gap-3">
-            {fundamentals.map((item, index) => (
-              <div
-                key={index}
-                className="relative p-3 bg-white dark:bg-[var(--white-10)]  rounded-md shadow-sm border border-gray-100 dark:border dark:border-[var(--border-color)] cursor-pointer"
-                onClick={() =>
-                  setActiveInfo(activeInfo === index ? null : index)
-                }
-              >
-                <div className="flex justify-between items-center">
-                  <p className="text-xs text-slate-500 dark:text-[var(--text-secondary)]">
-                    {item.label}
-                    {/* Alpha and Beta are meaningless without the index they were measured
-                        against, so it sits on the card itself rather than only in the
-                        tooltip — a number nobody hovers is a number read out of context. */}
-                    {item.vs ? (
-                      <span className="text-[10px] text-slate-400 dark:text-[var(--text-secondary)]"> vs {item.vs}</span>
-                    ) : null}
-                  </p>
-                  <span className="text-gray-500 dark:text-[var(--text-secondary)] text-xs">
-                    <MdOutlineInfo />
-                  </span>
-                </div>
-
-                <p className="font-semibold mt-1 dark:text-[var(--text-primary)]">
-                  {item.value}{item.suffix || ""}
-                  {item.value === "N/A" && item.na ? (
-                    <span className="block text-[11px] font-normal text-slate-500 dark:text-[var(--text-secondary)]">— {item.na}</span>
-                  ) : null}
-                </p>
-
-                {activeInfo === index && (
-                  <div className="absolute top-14 left-0 w-56 p-3 bg-white dark:bg-[var(--card-bg)] border border-gray-200 dark:border-[var(--border-color)] rounded-lg shadow-md text-xs text-gray-700 dark:text-[var(--text-secondary)] z-50">
-                    {advancedDefinitions[item.label]}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-[var(--text-secondary)]">
-            <span className="text-gray-500">
-              <MdOutlineInfo />
-            </span>
-            <span>
-              Click any metric to view its definition
-              {ratios?.window ? ` · measured over the last ${ratios.window} NAV days` : ""}
-            </span>
-          </div>
-        </aside>
-        ) : null}
       </div>
 
-      {/* Return Calculator */}
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Return Calculator */}
-        <div className="bg-white dark:bg-[var(--white-10)] dark:border border-[var(--border-color)] shadow-lg rounded-2xl p-6 flex-1">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-semibold dark:text-[var(--text-primary)]">Return Calculator</h2>
-            {/* <button className="px-4 py-2 bg-blue-600 text-white rounded-full font-medium hover:bg-blue-700 transition">
-        Invest in Fund
-      </button> */}
-          </div>
+      {/* QA I60 — the old "Minimum Investment Amounts" and "How you can invest" cards, as one
+          card with a tab per transaction type. Same rules as before: BSE's own figures, the
+          platform floor labelled as such, N/A when neither exists — never a default. */}
+      <Section title="Investment Limits & Options">
+        <Tabs tabs={Object.keys(LIMIT_TABS)} value={limitTab} onChange={setLimitTab} />
+        <KeyValues rows={LIMIT_TABS[limitTab]} empty="Not offered on this scheme." />
+      </Section>
 
+      {/* QA I61 — Return Calculator, Returns & Rankings and Rolling returns used to be three
+          cards; one card now, switched by a tab bar. */}
+      <Section title="Performance & Return Calculator">
+        <Tabs
+          tabs={["Live Calculator", "Returns & Ranks", ...(fundsList?.rolling ? ["Rolling Returns"] : [])]}
+          value={perfTab}
+          onChange={setPerfTab}
+        />
+
+        {perfTab === "Live Calculator" && (
+          <div>
           <div className="flex gap-4 mb-6">
             <button
               onClick={() => setMode("sip")}
@@ -974,127 +878,175 @@ const pctOf = (key) => {
               </div>
             </div>
           )}
-        </div>
-
-        {/* Minimum Investments */}
-        <div className="bg-white dark:bg-[var(--white-10)] dark:border border-[var(--border-color)] shadow-lg rounded-2xl p-6 flex-1 h-80">
-          <h2 className="text-2xl font-semibold mb-6 dark:text-[var(--text-primary)]">
-            Minimum Investment Amounts
-          </h2>
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-between border-b py-2">
-              <span className="text-gray-600 dark:text-[var(--text-secondary)]">Min. for 1st investment</span>
-              <span className="font-semibold dark:text-[var(--text-primary)]">{minText(fundsList?.minLumpsum, fundsList?.minSource?.lumpsum)}</span>
-            </div>
-            {/* Audit #2 — BSE's additional-purchase minimum. This line used to print the
-                REDEMPTION minimum, which is a different rule about money going the other way. */}
-            <div className="flex justify-between border-b py-2">
-              <span className="text-gray-600 dark:text-[var(--text-secondary)]">
-                Min. for 2nd investment onwards
-              </span>
-              <span className="font-semibold dark:text-[var(--text-primary)]">{minText(fundsList?.minAdditional, fundsList?.minSource?.additional)}</span>
-            </div>
-            <div className="flex justify-between py-2">
-              <span className="text-gray-600 dark:text-[var(--text-secondary)]">Min. for SIP</span>
-              <span className="font-semibold dark:text-[var(--text-primary)]">{minSipText}</span>
-            </div>
           </div>
-        </div>
-      </div>
+        )}
 
-
-      {/* HOW YOU CAN TRANSACT — BSE publishes a separate rulebook per transaction type and
-          per frequency (lumpsum[] / systematic[]), including the ONLY dates it will accept.
-          Nothing on this card is a default: a type BSE did not send simply is not listed,
-          and the 500 / 5000 minimums that used to be pinned on in the backend are gone. */}
-      {fundsList?.transactions && Object.keys(fundsList.transactions).length ? (
-        <div className="bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-6">
-          <h2 className="text-2xl font-semibold mb-1 text-[var(--text-primary)]">How you can invest</h2>
-          <p className="text-xs text-[var(--text-secondary)] mb-4">
-            Published by BSE for this scheme. Anything not listed here is not offered on it.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {[
-              ["lumpsum", "Lumpsum"],
-              ["sip", "SIP"],
-              ["swp", "SWP"],
-              ["stpIn", "STP (in)"],
-              ["stpOut", "STP (out)"],
-              ["redemption", "Redemption"],
-              ["switchIn", "Switch in"],
-              ["switchOut", "Switch out"],
-            ]
-              .map(([key, label]) => [key, label, fundsList.transactions[key]])
-              .filter(([, , t]) => t && t.allowed)
-              // Ticket 2 — what the scheme does with distributed income belongs on this card
-              // too. It is not one of BSE's lumpsum[]/systematic[] rulebooks, so it carries
-              // no minimum or cut-off; `payout` is scheme_option, already normalised to
-              // "IDCW Payout" / "IDCW Reinvestment" / "Growth" by the backend.
-              .concat(
-                fundsList.payout && fundsList.payout !== "Growth"
-                  ? [["payout", fundsList.payout === "IDCW Reinvestment" ? "Dividend Reinvestment" : fundsList.payout, {}]]
-                  : []
-              )
-              .map(([key, label, t]) => (
-                <div key={key} className="bg-[var(--white-5)] p-4 rounded-xl dark:border border-[var(--border-color)]">
-                  <div className="flex items-center justify-between">
-                    <p className="font-semibold text-[var(--text-primary)]">{label}</p>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                      AVAILABLE
-                    </span>
-                  </div>
-                  <dl className="mt-2 space-y-1 text-sm">
-                    {t.minAmount != null && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-[var(--text-secondary)]">Minimum</dt>
-                        <dd className="text-[var(--text-primary)] font-medium">{inr(t.minAmount)}</dd>
-                      </div>
-                    )}
-                    {t.minAdditional != null && t.minAdditional > 0 && t.minAdditional !== t.minAmount && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-[var(--text-secondary)]">Additional</dt>
-                        <dd className="text-[var(--text-primary)] font-medium">{inr(t.minAdditional)}</dd>
-                      </div>
-                    )}
-                    {t.cutoff && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-[var(--text-secondary)]">Cut-off</dt>
-                        <dd className="text-[var(--text-primary)] font-medium">{t.cutoff}</dd>
-                      </div>
-                    )}
-                    {(t.frequencies || []).filter((f) => f.registrationAllowed).length > 0 && (
-                      <div className="pt-1">
-                        <dt className="text-[var(--text-secondary)] text-xs">Frequencies</dt>
-                        <dd className="mt-1 space-y-1">
-                          {t.frequencies
-                            .filter((f) => f.registrationAllowed)
-                            .map((f) => (
-                              <div key={f.frequency} className="text-xs text-[var(--text-primary)]">
-                                <span className="font-medium">{f.frequency}</span>
-                                {f.minAmount != null && <span className="text-[var(--text-secondary)]"> · min {inr(f.minAmount)}</span>}
-                                {f.minInstallments != null && (
-                                  <span className="text-[var(--text-secondary)]"> · from {f.minInstallments} instalments</span>
-                                )}
-                                {f.dates?.length > 0 && f.dates.length < 28 && (
-                                  <span className="text-[var(--text-secondary)]"> · dates {f.dates.join(", ")}</span>
-                                )}
-                              </div>
-                            ))}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                </div>
-              ))}
+        {/* One mode (Absolute / CAGR, the chart's toggle) governs the whole fund row, and it
+            says which one. */}
+        {perfTab === "Returns & Ranks" && (
+          <div className="overflow-x-auto">
+            <p className="text-xs text-[var(--text-secondary)] mb-2">
+              {annualised ? "Annualised (CAGR)" : "Absolute"} returns — switch with the Absolute / CAGR toggle on the
+              chart. Category: {fundsList?.category || "Mutual Fund"}
+            </p>
+            <table className="w-full text-xs sm:text-sm">
+              <thead>
+                <tr className="text-left text-[var(--text-secondary)]">
+                  <th className="py-2 pr-2 font-medium" />
+                  {["1Y", "3Y", "5Y", "10Y"].map((k) => (
+                    <th key={k} className="py-2 px-2 font-medium">{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-[var(--border-color)]">
+                  <td className="py-2 pr-2 font-medium text-[var(--text-primary)]">Fund returns</td>
+                  {["1Y", "3Y", "5Y", "10Y"].map((k) => (
+                    <td key={k} className="py-2 px-2 font-semibold text-emerald-500">{pctOf(k)}</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-[var(--border-color)]">
+                  <td className="py-2 pr-2 font-medium text-[var(--text-primary)]">Category average</td>
+                  {["1Y", "3Y", "5Y", "10Y"].map((k) => (
+                    <td key={k} className="py-2 px-2 text-[var(--text-primary)]">{fmtPct(fundsList?.categoryAvg?.[k])}</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-[var(--border-color)]">
+                  <td className="py-2 pr-2 font-medium text-[var(--text-primary)]">Category rank</td>
+                  {["1Y", "3Y", "5Y", "10Y"].map((k) => (
+                    <td key={k} className="py-2 px-2 font-semibold text-emerald-500">
+                      {fundsList?.rank?.[k] != null
+                        ? `${fundsList.rank[k]}${fundsList?.rankedOf?.[k] ? ` of ${fundsList.rankedOf[k]}` : ""}`
+                        : "NA"}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+            {fundsList?.categoryPeers ? (
+              <p className="pt-2 text-xs text-[var(--text-secondary)]">
+                Ranked within {fundsList.categoryLabel || "this category"} ({fundsList.categoryPeers}{" "}
+                schemes), against every fund in it that reports the period — each rank prints its own
+                count. Measured on the same trailing-return feed for all of them. 10Y is not published
+                for the category, so it carries no rank.
+              </p>
+            ) : null}
           </div>
-        </div>
-      ) : null}
+        )}
+
+        {/* What EVERY window in this fund's history returned, not the one that ends today —
+            from the same NAV series as the chart. Audit #8 — a window the fund is too young
+            for gets a row that says so. */}
+        {perfTab === "Rolling Returns" && fundsList?.rolling && (
+          <div className="overflow-x-auto">
+            <p className="text-xs text-[var(--text-secondary)] mb-2">
+              Every historical window of this length, annualised — the spread matters more than any single number.
+            </p>
+            <table className="w-full text-xs sm:text-sm">
+              <thead>
+                <tr className="text-left text-[var(--text-secondary)]">
+                  <th className="py-2 pr-2 font-medium">Period</th>
+                  <th className="py-2 px-2 font-medium">Average</th>
+                  <th className="py-2 px-2 font-medium">Best</th>
+                  <th className="py-2 px-2 font-medium">Worst</th>
+                  <th className="py-2 px-2 font-medium">Positive</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(ROLLING_WINDOWS).map(([period, years]) => {
+                  const v = fundsList.rolling[period];
+                  if (!v) {
+                    const started = fmtDate(periodReturns?.inceptionDate || fundsList?.inceptionDate);
+                    return (
+                      <tr key={period} className="border-t border-[var(--border-color)]">
+                        <td className="py-2 pr-2 font-medium text-[var(--text-primary)]">{period}</td>
+                        <td colSpan={4} className="py-2 px-2 text-[var(--text-secondary)]">
+                          Needs {years} year{years > 1 ? "s" : ""} of history —{" "}
+                          {started ? `this fund started on ${started}` : "no NAV history has been published for it yet"}
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return (
+                    <tr key={period} className="border-t border-[var(--border-color)]">
+                      <td className="py-2 pr-2 font-medium text-[var(--text-primary)]">{period}</td>
+                      <td className="py-2 px-2 text-[var(--text-primary)]">{fmtPct(v.average)}</td>
+                      <td className="py-2 px-2 text-emerald-600">{fmtPct(v.max)}</td>
+                      <td className="py-2 px-2 text-red-500">{fmtPct(v.min)}</td>
+                      <td className="py-2 px-2 text-[var(--text-primary)]">{fmtPct(v.positivePct)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+
+      <Section title="Peer Comparison & Benchmarks">
+        <Tabs tabs={["Trailing Returns", "Expense & Ratios"]} value={peerTab} onChange={setPeerTab} />
+        {peerTab === "Trailing Returns" ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs sm:text-sm">
+              <thead>
+                <tr className="text-left text-[var(--text-secondary)]">
+                  <th className="py-2 pr-2 font-medium">Annualised</th>
+                  {["1Y", "3Y", "5Y"].map((k) => (
+                    <th key={k} className="py-2 px-2 font-medium text-right">{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {trailingRows.map((r) => (
+                  <tr key={r.key} className="border-t border-[var(--border-color)]">
+                    <td className="py-2 pr-2 text-[var(--text-primary)]">{r.label}</td>
+                    {["1Y", "3Y", "5Y"].map((k) => (
+                      <td key={k} className="py-2 px-2 text-right text-[var(--text-primary)]">{fmtPct(r.returns?.[k])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs sm:text-sm">
+                <thead>
+                  <tr className="text-left text-[var(--text-secondary)]">
+                    <th className="py-2 pr-2 font-medium">Fund</th>
+                    <th className="py-2 px-2 font-medium text-right">Expense ratio</th>
+                    <th className="py-2 px-2 font-medium text-right">Fund size</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fundRows.map((r) => (
+                    <tr key={r.key} className="border-t border-[var(--border-color)]">
+                      <td className="py-2 pr-2 text-[var(--text-primary)]">{r.label}</td>
+                      <td className="py-2 px-2 text-right text-[var(--text-primary)]">{fmtRatio(r.expense)}</td>
+                      <td className="py-2 px-2 text-right text-[var(--text-primary)]">
+                        {r.aum > 0 ? `₹${Number(r.aum).toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr` : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-1 mb-3 text-xs text-[var(--text-secondary)]">Expense ratio is inclusive of GST.</p>
+            <KeyValues
+              rows={[
+                ["Exit load", fmtExitLoad(fundsList?.exitLoad) || "Not disclosed by the exchange."],
+                ["Stamp duty", "0.005% (from July 1st, 2020)"],
+              ]}
+            />
+          </>
+        )}
+      </Section>
 
       {/* FUND MANAGER + OBJECTIVE — neither exists in BSE's master; both come from the
           enrichment source, and the section disappears when it has nothing real to show. */}
       {(fundsList?.fundManagers?.length || fundsList?.objective) ? (
-        <div className="bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-6">
-          <h2 className="text-2xl font-semibold mb-4 text-[var(--text-primary)]">About this fund</h2>
+        <Section title="About this fund">
           {fundsList.fundManagers?.length ? (
             <div className="mb-4">
               <p className="text-xs text-[var(--text-secondary)] mb-1">
@@ -1128,63 +1080,7 @@ const pctOf = (key) => {
               Scheme documents (SID / KIM / SAI)
             </a>
           ) : null}
-        </div>
-      ) : null}
-
-      {/* ROLLING RETURNS — what EVERY window in this fund's history returned, not the one
-          window that happens to end today. Computed from the same NAV series as the chart.
-          Audit #8 — a window the fund is too young for gets a row that says so (it used to
-          vanish, and with under a year of history the whole card went with it). */}
-      {fundsList?.rolling ? (
-        <div className="bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-6">
-          <h2 className="text-2xl font-semibold mb-1 text-[var(--text-primary)]">Rolling returns</h2>
-          <p className="text-xs text-[var(--text-secondary)] mb-4">
-            Every historical window of this length, annualised — the spread matters more than any single number.
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-[var(--text-secondary)] text-xs">
-                  <th className="py-2 pr-4">Period</th>
-                  <th className="py-2 pr-4">Average</th>
-                  <th className="py-2 pr-4">Median</th>
-                  <th className="py-2 pr-4">Worst</th>
-                  <th className="py-2 pr-4">Best</th>
-                  <th className="py-2 pr-4">Positive</th>
-                  <th className="py-2">Windows</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(ROLLING_WINDOWS).map(([period, years]) => {
-                  const v = fundsList.rolling[period];
-                  if (!v) {
-                    const started = fmtDate(periodReturns?.inceptionDate || fundsList?.inceptionDate);
-                    return (
-                      <tr key={period} className="border-t border-[var(--border-color)]">
-                        <td className="py-2 pr-4 font-medium text-[var(--text-primary)]">{period}</td>
-                        <td colSpan={6} className="py-2 text-[var(--text-secondary)]">
-                          Needs {years} year{years > 1 ? "s" : ""} of history —{" "}
-                          {started ? `this fund started on ${started}` : "no NAV history has been published for it yet"}
-                        </td>
-                      </tr>
-                    );
-                  }
-                  return (
-                    <tr key={period} className="border-t border-[var(--border-color)]">
-                      <td className="py-2 pr-4 font-medium text-[var(--text-primary)]">{period}</td>
-                      <td className="py-2 pr-4 text-[var(--text-primary)]">{fmtPct(v.average)}{v.annualised ? " p.a." : ""}</td>
-                      <td className="py-2 pr-4 text-[var(--text-primary)]">{fmtPct(v.median)}{v.annualised ? " p.a." : ""}</td>
-                      <td className="py-2 pr-4 text-red-500">{fmtPct(v.min)}</td>
-                      <td className="py-2 pr-4 text-emerald-600">{fmtPct(v.max)}</td>
-                      <td className="py-2 pr-4 text-[var(--text-primary)]">{fmtPct(v.positivePct)}</td>
-                      <td className="py-2 text-[var(--text-secondary)]">{v.windows}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </Section>
       ) : null}
 
       {/* Holdings come from the AMC's monthly portfolio disclosure, which none of our
@@ -1268,32 +1164,15 @@ const pctOf = (key) => {
       </div>
       ) : null}
 
-      {/* Portfolio composition — holdings, asset split and sectors — comes from the AMC's
-          monthly disclosure, uploaded through the admin panel. Rather than three silently
-          missing cards, say so once. Audit #5 — in-app only: this used to send the investor
-          off to the AMC's factsheet, and the client wants no redirect out of a fund page. */}
-      {!(fundsList?.holdings || []).length &&
-      !(fundsList?.assetSplit || []).length &&
-      !(fundsList?.sectors || []).length ? (
-        <div className="bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-6 max-w-4xl mt-10">
-          <h2 className="text-2xl font-semibold mb-2 text-[var(--text-primary)]">Portfolio &amp; Top Holdings</h2>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Holdings for this scheme have not been published here yet. They appear on this page
-            once the AMC&apos;s monthly portfolio disclosure is added.
-          </p>
-        </div>
+      {/* QA I63 — no "not uploaded" placeholder for investors: the section exists only when an
+          admin has uploaded the AMC's factsheet. */}
+      {factsheet ? (
+        <Section title="Monthly Factsheet">
+          <p className="text-sm text-[var(--text-secondary)] mb-3">AMC disclosure as of {fmtDate(factsheet.as_of)}.</p>
+          <a href={factsheet.url} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">Open or download PDF</a>
+          <iframe title="Monthly AMC factsheet PDF" src={factsheet.url} className="w-full h-[520px] mt-4 rounded-lg" />
+        </Section>
       ) : null}
-
-      <div className="bg-[var(--white-10)] border border-[var(--border-color)] rounded-2xl p-6 max-w-4xl mt-10">
-        <h2 className="text-2xl font-semibold mb-2 text-[var(--text-primary)]">Monthly Factsheet</h2>
-        {factsheet ? (
-          <>
-            <p className="text-sm text-[var(--text-secondary)] mb-3">AMC disclosure as of {fmtDate(factsheet.as_of)}.</p>
-            <a href={factsheet.url} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">Open or download PDF</a>
-            <iframe title="Monthly AMC factsheet PDF" src={factsheet.url} className="w-full h-[520px] mt-4 rounded-lg" />
-          </>
-        ) : <p className="text-sm text-[var(--text-secondary)]">The monthly AMC factsheet has not been uploaded for this scheme yet.</p>}
-      </div>
 
       {/* SRS §11 — dividend history.
           QA 7.12 said "couldn't find this feature". It was built end to end, but rendered
@@ -1303,8 +1182,7 @@ const pctOf = (key) => {
           no IDCW by definition and still renders nothing, which is right rather than a gap.
           `payout` is the backend's own field: "IDCW Payout" / "IDCW Reinvestment" / "Growth". */}
       {dividends.length > 0 || String(fundsList?.payout || "").startsWith("IDCW") ? (
-        <div className="bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-6 max-w-4xl mt-10">
-          <h2 className="text-2xl font-semibold mb-1 text-[var(--text-primary)]">Dividend History</h2>
+        <Section title="Dividend History">
           <p className="text-xs text-[var(--text-secondary)] mb-4">
             IDCW declared by the AMC. Past distributions are not a promise of future ones.
             If a new disclosure is unavailable, the last recorded declarations remain visible with their verification dates; NAV drops are never treated as dividends.
@@ -1346,182 +1224,72 @@ const pctOf = (key) => {
             </table>
           </div>
           )}
-        </div>
+        </Section>
       ) : null}
 
-      <div className="bg-[var(--white-10)] backdrop-blur-lg shadow-xl rounded-3xl p-6 max-w-4xl mt-10 overflow-x-auto border border-[var(--border-color)]">
-  <h2 className="text-2xl font-bold mb-5 text-[var(--text-primary)]">📊 Returns & Rankings</h2>
-  <table className="min-w-full table-auto border-collapse text-sm sm:text-base">
-    <thead>
-      {/* The old header labelled 1Y "Annualised" and 5Y "Absolute" across a colSpan that did
-          not line up — and the underlying numbers really were mixed (1Y absolute, 3Y/5Y
-          compounded) under one row called "Fund returns". One mode now governs the whole
-          row, and it says which one. */}
-      <tr className="border-y border-[var(--border-color)] bg-[var(--white-5)]">
-        <th className="py-3 px-4 font-semibold text-left text-[var(--text-secondary)]">
-          Category: <span className="text-sky-400 font-bold">{fundsList?.category || "Mutual Fund"}</span>
-        </th>
-        <th className="py-3 px-4 font-semibold text-left text-emerald-400" colSpan={5}>
-          {annualised ? "Annualised (CAGR)" : "Absolute"} returns
-          <span className="ml-2 text-xs font-normal text-[var(--text-secondary)]">
-            — switch with the Absolute / CAGR toggle on the chart
-          </span>
-        </th>
-      </tr>
-      <tr className="text-xs sm:text-sm bg-[var(--white-5)] border-b border-[var(--border-color)]">
-        <th className="py-2 px-4"></th>
-        {["1Y", "3Y", "5Y", "10Y"].map((k) => (
-          <th key={k} className="py-2 px-4 text-[var(--text-secondary)]">{k}</th>
-        ))}
-        <th className="py-2 px-4 text-[var(--text-secondary)]">Since inception</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr className="hover:bg-[var(--white-5)]">
-        <td className="py-3 px-4 font-medium text-[var(--text-primary)]">Fund returns</td>
-        <td className="py-3 px-4 font-semibold text-emerald-400">{pctOf("1Y")}</td>
-        <td className="py-3 px-4 font-semibold text-sky-400">{pctOf("3Y")}</td>
-        <td className="py-3 px-4 font-semibold text-indigo-400">{pctOf("5Y")}</td>
-        <td className="py-3 px-4 font-semibold text-violet-400">{pctOf("10Y")}</td>
-        <td className="py-3 px-4 font-semibold text-[var(--text-secondary)]">
-          {periodReturns
-            ? annualised
-              ? periodReturns.inceptionCagr != null
-                ? `${periodReturns.inceptionCagr.toFixed(2)}% p.a.`
-                : "—"
-              : periodReturns.inception != null
-              ? `${periodReturns.inception.toFixed(2)}%`
-              : "—"
-            : fmtPct(fundsList?.returns?.ALL)}
-        </td>
-      </tr>
-      <tr className="hover:bg-[var(--white-5)] border-y border-[var(--border-color)]">
-        <td className="py-3 px-4 font-medium text-[var(--text-primary)]">Category average</td>
-        <td className="py-3 px-4 text-emerald-400">{fmtPct(fundsList?.categoryAvg?.["1Y"])}</td>
-        <td className="py-3 px-4 text-sky-400">{fmtPct(fundsList?.categoryAvg?.["3Y"])}</td>
-        <td className="py-3 px-4 text-indigo-400">{fmtPct(fundsList?.categoryAvg?.["5Y"])}</td>
-        <td className="py-3 px-4 text-[var(--text-secondary)]">—</td>
-        <td className="py-3 px-4 text-[var(--text-secondary)]">{fundsList?.categoryAvg?.ALL != null ? fmtPct(fundsList.categoryAvg.ALL) : "NA"}</td>
-      </tr>
-      <tr className="hover:bg-[var(--white-5)]">
-        <td className="py-3 px-4 font-medium text-[var(--text-primary)]">Rank within category</td>
-        {["1Y", "3Y", "5Y", "10Y", "ALL"].map((k) => (
-          <td key={k} className="py-3 px-4">
-            {fundsList?.rank?.[k] != null ? (
-              <span className="bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-full font-bold whitespace-nowrap">
-                {fundsList.rank[k]}
-                {fundsList?.rankedOf?.[k] ? ` of ${fundsList.rankedOf[k]}` : ""}
-              </span>
-            ) : "NA"}
-          </td>
-        ))}
-      </tr>
-    </tbody>
-  </table>
-  {fundsList?.categoryPeers ? (
-    <p className="px-4 pb-4 pt-2 text-xs text-[var(--text-secondary)]">
-      Ranked within {fundsList.categoryLabel || "this category"} ({fundsList.categoryPeers}{" "}
-      schemes), against every fund in it that reports the period — each rank prints its own
-      count. Measured on the same trailing-return feed for all of them. 10Y is not published
-      for the category, so it carries no rank.
-    </p>
-  ) : null}
-</div>
-
-
-      {/* Expense Ratio, Exit Load & Tax */}
-     <div
-  className="
-    bg-[var(--white-10)]
-    shadow-md
-    rounded-2xl
-    p-6
-    max-w-3xl
-    mt-10
-    border border-[var(--border-color)]
-    space-y-5
-  "
->
-  <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
-    Expense Ratio, Exit Load & Tax
-  </h2>
-
-  {/* Expense Ratio */}
-  <div
-    className="
-      p-4 rounded-xl
-      border border-[var(--border-color)]
-      bg-[var(--white-5)]
-    "
-  >
-    <p className="font-semibold text-[var(--text-primary)]">
-      Expense Ratio
-    </p>
-    <p className="text-[var(--text-primary)] mt-1">
-      {fmtRatio(fundsList?.expense)}
-    </p>
-    <p className="text-[var(--text-secondary)] text-sm mt-1">
-      Inclusive of GST
-    </p>
-  </div>
-
-  {/* Exit Load */}
-  <div
-    className="
-      p-4 rounded-xl
-      border border-[var(--border-color)]
-      bg-[var(--white-5)]
-    "
-  >
-    <p className="font-semibold text-[var(--text-primary)]">
-      Exit Load
-    </p>
-    <p className="text-[var(--text-secondary)] text-sm mt-1">
-      {fmtExitLoad(fundsList?.exitLoad) || "Not disclosed by the exchange."}
-    </p>
-  </div>
-
-  {/* Stamp Duty */}
-  <div
-    className="
-      p-4 rounded-xl
-      border border-[var(--border-color)]
-      bg-[var(--white-5)]
-    "
-  >
-    <p className="font-semibold text-[var(--text-primary)]">
-      Stamp Duty
-    </p>
-    <p className="text-[var(--text-secondary)] text-sm mt-1">
-      0.005% (from July 1st, 2020)
-    </p>
-  </div>
-
-  {/* Tax Implication */}
-  <div
-    className="
-      p-4 rounded-xl
-      border border-[var(--border-color)]
-      bg-[var(--white-5)]
-    "
-  >
-    <p className="font-semibold text-[var(--text-primary)]">
-      Tax Implication
-    </p>
-    <p className="text-[var(--text-secondary)] text-sm mt-1 leading-relaxed">
-      Tax treatment depends on the fund's tax classification, purchase date,
-      holding period and your tax status. Review the scheme's current tax
-      disclosures and the{" "}
-      <a href="https://www.incometaxindia.gov.in/en/sale-of-shares" target="_blank" rel="noopener noreferrer" className="underline">
-        Income Tax Department guidance
-      </a>.
-    </p>
-  </div>
-</div>
+      {/* Expense ratio, exit load and stamp duty moved into Peer Comparison → Expense & Ratios. */}
+      <Section title="Tax Implication">
+        <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
+          Tax treatment depends on the fund's tax classification, purchase date,
+          holding period and your tax status. Review the scheme's current tax
+          disclosures and the{" "}
+          <a href="https://www.incometaxindia.gov.in/en/sale-of-shares" target="_blank" rel="noopener noreferrer" className="underline">
+            Income Tax Department guidance
+          </a>.
+        </p>
+      </Section>
 
 <Riskometer risk = {fundsList?.risk} />
 
-
+      {/* QA I57 — the buy actions live in one dock fixed to the bottom of the screen (above the
+          mobile tab bar), Start SIP in green on the right. Same rules as before: a Direct plan
+          gets the reason and no buy action (Compliance #31); SIP only where BSE allows it.
+          QA I58 — no Redeem here: redemption starts from the Combined Portfolio. */}
+      <div className="fixed inset-x-0 bottom-[56px] lg:bottom-0 z-40 border-t border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+        <div className="max-w-3xl mx-auto flex items-center justify-end gap-2">
+          {direct ? (
+            <p className="flex-1 px-3 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+              {DIRECT_NOT_OFFERED}
+            </p>
+          ) : null}
+          {fundsList?.name && !direct ? (
+            <AddToBasket
+              fund={fundsList}
+              className="flex-1 px-2 sm:px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)] font-semibold hover:bg-[var(--white-5)]"
+            />
+          ) : null}
+          {!direct && (
+            <button
+              type="button"
+              onClick={() => setBuyModal(true)}
+              className="flex-1 px-2 sm:px-4 py-2.5 rounded-xl border border-emerald-600 text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+            >
+              Invest Lumpsum
+            </button>
+          )}
+          {/* The SIP setup page needs the fund; this hands it over (it used to post an empty
+              src_scheme to BSE). */}
+          {fundsList?.sip_allowed === true && !direct && (
+            <button
+              type="button"
+              onClick={() => navigate(fundSipPath(fundsList?.scheme_isin || isin, fundsList?.scheme_bse_code || code), {
+                state: {
+                  fund: {
+                    name: fundsList?.name,
+                    scheme_bse_code: fundsList?.scheme_bse_code || code,
+                    scheme_isin: fundsList?.scheme_isin || isin,
+                    minSip: fundsList?.minSip,
+                    nav: fundsList?.nav,
+                  },
+                },
+              })}
+              className="flex-1 px-2 sm:px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs sm:text-sm text-white font-semibold"
+            >
+              Start SIP
+            </button>
+          )}
+        </div>
+      </div>
 
           {
             buyModal && !direct && (
@@ -1570,60 +1338,6 @@ pt-5 p-4
 
             )
           }
-
-          {sellModal && (
-            <div
-              onClick={closeModal}
-              className="fixed inset-0 z-50 flex items-start lg:items-center justify-center bg-black/50 pt-5 p-4"
-            >
-              {/* max-h + overflow-y-auto, matching the buy modal above. Without them this
-                  panel grows past the viewport and there is nothing to scroll: the five
-                  disclosure checkboxes alone are taller than a laptop screen once the
-                  units estimate and the lock-in notice are in, so Redeem and Cancel sat
-                  below the fold and were unreachable. */}
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg max-h-[86vh] lg:max-h-[90vh] overflow-y-auto bg-white dark:bg-[var(--card-bg)] rounded-2xl shadow-2xl p-6 relative dark:border border-[var(--border-color)]"
-              >
-                <button
-                  onClick={closeModal}
-                  className="absolute top-4 right-5 text-3xl text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  aria-label="Close modal"
-                >
-                  ×
-                </button>
-                <h2 className="text-xl font-semibold pr-8">Redeem</h2>
-                <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)] mt-1 mb-4">{fundsList?.name}</p>
-                {thisHolding ? (
-                  <RedeemForm
-                    holding={thisHolding}
-                    locked
-                    onCancel={closeModal}
-                    onSuccess={() => {
-                      closeModal();
-                      navigate("/user/order/mutual-funds");
-                    }}
-                  />
-                ) : (
-                  <div className="text-sm text-slate-500 dark:text-[var(--text-secondary)] space-y-4">
-                    <p>You don’t hold this fund yet, so there’s nothing to redeem.</p>
-                    {!direct && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSellModal(false);
-                        setBuyModal(true);
-                      }}
-                      className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-semibold"
-                    >
-                      Invest Now
-                    </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
 
     </div>

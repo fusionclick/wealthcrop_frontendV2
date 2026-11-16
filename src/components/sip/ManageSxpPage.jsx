@@ -131,7 +131,7 @@ const ManageSxpPage = ({ type = "swp" }) => {
         {failed ? (
           <div className="text-center py-10">
             <p className="text-sm text-red-600 dark:text-red-400">
-              Could not read your {what} list from BSE just now.
+              Could not read your {what} list from the exchange just now.
             </p>
             <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)] mt-1">
               This does not mean you have none — nothing has been cancelled.
@@ -149,7 +149,7 @@ const ManageSxpPage = ({ type = "swp" }) => {
             {/* QA 3.10 — a registration BSE has accepted but not yet published to sxp_list
                 is invisible here, and "No SWP running" reads as "it failed". */}
             <p className="text-xs mt-1">
-              A {what} registered in the last few minutes may not appear until BSE publishes it.
+              A {what} registered in the last few minutes may not appear until the exchange publishes it.
             </p>
             <button
               onClick={() => setReloadAt(Date.now())}

@@ -150,7 +150,7 @@ const Watchlist = () => {
                       <tr key={sym} onClick={() => navigate(`/stocks/${sym}`)} className="cursor-pointer hover:bg-gray-50 dark:bg-transparent dark:hover:bg-[var(--white-5)]">
                         <td className={td}>
                           <p className="font-semibold">{q.companyName || sym}</p>
-                          <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">{sym} • NSE</p>
+                          <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">{sym}</p>
                         </td>
                         <td className={`${td} text-right font-semibold`}>{num(q.lastPrice)}</td>
                         {/* Audit #52 — an unpriced row reads "—", never "₹0 +0%". */}

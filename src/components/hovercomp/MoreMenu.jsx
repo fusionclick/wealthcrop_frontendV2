@@ -2,22 +2,19 @@ import React, { useEffect, useState } from "react";
 import {
   BookOpen,
   Newspaper,
-  User,
   HelpCircle,
-  Gift,
-  Landmark,
   Calculator,
   ArrowRight,
   MessagesSquare,
   Bot,
-  BarChart3,
   ShieldCheck,
+  FileText,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import moreMenuImg from "../../assets/menu/moreMenu.svg";
 
 import MenuItem from "./MenuItem";
-const MoreMenu = ({ token }) => {
+const MoreMenu = () => {
   const [openMenu, setOpenMenu] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,8 +29,10 @@ const MoreMenu = ({ token }) => {
       onMouseEnter={() => setOpenMenu(true)}
       onMouseLeave={() => setOpenMenu(false)}
     >
-      {/* NAV ITEM — client 2026-10-09: "Research" is now "Markets & Insights", and it is a
-          top-level menu for everyone (MF, Stocks & F&O, Markets & Insights, Account). */}
+      {/* NAV ITEM — "Markets & Insights", the fourth top-level menu, for everyone. QA I11: the
+          label appears once (the panel no longer repeats it as a column heading), the columns
+          are the client's pre-login-markets-insights-menu mock-up, and FDs, NPS, loans and
+          insurance live under Wealth & Protect instead. Only items with a page are listed. */}
       <button className="h-16 px-4 font-semibold cursor-pointer
                          text-blue-900 dark:text-white
                          hover:text-blue-600 dark:hover:text-blue-400">
@@ -71,8 +70,8 @@ const MoreMenu = ({ token }) => {
 
                 <p className="text-sm leading-relaxed mb-4
                               text-slate-600 dark:text-gray-400">
-                  Market news, learning resources, calculators and community
-                  discussion in one place.
+                  Market news, research tools, investor education and
+                  support in one place.
                 </p>
 
                 <button
@@ -90,41 +89,40 @@ const MoreMenu = ({ token }) => {
               </div>
 
               {/* ========= RIGHT MENU GRID ========= */}
-              <div className="grid grid-cols-3 gap-10 text-sm">
+              <div className="grid grid-cols-4 gap-6 text-sm">
 
-                {/* Calculators */}
-                <div className="space-y-4 pr-8 border-r border-slate-300 dark:border-white/10">
-                  <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                    Calculators
-                  </h3>
+                {/* Research Tools */}
+                <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
+                  <div>
+                    <h3 className="font-semibold text-blue-950 dark:text-gray-100">
+                      Research Tools
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-gray-400">Asset Allocation &amp; Tax Analytics</p>
+                  </div>
+
+                  <MenuItem
+                    icon={Bot}
+                    title="Asset Allocation Planner"
+                    desc="Rule-based rebalancing across market cycles."
+                    onClick={() => navigate("/advisor")}
+                  />
 
                   <MenuItem
                     icon={Calculator}
-                    title="SIP Calculator"
-                    desc="Plan long-term wealth."
-                    onClick={() => navigate("/calculator/sip-calculator")}
-                  />
-
-                  <MenuItem
-                    icon={Landmark}
-                    title="FD Calculator"
-                    desc="Calculate FD maturity."
-                    onClick={() => navigate("/calculator/fd-calculator")}
-                  />
-
-                  <MenuItem
-                    icon={Gift}
-                    title="SWP Calculator"
-                    desc="Smart withdrawal planning."
-                    onClick={() => navigate("/calculator/swp-calculator")}
+                    title="Capital Gains Tax Estimator"
+                    desc="Estimate capital gains tax on a sale."
+                    onClick={() => navigate("/calculator/ltcg-calculator")}
                   />
                 </div>
 
-                {/* Markets & Insights (was "Research") */}
-                <div className="space-y-4 pr-8 border-r border-slate-300 dark:border-white/10">
-                  <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                    Markets &amp; Insights
-                  </h3>
+                {/* Market Pulse */}
+                <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
+                  <div>
+                    <h3 className="font-semibold text-blue-950 dark:text-gray-100">
+                      Market Pulse
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-gray-400">Updates &amp; Analysis</p>
+                  </div>
 
                   <MenuItem
                     icon={Newspaper}
@@ -132,6 +130,16 @@ const MoreMenu = ({ token }) => {
                     desc="Daily market updates."
                     onClick={() => navigate("/market-news")}
                   />
+                </div>
+
+                {/* Academy & Blogs */}
+                <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
+                  <div>
+                    <h3 className="font-semibold text-blue-950 dark:text-gray-100">
+                      Academy &amp; Blogs
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-gray-400">Education &amp; Guidance</p>
+                  </div>
 
                   <MenuItem
                     icon={BookOpen}
@@ -147,50 +155,35 @@ const MoreMenu = ({ token }) => {
                     onClick={() => navigate("/blogs")}
                   />
 
-                  {/* SRS §10 — the forum and Q&A had no way in from the app. */}
+                  <MenuItem
+                    icon={FileText}
+                    title="SEBI Investor Charter"
+                    desc="Your rights and responsibilities as an investor."
+                    onClick={() => navigate("/investor-charter")}
+                  />
+                </div>
+
+                {/* Investor Support */}
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold text-blue-950 dark:text-gray-100">
+                      Investor Support
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-gray-400">Help &amp; Redressal</p>
+                  </div>
+
+                  <MenuItem
+                    icon={ShieldCheck}
+                    title="Grievance Redressal"
+                    desc="Escalation levels and SEBI SCORES."
+                    onClick={() => navigate("/grievance-redressal")}
+                  />
+
                   <MenuItem
                     icon={MessagesSquare}
                     title="Community"
                     desc="Ask our support team, talk to investors."
                     onClick={() => navigate("/community")}
-                  />
-                </div>
-
-                {/* Account & Support — signed-out visitors only. Signed in, these live in the
-                    account dropdown (utils/accountLinks), which is why that list exists. */}
-                {!token && (
-                <div className="space-y-4">
-                  <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                    Account & Support
-                  </h3>
-
-                  {/* SRS §8 / §8.2 / §11 — three new sections nothing linked to. */}
-                  <MenuItem
-                    icon={Bot}
-                    title="Wealthcrop Asset Navigator"
-                    desc="Rule-based rebalancing across market cycles."
-                    onClick={() => navigate("/advisor")}
-                  />
-
-                  <MenuItem
-                    icon={BarChart3}
-                    title="Reports"
-                    desc="Statement, P&L, capital gains."
-                    onClick={() => navigate("/reports")}
-                  />
-
-                  <MenuItem
-                    icon={ShieldCheck}
-                    title="Approvals"
-                    desc="Transactions held for authorisation."
-                    onClick={() => navigate("/user/approvals")}
-                  />
-
-                  <MenuItem
-                    icon={User}
-                    title="Profile"
-                    desc="Manage your account."
-                    onClick={() => navigate("/profile")}
                   />
 
                   <MenuItem
@@ -200,7 +193,6 @@ const MoreMenu = ({ token }) => {
                     onClick={() => navigate("/support")}
                   />
                 </div>
-                )}
               </div>
             </div>
             {/* ================================================== */}

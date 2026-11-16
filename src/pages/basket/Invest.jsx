@@ -132,7 +132,7 @@ export default function Invest({ baskets }) {
       });
       const link = res?.response?.data?.exch_pg_page_link || res?.data?.exch_pg_page_link;
       if (link) window.location.assign(link);
-      else toastError("BSE did not return a payment link. Pay for these orders from Orders.");
+      else toastError("The exchange did not return a payment link. Pay for these orders from Orders.");
     } finally {
       setPaying(false);
     }

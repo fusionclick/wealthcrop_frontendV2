@@ -305,7 +305,7 @@ export default function SearchPopup({ onClose }) {
                 <div className="text-sm font-medium dark:text-[var(--text-primary)]">
                   {stock.companyName}
                 </div>
-                <div className="text-xs text-gray-500">{stock.symbol} · NSE</div>
+                <div className="text-xs text-gray-500">{stock.symbol}</div>
               </div>
               {stock.lastPrice > 0 && (
                 <div className="text-sm font-semibold dark:text-[var(--text-primary)]">

@@ -4,53 +4,62 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { postApiWithToken } from "../../api/api";
 import { fetchStockChart, fetchStockDetails } from "../../api/marketApi";
 import { nodeUrl } from "../../utils/nodeApi";
-import { benchmarkXirr, fundValue, stockValue } from "../../utils/portfolioAnalytics";
+import { benchmarkXirr, compositeCandles, fundValue, stockValue } from "../../utils/portfolioAnalytics";
 
 /**
  * Audit #54 / #62 — the portfolio-level views on My Investments:
  *   - asset allocation at MARKET value, stocks included (computed by the dashboard)
- *   - the portfolio XIRR against the Nifty 50 over the same cash flows
- *   - risk and return of the whole fund portfolio (Node /portfolio-metrics, scheme.js maths)
+ *   - the portfolio XIRR against its composite benchmark over the same cash flows (QA I48)
+ *   - return and drawdown of the fund portfolio (Node /portfolio-metrics, scheme.js maths)
  *   - sector allocation across stocks and funds, where a source exists
  */
 
 const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#6366f1", "#14b8a6"];
 const money = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 const pct = (v, digits = 2) => (v == null || !Number.isFinite(Number(v)) ? "—" : `${Number(v) >= 0 ? "+" : "−"}${Math.abs(Number(v)).toFixed(digits)}%`);
-const num = (v) => (v == null || !Number.isFinite(Number(v)) ? "—" : Number(v).toFixed(2));
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 const card = "bg-white dark:bg-[var(--card-bg)] border border-slate-200 dark:border-[var(--border-color)] rounded-lg p-4";
 const muted = "text-[11px] text-slate-500 dark:text-[var(--text-secondary)]";
 
-export default function PortfolioInsights({ allocation = [], funds = [], stocks = [], orders = [], xirr = null, scopeLabel = "" }) {
-  // ---- Benchmark (Audit #54) ------------------------------------------------------------
-  // The index series comes from the market API (/market/chart/NIFTY → Yahoo ^NSEI).
+const toHoldings = (rows) =>
+  rows
+    .filter((f) => Number(f.units) > 0)
+    .map((f) => ({ isin: f.scheme_isin || "", scheme_code: f.scheme_bse_code || "", name: f.scheme_name, category: f.scheme_category || "", units: Number(f.units) }));
+
+const metricsQuery = (holdings) => ({
+  queryKey: ["portfolioMetrics", holdings],
+  queryFn: () => postApiWithToken(nodeUrl("/portfolio-metrics"), { holdings }, { silent: true }),
+  select: (res) => res?.data || null,
+  enabled: holdings.length > 0,
+  staleTime: 30 * 60 * 1000,
+  retry: false,
+});
+
+export default function PortfolioInsights({ allocation = [], funds = [], allFunds = null, stocks = [], orders = [], xirr = null, scopeLabel = "" }) {
+  // ---- Return & drawdown (Audit #62), for the portfolio in view --------------------------
+  const holdings = useMemo(() => toHoldings(funds), [funds]);
+  const { data: risk, isFetching: riskLoading } = useQuery(metricsQuery(holdings));
+
+  // ---- Benchmark (Audit #54, QA I48) ----------------------------------------------------
+  // Each fund's own benchmark, weighted by what is held in it today (Node builds it). The XIRR
+  // it is set against is the whole fund portfolio's, so the weights are too: the same query as
+  // above, served from cache, unless a portfolio filter is on.
+  const wholeHoldings = useMemo(() => toHoldings(allFunds || funds), [allFunds, funds]);
+  const { data: whole, isFetching: wholeLoading } = useQuery(metricsQuery(wholeHoldings));
+  const composite = whole?.composite?.series?.length ? whole.composite : null;
+  // Fallback when no fund's benchmark has a series: the Nifty 50 from the market API
+  // (/market/chart/NIFTY → Yahoo ^NSEI), and the card says so.
   const { data: nifty = [] } = useQuery({
     queryKey: ["niftyHistory10y"],
     queryFn: () => fetchStockChart("NIFTY", "10y", "1d"),
     select: (res) => (Array.isArray(res?.data) ? res.data : []),
     staleTime: 60 * 60 * 1000,
     retry: false,
+    enabled: !composite && !wholeLoading,
   });
-  const bench = useMemo(() => benchmarkXirr(orders, nifty), [orders, nifty]);
-
-  // ---- Risk & return (Audit #62) -------------------------------------------------------
-  const holdings = useMemo(
-    () =>
-      funds
-        .filter((f) => Number(f.units) > 0)
-        .map((f) => ({ isin: f.scheme_isin || "", scheme_code: f.scheme_bse_code || "", name: f.scheme_name, units: Number(f.units) })),
-    [funds]
-  );
-  const { data: risk, isFetching: riskLoading } = useQuery({
-    queryKey: ["portfolioMetrics", holdings],
-    queryFn: () => postApiWithToken(nodeUrl("/portfolio-metrics"), { holdings }, { silent: true }),
-    select: (res) => res?.data || null,
-    enabled: holdings.length > 0,
-    staleTime: 30 * 60 * 1000,
-    retry: false,
-  });
+  const bench = useMemo(() => benchmarkXirr(orders, composite ? compositeCandles(composite) : nifty), [orders, composite, nifty]);
+  const benchLabel = composite ? "Benchmark" : "Nifty 50";
 
   // ---- Sectors: stocks from the market data, funds from their AMC disclosures -------------
   const stockDetails = useQueries({
@@ -124,10 +133,20 @@ export default function PortfolioInsights({ allocation = [], funds = [], stocks 
         )}
       </div>
 
-      {/* BENCHMARK — same cash flows into the Nifty 50 */}
+      {/* BENCHMARK — same cash flows into the composite benchmark (QA I48), or the Nifty 50 */}
       <div className={card}>
-        <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">Your funds vs Nifty 50</p>
-        <p className={muted}>Your XIRR against the same purchases and redemptions, on the same dates, made in the Nifty 50.</p>
+        <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">Your funds vs {composite ? "their composite benchmark" : "Nifty 50"}</p>
+        <p className={muted}>Your XIRR against the same purchases and redemptions, on the same dates, made in the {composite ? "benchmark" : "Nifty 50"}.</p>
+        {composite ? (
+          <p className={`${muted} mt-1`}>
+            Benchmark: {composite.components.map((c) => `${c.weight.toFixed(0)}% ${c.benchmark}`).join(" · ")} — each fund’s own benchmark,
+            weighted by what you hold in it today.
+            {composite.uncovered?.length > 0 &&
+              ` Left out (no index series): ${composite.uncovered.join(", ")} — the benchmark covers ${composite.coveragePct.toFixed(0)}% of your fund value.`}
+          </p>
+        ) : (
+          !wholeLoading && <p className={`${muted} mt-1`}>No fund’s own benchmark could be loaded, so this compares against the Nifty 50.</p>
+        )}
         <div className="grid grid-cols-3 gap-3 mt-4">
           <div>
             <p className={muted}>Your XIRR</p>
@@ -136,7 +155,7 @@ export default function PortfolioInsights({ allocation = [], funds = [], stocks 
             </p>
           </div>
           <div>
-            <p className={muted}>Nifty 50</p>
+            <p className={muted}>{benchLabel}</p>
             <p className={`text-lg font-semibold ${bench == null ? "text-slate-900 dark:text-[var(--text-primary)]" : bench.xirr >= 0 ? "text-emerald-600" : "text-red-500"}`}>
               {bench == null ? "—" : pct(bench.xirr)}
             </p>
@@ -150,12 +169,12 @@ export default function PortfolioInsights({ allocation = [], funds = [], stocks 
         </div>
         <p className={`${muted} mt-3`}>
           {bench
-            ? `${day(bench.from)} – ${day(bench.to)}. Nifty 50 price index (dividends not included), whole fund portfolio.`
+            ? `${day(bench.from)} – ${day(bench.to)}. ${composite ? "Price indices" : "Nifty 50 price index"} (dividends not included), whole fund portfolio.`
             : "Shown once there are settled orders and the index history covers them."}
         </p>
       </div>
 
-      {/* RISK & RETURN — Audit #62 */}
+      {/* RISK & RETURN — Audit #62. I23 (client decision): no volatility, Sharpe, VaR or beta here. */}
       <div className={card}>
         <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">Risk &amp; return{scopeLabel ? ` · ${scopeLabel}` : ""}</p>
         <p className={muted}>
@@ -164,27 +183,17 @@ export default function PortfolioInsights({ allocation = [], funds = [], stocks 
             : "Measured from the daily value of your current fund units."}
         </p>
         {m ? (
-          <>
-            <div className="grid grid-cols-3 gap-3 mt-4">
-              {[
-                ["Annualised return", pct(m.annualisedReturn)],
-                ["Volatility", m.volatility == null ? "—" : `${m.volatility.toFixed(2)}%`],
-                ["Sharpe ratio", num(m.sharpe)],
-                ["Max drawdown", m.maxDrawdown == null ? "—" : `${m.maxDrawdown.toFixed(2)}%`],
-                ["VaR (95%, 1 day)", m.var95 == null ? "—" : `${m.var95.toFixed(2)}%`],
-                [`Beta vs ${m.benchmark || "Nifty 50"}`, num(m.beta)],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <p className={muted}>{label}</p>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">{value}</p>
-                </div>
-              ))}
-            </div>
-            <p className={`${muted} mt-3`}>
-              Sharpe uses a {m.riskFreeRate}% risk-free rate. VaR: the one-day loss exceeded on the worst 5% of days. Beta is
-              measured against the Nifty 50 price index.
-            </p>
-          </>
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            {[
+              ["Annualised return", pct(m.annualisedReturn)],
+              ["Max drawdown", m.maxDrawdown == null ? "—" : `${m.maxDrawdown.toFixed(2)}%`],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <p className={muted}>{label}</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">{value}</p>
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)] mt-4">
             {riskLoading ? "Measuring…" : risk?.reason || (holdings.length ? "Risk metrics are unavailable right now." : "No fund units in this view.")}

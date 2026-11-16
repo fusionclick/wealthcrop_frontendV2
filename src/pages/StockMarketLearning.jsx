@@ -74,7 +74,7 @@ export default function StockMarketLearning() {
           {[
             {
               title: "Stock Exchanges",
-              desc: "NSE, BSE — platforms where buying and selling happen.",
+              desc: "Stock exchanges — platforms where buying and selling happen.",
               img: exchangeImg
             },
             {

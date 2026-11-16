@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -39,15 +40,32 @@ const TONE = (status) => {
   return "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400";
 };
 
+// QA I52 — the server filters and pages (see pageOrders); `status` uses its state model.
+const PAGE_SIZE = 20;
+const STATUSES = [["", "All statuses"], ["pending", "Pending"], ["completed", "Completed"], ["rejected", "Rejected"], ["cancelled", "Cancelled"]];
+const NO_FILTERS = { status: "", from: "", to: "", q: "" };
+const FIELD = "px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] text-xs text-slate-700 dark:text-[var(--text-primary)]";
+
 const OrdersMF = () => {
   const navigate = useNavigate();
   const { data: investorData } = useSelector((state) => state.investorData);
   const ucc = investorData?.kyc?.ucc_code;
 
-  const { data: orders = [], isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["mfOrderHistory", ucc],
-    queryFn: () => postApiWithToken(nodeUrl("/orderHistory"), { ucc }),
-    select: (res) => (Array.isArray(res?.data?.orders) ? res.data.orders : []),
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [page, setPage] = useState(0);
+  const setFilter = (key, value) => {
+    setPage(0);
+    setFilters((f) => ({ ...f, [key]: value }));
+  };
+  const filtered = Object.values(filters).some(Boolean);
+
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+    // Still under "mfOrderHistory", so a cancel or "Place now" elsewhere refreshes this too.
+    queryKey: ["mfOrderHistory", ucc, filters, page],
+    queryFn: () => postApiWithToken(nodeUrl("/orderHistory"), { ucc, ...filters, start: page * PAGE_SIZE, length: PAGE_SIZE }),
+    select: (res) => ({ orders: Array.isArray(res?.data?.orders) ? res.data.orders : [], total: Number(res?.data?.total ?? 0) }),
+    placeholderData: (prev) => prev,
     enabled: !!ucc,
     // QA 3.4 — a page left open never re-read status, so an order that BSE allotted ten
     // minutes ago still showed as pending until the investor navigated away and back.
@@ -60,12 +78,15 @@ const OrdersMF = () => {
       return Array.isArray(rows) && rows.some((o) => !orderIsFinal(o.status)) ? 60_000 : false;
     },
   });
+  const orders = data?.orders || [];
+  const total = data?.total || 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   if (!ucc) {
     return (
       <div className="w-full max-w-5xl mx-auto px-4 py-16 text-center">
         <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)]">
-          Your BSE account is not registered yet, so there are no orders to show.
+          Your investment account is not registered yet, so there are no orders to show.
         </p>
         <button
           onClick={() => navigate("/kyc")}
@@ -88,7 +109,7 @@ const OrdersMF = () => {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          title="Check BSE for updated statuses"
+          title="Check for updated statuses"
           className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-[var(--text-secondary)] disabled:opacity-50"
         >
           <RefreshCw size={13} className={isFetching ? "animate-spin" : ""} />
@@ -99,11 +120,51 @@ const OrdersMF = () => {
         Every purchase, redemption and switch on this account — including the ones that did not go through.
       </p>
 
-      {isLoading && <p className="text-center text-slate-400 py-10 text-sm">Loading orders…</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setFilter("q", search.trim());
+        }}
+        className="flex flex-wrap items-center gap-2 mb-4"
+      >
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search scheme"
+          aria-label="Search by scheme"
+          className={`${FIELD} flex-1 min-w-[160px]`}
+        />
+        <select value={filters.status} onChange={(e) => setFilter("status", e.target.value)} aria-label="Status" className={FIELD}>
+          {STATUSES.map(([v, label]) => (
+            <option key={v} value={v}>{label}</option>
+          ))}
+        </select>
+        <input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilter("from", e.target.value)} aria-label="From date" className={FIELD} />
+        <input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilter("to", e.target.value)} aria-label="To date" className={FIELD} />
+        <button type="submit" className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium">
+          Search
+        </button>
+        {filtered && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setPage(0);
+              setFilters(NO_FILTERS);
+            }}
+            className="text-xs font-medium text-slate-600 dark:text-[var(--text-secondary)] hover:underline"
+          >
+            Clear
+          </button>
+        )}
+      </form>
+
+      {isLoading &&<p className="text-center text-slate-400 py-10 text-sm">Loading orders…</p>}
 
       {isError && (
         <div className="text-center py-10">
-          <p className="text-sm text-red-600 dark:text-red-400">Could not reach BSE for your orders.</p>
+          <p className="text-sm text-red-600 dark:text-red-400">Could not reach the exchange for your orders.</p>
           <button
             onClick={() => refetch()}
             className="mt-3 px-4 py-2 rounded-lg border border-slate-300 dark:border-[var(--border-color)] text-sm font-medium"
@@ -113,7 +174,11 @@ const OrdersMF = () => {
         </div>
       )}
 
-      {!isLoading && !isError && !orders.length && (
+      {!isLoading && !isError && !orders.length && filtered && (
+        <p className="text-center py-12 text-sm text-slate-500 dark:text-[var(--text-secondary)]">No orders match these filters.</p>
+      )}
+
+      {!isLoading && !isError && !orders.length && !filtered && (
         <div className="text-center py-12">
           <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)]">
             No orders yet. Once you invest, every order shows up here.
@@ -152,7 +217,7 @@ const OrdersMF = () => {
                   {o.id ? <span>· #{o.id}</span> : null}
                   {/* Merged from Laravel and not yet in BSE's own list. Without this, a
                       just-placed order looks identical to one BSE has confirmed. */}
-                  {o.source === "local" ? <span className="italic">· awaiting BSE confirmation</span> : null}
+                  {o.source === "local" ? <span className="italic">· awaiting confirmation</span> : null}
                 </p>
                 {/* BSE puts the reason a rejected order failed in `remarks`, and it is the
                     only place the investor can find out why. */}
@@ -172,6 +237,35 @@ const OrdersMF = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {total > PAGE_SIZE && (
+        <div className="flex items-center justify-between gap-3 mt-4 text-xs text-slate-500 dark:text-[var(--text-secondary)]">
+          <span>
+            {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} of {total} orders
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page === 0 || isFetching}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[var(--border-color)] disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span>
+              Page {page + 1} of {pageCount}
+            </span>
+            <button
+              type="button"
+              disabled={page + 1 >= pageCount || isFetching}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[var(--border-color)] disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </div>

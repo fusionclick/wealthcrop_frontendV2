@@ -14,7 +14,7 @@ const readCode = (p) =>
     .replace(/^[ \t]*\/\/.*$/gm, "");
 
 // FOMenu was merged into StocksMenu ("Stocks & F&O", client 2026-10-09).
-const MENUS = ["StocksMenu", "MutualFundsMenu", "MoreMenu"].map(
+const MENUS = ["StocksMenu", "MutualFundsMenu", "WealthProtectMenu", "MoreMenu"].map(
   (m) => `../src/components/hovercomp/${m}.jsx`
 );
 

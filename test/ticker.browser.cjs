@@ -10,8 +10,10 @@ const assert = require('node:assert/strict');
       const context = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
       if (new URL(url).hostname === '127.0.0.1') {
-        await page.route('**/market/stock-list?**', route => route.fulfill({ json: { data:
-          Array.from({ length: 25 }, (_, i) => ({ symbol: 'TEST'+i, lastPrice: 100+i, pChange: 1 })) } }));
+        // QA I5 — the ticker reads /market/indices now and shows only the client's ten.
+        await page.route('**/market/indices', route => route.fulfill({ json: { data:
+          ['NIFTY', 'BANKNIFTY', 'NIFTY NEXT 50', 'NIFTY MIDCAP 150', 'NIFTY SMALLCAP 250', 'NIFTY 500',
+           'NIFTY IT', 'NIFTY PHARMA', 'NIFTY AUTO'].map((name, i) => ({ name, value: String(1000+i), pChange: 1 })) } }));
       }
       await page.goto(url);
       const ticker = page.locator('.animate-marquee').first();

@@ -9,6 +9,7 @@ import Footer from "./components/Footer";
 import DistributorIdentity from "./components/DistributorIdentity";
 import WebsiteAccessGate from "./components/WebsiteAccessGate";
 import MutualFundCarousel from "./carousel/MutualFundCarousel";
+import { showsTicker } from "./utils/ticker";
 import Home from "./pages/Home";
 import AboutSection from "./components/home/AboutSection";
 import GrievanceRedressal from "./pages/GrievanceRedressal";
@@ -80,6 +81,7 @@ import TrackPage from "./components/TrackPage";
 import DematAccountPage from "./pages/DematAccountPage";
 import LearningCenterPage from "./pages/LearningCenterPage";
 import MarketNewsPage from "./pages/MarketNewsPage";
+import WealthProtect from "./pages/WealthProtect";
 import MutualFundLearning from "./pages/MutualFundLearning";
 import StockMarketLearning from "./pages/StockMarketLearning";
 import SIPWealthLearning from "./pages/SIPWealthLearning";
@@ -389,7 +391,8 @@ useEffect(() => {
       {token && !isLg && <MutualFundCarousel />}
 
       {/* Top spacer */}
-      {!appEntry && (!token || isLg) && <div className="h-[96px]" />}
+      {/* QA I7 — the 40px ticker is in the fixed header only on the home pages. */}
+      {!appEntry && (!token || isLg) && <div className={showsTicker(pathname) ? "h-[96px]" : "h-[56px]"} />}
 
 
       {/*  Page Content */}
@@ -632,6 +635,7 @@ useEffect(() => {
             <Route path="/demat-account" element={<DematAccountPage />} />
             <Route path="/learning-centre" element={<LearningCenterPage />} />
             <Route path="/market-news" element={<MarketNewsPage />} />
+            <Route path="/wealth-protect" element={<WealthProtect />} />
 
             {/* Learning Centre */}
             <Route
@@ -696,7 +700,8 @@ useEffect(() => {
 
       {/*  BOTTOM SPACER (mobile only, matches BottomHeader height) */}
       {/* Signed-out visitors get it too (guest tabs), except on the one-viewport onboarding screens. */}
-      {(token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && <div className="h-[72px] lg:hidden" />}
+      {/* /app is a fixed screen that already stops above the nav; a spacer there only adds a page scroll (QA M1). */}
+      {!appEntry && (token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && <div className="h-[72px] lg:hidden" />}
 
       {/* ================= FIXED BOTTOM HEADER (MOBILE) ================= */}
       {(token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && (

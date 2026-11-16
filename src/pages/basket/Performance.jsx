@@ -46,7 +46,8 @@ export default function Performance() {
 
         {/* Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {details.metrics && Object.entries(details.metrics).map(([key, val]) => (
+          {/* I23 (client decision) — the API also sends sharpe, stdDev and beta; only these two are shown. */}
+          {details.metrics && Object.entries(details.metrics).filter(([key]) => ["expenseRatio", "maxDrawdown"].includes(key)).map(([key, val]) => (
             <div key={key} className="bg-white dark:bg-[var(--card-bg)] border rounded-xl p-4">
               <p className="text-xs text-gray-500 uppercase">{key}</p>
               <p className="text-lg font-semibold">{val}</p>

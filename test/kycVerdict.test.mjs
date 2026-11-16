@@ -36,7 +36,7 @@ test("pending keeps the guidance and appends BSE's reason, never replaces it", (
 
 test("rejected is terminal — no Check again, and copy that says so", () => {
   const c = reviewCopy({ kyc_status: "rejected", reasons: [] });
-  assert.equal(c.heading, "BSE could not verify your KYC");
+  assert.equal(c.heading, "The exchange could not verify your KYC");
   assert.equal(c.canRecheck, false, "re-asking BSE cannot change a rejection");
   assert.match(c.detail, /support/i);
   assert.doesNotMatch(c.detail, /Check again/);
@@ -56,7 +56,7 @@ test("an unreachable BSE stays re-checkable and says the status is unchanged", (
 });
 
 test("while checking, the detail says only that", () => {
-  assert.equal(reviewCopy({ kyc_status: "pending", reasons: ["x"] }, true).detail, "Checking with BSE…");
+  assert.equal(reviewCopy({ kyc_status: "pending", reasons: ["x"] }, true).detail, "Checking with the exchange…");
 });
 
 test("no verdict yet reads as pending, not verified", () => {

@@ -664,7 +664,7 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
         "operates in the Equity sector". Only a real industry from the provider is printed. */}
     <p className="text-sm leading-relaxed text-slate-700 dark:text-[var(--text-secondary)]">
       {stats.industry
-        ? `${stockDetails.info?.companyName} is listed on NSE and operates in ${stats.industry}${stats.sector ? ` (${stats.sector} sector)` : ""}.`
+        ? `${stockDetails.info?.companyName} is listed and operates in ${stats.industry}${stats.sector ? ` (${stats.sector} sector)` : ""}.`
         : loading
           ? "Loading company info…"
           : "Company details will appear when market data is available."}
@@ -731,7 +731,7 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
           target="_blank"
           rel="noopener noreferrer"
         >
-          Results, shareholding &amp; announcements on NSE ↗
+          Results, shareholding &amp; announcements on the exchange website ↗
         </a>
       </li>
     </ul>

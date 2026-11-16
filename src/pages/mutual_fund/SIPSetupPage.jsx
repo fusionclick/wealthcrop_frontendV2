@@ -171,10 +171,10 @@ const SIPSetupPage = () => {
         { authorized: true, mode, vpa, sip_reg_no: registeredRegNo || undefined, data: { amount: MANDATE_MAX_LIMIT, scheme: fund.scheme_bse_code, acknowledged: disc.acked } },
         { silent: true, throwOnError: true }
       );
-      if (res?.status !== "success") throw new Error(res?.message || "BSE did not register the mandate.");
+      if (res?.status !== "success") throw new Error(res?.message || "The exchange did not register the mandate.");
       return res.data;
     } catch (e) {
-      throw new Error(apiErrorMessage(e, "BSE did not register the mandate."));
+      throw new Error(apiErrorMessage(e, "The exchange did not register the mandate."));
     } finally {
       setEnachBusy(false);
     }
@@ -384,7 +384,7 @@ const SIPSetupPage = () => {
               {sipTxn
                 ? `This scheme accepts ${sipDays.length} date${sipDays.length === 1 ? "" : "s"} a month. `
                 : ""}
-              Changing this moves the start date to the next {ordinal(sipDay)} — BSE requires them to match.
+              Changing this moves the start date to the next {ordinal(sipDay)} — the exchange requires them to match.
             </p>
           </div>
 
@@ -448,7 +448,7 @@ const SIPSetupPage = () => {
           <label className="flex items-start gap-2 cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
             <input type="checkbox" checked={useMandate} onChange={(e) => setUseMandate(e.target.checked)} className="mt-0.5" />
             <span className="text-sm text-emerald-800 dark:text-emerald-300">
-              Pay instalments with my active auto-debit mandate (BSE {activeMandate.exch_mandate_id})
+              Pay instalments with my active auto-debit mandate (mandate ID {activeMandate.exch_mandate_id})
             </span>
           </label>
         )}

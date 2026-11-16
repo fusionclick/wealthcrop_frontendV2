@@ -122,19 +122,12 @@ test("no mutual-fund chart renders invented data", () => {
   assert.match(backendCode, /function alphaBeta\(/, "alphaBeta must exist for these tiles to be legitimate");
   // Too little overlap with the benchmark => no numbers at all, not a fallback constant.
   assert.match(backendCode, /if \(pairs\.length < 60\) return null;/);
-  for (const measured of ["ratios?.alpha", "ratios?.beta"]) {
-    assert.ok(fd.includes(measured), `${measured} should render now that it is measured`);
+  // QA I23 (2026-11-15, decided over I64's mock-up): the fund page shows no Alpha, Beta,
+  // Sharpe, Sortino or volatility at all, measured or not. The backend may still compute them;
+  // the investor page must not render them.
+  for (const gone of ["ratios?.alpha", "ratios?.beta", "ratios?.volatility", "ratios?.sharpe", "ratios?.sortino", "ratios?.riskFreeRate"]) {
+    assert.equal(fd.includes(gone), false, `${gone} is back on the fund page (QA I23)`);
   }
-
-  // What replaced them is computed from the published NAV series.
-  for (const real of ["ratios?.volatility", "ratios?.sharpe", "ratios?.sortino", "ratios?.maxDrawdown"]) {
-    assert.ok(fd.includes(real), `${real} missing`);
-  }
-  // A Sharpe ratio is meaningless without the rate it is measured against.
-  assert.match(fd, /ratios\?\.riskFreeRate/);
-  // Only measured metrics become tiles, and no tiles means no empty panel.
-  assert.match(fd, /\.filter\(\(m\) => m\.value != null\)/);
-  assert.match(fd, /\{fundamentals\.length \? \(/);
 
   // The NAV chart is the one chart with a real source; it must stay wired to the series
   // the backend fetches, not to a locally generated one.

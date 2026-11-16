@@ -6,18 +6,19 @@ import {
   Layers,
   CandlestickChart,
   Download,
-  Newspaper,
+  Activity,
+  Percent,
 } from "lucide-react";
 import stockMenu from "../../assets/menu/stockMenu.svg";
 
 import MenuItem from "./MenuItem";
 
-// Client 2026-10-09 — "Merge F&O menu with the stock": one "Stocks & F&O" menu, second after
-// Mutual Funds. What used to be FOMenu is the Futures & Options column below.
+// QA I11 — "Stocks & ETFs", second after Mutual Funds, with the column headings of the
+// client's stocks-etfs-mega-menu mock-up. Only items with a page in the app are listed: the
+// mock-up's Kotak Neo gateway, eCAS equity sync and Equity + MF overlap are not built.
 //
-// One panel for everyone. Signed in, this menu used to open nothing at all, so F&O had no
-// way in once the separate F&O menu went; signed out, a /user/* item lands on the login
-// screen through ProtectRoute, the same as the Explore button always did.
+// One panel for everyone; signed out, a /user/* item lands on the login screen through
+// ProtectRoute, the same as the Explore button always did.
 const StocksMenu = () => {
   const [openMenu, setOpenMenu] = useState(false);
   const navigate = useNavigate();
@@ -100,61 +101,73 @@ const StocksMenu = () => {
               {/* ========= RIGHT MENU GRID ========= */}
               <div className="grid grid-cols-3 gap-10 text-sm">
 
-                {/* Stocks */}
+                {/* Markets & Discovery */}
                 <div className="space-y-4 pr-8 border-r border-slate-300 dark:border-white/10">
                   <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                    Stocks
+                    Markets &amp; Discovery
                   </h3>
 
                   <MenuItem
                     icon={Layers}
-                    title="Stocks & ETFs"
+                    title="Stock & ETF Explorer"
                     desc="Explore stocks and exchange-traded funds."
                     onClick={() => navigate("/user/stocks/explore")}
                   />
 
                   <MenuItem
                     icon={CandlestickChart}
-                    title="IPO Investments"
-                    desc="Apply for upcoming IPOs."
+                    title="IPO Watch"
+                    desc="Upcoming and open IPOs."
                     onClick={() => navigate("/ipo")}
                   />
 
                   <MenuItem
                     icon={TrendingUp}
-                    title="Market Watchlist"
+                    title="Live Market Watchlist"
                     desc="Track stocks live."
                     onClick={() => navigate("/user/stocks/watchlist")}
                   />
                 </div>
 
-                {/* Account */}
+                {/* Analytics */}
+                <div className="space-y-4 pr-8 border-r border-slate-300 dark:border-white/10">
+                  <h3 className="font-semibold text-blue-950 dark:text-gray-100">
+                    Analytics
+                  </h3>
+
+                  <MenuItem
+                    icon={Activity}
+                    title="Interactive Technical Charts"
+                    desc="Price charts, moving averages and volume."
+                    onClick={() => navigate("/terminal")}
+                  />
+                </div>
+
+                {/* Demat & Investor Tools */}
                 <div className="space-y-4">
                   <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                    Account
+                    Demat &amp; Investor Tools
                   </h3>
 
                   <MenuItem
                     icon={Layers}
-                    title="Demat + Trading"
+                    title="Open Demat Account"
                     desc="Open a broker account."
                     onClick={() => navigate("/demat-account")}
                   />
 
                   <MenuItem
                     icon={Download}
-                    title="Documents"
-                    desc="Statements & reports."
+                    title="Capital Gains & Tax Summary"
+                    desc="Statements, P&L and capital gains."
                     onClick={() => navigate("/reports")}
                   />
 
                   <MenuItem
-                    icon={Newspaper}
-                    title="EMI Calculator"
-                    desc="Plan a loan's monthly instalment."
-                    onClick={() =>
-                      navigate("/calculator/emi-calculator")
-                    }
+                    icon={Percent}
+                    title="CAGR Calculator"
+                    desc="Estimate long-term compounding."
+                    onClick={() => navigate("/calculator/cagr-calculator")}
                   />
                 </div>
               </div>

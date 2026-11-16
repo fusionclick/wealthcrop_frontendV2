@@ -633,7 +633,7 @@ useEffect(() => {
       if (!PAN_REGEX.test(pan)) {
         stop(
           "person.pan",
-          "PAN is required to register your account with BSE.",
+          "PAN is required to register your account with the exchange.",
           "Go back to Personal details and enter your 10-character PAN (e.g. ABCDE1234F)"
         );
         return;
@@ -655,7 +655,7 @@ useEffect(() => {
       if (!bankAccount?.account_number || !bankAccount?.ifsc_code) {
         stop(
           "bank.account_number",
-          "Add your bank account before we register your UCC with BSE.",
+          "Add your bank account before we register your UCC with the exchange.",
           "Account number and IFSC are both required"
         );
         return;
@@ -712,7 +712,7 @@ useEffect(() => {
           // No mandate is registered here. A mandate is a payment authorisation; it belongs
           // to SIP setup with the investor's own VPA, not to an automatic KYC side effect.
           // The fixture that used to do it is deleted — see the note further down this file.
-          toastSuccess("KYC verified by BSE. You are all set.");
+          toastSuccess("KYC verified. You are all set.");
           finishKyc();
         }
       }
@@ -738,7 +738,7 @@ useEffect(() => {
         bseErrors.map((e) => e.message).join("; ") ||
           error.response?.data?.error ||
           error.message ||
-          "Could not register your UCC with BSE."
+          "Could not register your UCC with the exchange."
       );
       setIsUccCreated(true);
     }
@@ -859,7 +859,7 @@ const checkBseStatus = async () => {
     const retried = await sendUcc(ucc, dp_id, client_id);
     if (isKycVerified(retried?.kyc_status)) {
       // Same reason as the other call site: no auto-mandate off a hardcoded fixture.
-      toastSuccess("KYC verified by BSE. You are all set.");
+      toastSuccess("KYC verified. You are all set.");
       finishKyc();
     }
     return;
@@ -878,7 +878,7 @@ const checkBseStatus = async () => {
     if (next.error) keepVerified(next);
     else setBseVerdict(next);
     if (isKycVerified(body.kyc_status)) {
-      toastSuccess("KYC verified by BSE. You are all set.");
+      toastSuccess("KYC verified. You are all set.");
       finishKyc();
     }
   } finally {
@@ -1076,7 +1076,7 @@ useEffect(() => {
           }}
           className="text-sm px-4 py-2 rounded-lg border border-dashed border-amber-400 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition"
         >
-          Fill BSE demo data
+          Fill demo data
         </button>
       )}
       </div>
@@ -1432,7 +1432,7 @@ function PersonalStep({ data, onChange, errors = {}, panLookupBusy, panLocked, p
       <p className="text-xs text-gray-500 dark:text-gray-400">
         Enter your PAN and pincode first — we fill in whatever we can from them.
         Aadhaar is optional. PAN you can leave for now and come back to, but KYC cannot be
-        submitted without it: BSE will not open an account against a missing PAN.
+        submitted without it: the exchange will not open an account against a missing PAN.
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3">
         <Field
@@ -2041,7 +2041,7 @@ function ReviewStep({ isUccCreated, verdict, checking, onCheck, onFinish, error,
         {detail}
       </p>
       {verdict?.ucc_status && (
-        <p className="text-xs text-gray-400 dark:text-gray-500">BSE UCC status: {verdict.ucc_status}</p>
+        <p className="text-xs text-gray-400 dark:text-gray-500">UCC status: {verdict.ucc_status}</p>
       )}
       <div className="flex gap-2 mt-2">
         {canRecheck && (

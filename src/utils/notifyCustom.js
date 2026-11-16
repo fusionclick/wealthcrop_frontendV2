@@ -1,6 +1,7 @@
 import React from "react";
 import toast from "react-hot-toast";
 import { FiInfo, FiAlertTriangle } from "react-icons/fi";
+import { hideExchangeName } from "./nodeApi";
 
 // ponytail: look/feel lives on <Toaster/> in App.jsx so there is one place to tune it.
 // This file is only the API surface the rest of the app already imports.
@@ -16,8 +17,10 @@ export const toastSuccess = (msg) => toast.success(msg || "Done");
 // last. Nothing releases the hold: the page reloads to /login, which starts fresh.
 let held = false;
 
+// I44 — api.js toasts the server's own `message` raw; hideExchangeName is the same safety net
+// apiErrorMessage uses, so an un-reworded server message still never names the exchange.
 export const toastError = (msg) =>
-  held ? undefined : toast.error(msg || "Something went wrong", { id: "app-error" });
+  held ? undefined : toast.error(hideExchangeName(msg) || "Something went wrong", { id: "app-error" });
 
 export const holdError = (msg) => {
   toast.error(msg, { id: "app-error" });

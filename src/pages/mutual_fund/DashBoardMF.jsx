@@ -12,11 +12,13 @@ import PortfolioBar from "../../components/mutual_fund/PortfolioBar";
 import usePortfolios, { holdingKey } from "../../hooks/usePortfolios";
 import { History, Split } from "lucide-react";
 import { useActiveSipCount } from "../../hooks/useActiveSipCount";
-import { allocationByMarketValue, stockValue, fundValue, fundPortfolioValue } from "../../utils/portfolioAnalytics";
+import { allocationByMarketValue, stockValue, fundValue, fundPortfolioValue, holdingFigures } from "../../utils/portfolioAnalytics";
 import PortfolioInsights from "../../components/mutual_fund/PortfolioInsights";
 import { titleCase } from "../../utils/schemeName";
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+const rupee = (value) => `₹${Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+const qty = (units) => Number(units).toLocaleString("en-IN", { maximumFractionDigits: 4 });
 
 const DashBoardMF = () => {
   const [sortBy, setSortBy] = useState("name");
@@ -297,6 +299,7 @@ const DashBoardMF = () => {
           <PortfolioInsights
             allocation={allocation}
             funds={visibleFunds}
+            allFunds={funds}
             stocks={visibleStocks}
             orders={orders || []}
             xirr={xirr}
@@ -358,8 +361,6 @@ const DashBoardMF = () => {
               hoti hai. Invest more / Redeem row ke andar hi rehte hain. */}
           <div className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] divide-y divide-slate-200 dark:divide-[var(--border-color)] overflow-hidden">
             {sortedFunds.map((fund, idx) => {
-              const pct = Number(fund.ret_percentage);
-              const up = !Number.isNaN(pct) && pct >= 0;
               return (
                 <div
                   key={idx}
@@ -376,6 +377,29 @@ const DashBoardMF = () => {
                     <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5">
                       {fund.scheme_category || "—"}
                     </p>
+                    {/* QA I47 — column-wise, like Kotak Cherry / Neo / Groww. Tap the row for
+                        this scheme's order history (HoldingSheet below). */}
+                    {(() => {
+                      const h = holdingFigures(fund);
+                      const r = xirrOf(fund);
+                      const tone = (v) => (v == null ? "text-slate-900 dark:text-[var(--text-primary)]" : v >= 0 ? "text-emerald-600" : "text-red-500");
+                      return (
+                        <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2">
+                          {[
+                            ["Cost of investment", money(h.cost), h.avgNav == null ? null : `${qty(h.units)} units @ ${rupee(h.avgNav)}`, null],
+                            ["Current value", h.value == null ? "—" : money(h.value), h.nav == null ? null : `${qty(h.units)} × ${rupee(h.nav)}`, null],
+                            ["XIRR", r == null ? "—" : `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}% p.a.`, null, r],
+                            ["Absolute return", h.gain == null ? "—" : `${h.gain >= 0 ? "+" : "−"}${money(Math.abs(h.gain))}`, h.gainPct == null ? null : `${h.gainPct >= 0 ? "+" : "−"}${Math.abs(h.gainPct).toFixed(2)}%`, h.gain],
+                          ].map(([label, value, sub, sign]) => (
+                            <div key={label}>
+                              <p className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)]">{label}</p>
+                              <p className={`font-semibold text-sm ${tone(sign)}`}>{value}</p>
+                              {sub && <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">{sub}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
                     {/* Invest more, Redeem and Switch — all three act on THIS fund, which
                         is why the portfolio-level Redeem/Switch buttons above were dropped:
                         they opened an empty picker for a fund the investor had already
@@ -425,26 +449,6 @@ const DashBoardMF = () => {
                         Switch
                       </button>
                     </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <p className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)]">Cost</p>
-                    <p className="font-semibold text-sm text-slate-900 dark:text-[var(--text-primary)]">
-                      {money(fund.inv_amo)}
-                    </p>
-                    <p className={`text-xs mt-0.5 ${up ? "text-emerald-600" : "text-red-500"}`}>
-                      {fundValue(fund) != null && fund.ret_percentage != null && !Number.isNaN(pct)
-                        ? `${up ? "+" : ""}${pct}%`
-                        : "—"}
-                    </p>
-                    {(() => {
-                      const r = xirrOf(fund);
-                      return (
-                        <p className="text-[11px] mt-0.5 text-slate-500 dark:text-[var(--text-secondary)]" title="Money-weighted return p.a. on this scheme's own orders">
-                          XIRR {r == null ? "—" : `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}%`}
-                        </p>
-                      );
-                    })()}
                   </div>
                 </div>
               );

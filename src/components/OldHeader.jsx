@@ -48,7 +48,9 @@ import SwitchAccountModal from "./SwitchAccountModal";
 import MutualFundCarousel from "../carousel/MutualFundCarousel";
 import MutualFundsMenu from "./hovercomp/MutualFundsMenu";
 import StocksMenu from "./hovercomp/StocksMenu";
+import WealthProtectMenu from "./hovercomp/WealthProtectMenu";
 import MoreMenu from "./hovercomp/MoreMenu";
+import { WEALTH_PROTECT } from "../utils/wealthProtect";
 import ThemeToggle from "../utils/ThemeToggle";
 
 export default function OldHeader() {
@@ -165,8 +167,11 @@ const [mfOpen, setMfOpen] = useState(false);
 // Stocks dropdown
 const [stocksOpen, setStocksOpen] = useState(false);
 
-// F&O dropdown
-const [fnoOpen, setFnoOpen] = useState(false);
+// Wealth & Protect dropdown
+const [wpOpen, setWpOpen] = useState(false);
+
+// Markets & Insights dropdown
+const [marketsOpen, setMarketsOpen] = useState(false);
 
 // Calculators dropdown
 // const [calcOpen, setCalcOpen] = useState(false);
@@ -206,12 +211,13 @@ const email = current?.email
       </Link>
     </div>
 
-    {/* Desktop Navigation — client 2026-10-09: Mutual Funds first, then Stocks & F&O (one
-        merged menu), then Markets & Insights; the account sits on the right. */}
+    {/* Desktop Navigation — QA I11, in the client's order: Mutual Funds, Stocks & ETFs,
+        Wealth & Protect, Markets & Insights; the account sits on the right. */}
     <div className="hidden md:flex items-center relative">
       <MutualFundsMenu token={token} />
       <StocksMenu />
-      <MoreMenu token={token} />
+      <WealthProtectMenu />
+      <MoreMenu />
     </div>
 
     {/* Search (Desktop) */}
@@ -537,19 +543,42 @@ const email = current?.email
     )}
   </div>
 
+  {/* ---------------- WEALTH & PROTECT (mobile dropdown) ---------------- */}
+  <div>
+    <button
+      onClick={() => setWpOpen(!wpOpen)}
+      className="w-full flex justify-between items-center
+      text-[var(--text-primary)]
+      font-medium"
+    >
+      <span>Wealth &amp; Protect</span>
+      <span>{wpOpen ? "▴" : "▾"}</span>
+    </button>
+
+    {wpOpen && (
+      <div className="pl-4 pt-2 space-y-2 text-sm">
+        {WEALTH_PROTECT.map((col) => (
+          <Link key={col.id} to={`/wealth-protect#${col.id}`} className="block text-[var(--text-secondary)]">
+            {col.title}
+          </Link>
+        ))}
+      </div>
+    )}
+  </div>
+
   {/* ---------------- MARKETS & INSIGHTS (mobile dropdown) ---------------- */}
   <div>
     <button
-      onClick={() => setFnoOpen(!fnoOpen)}
+      onClick={() => setMarketsOpen(!marketsOpen)}
       className="w-full flex justify-between items-center
       text-[var(--text-primary)]
       font-medium"
     >
       <span>Markets &amp; Insights</span>
-      <span>{fnoOpen ? "▴" : "▾"}</span>
+      <span>{marketsOpen ? "▴" : "▾"}</span>
     </button>
 
-    {fnoOpen && (
+    {marketsOpen && (
       <div className="pl-4 pt-2 space-y-2 text-sm">
         <Link to="/market-news" className="block text-[var(--text-secondary)]">
           Market News

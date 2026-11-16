@@ -23,8 +23,16 @@ export const apiErrorMessage = (error, fallback = "Something went wrong. Please 
   if (reason === "upstream_unreachable") {
     return "We could not verify your login right now. Please try again.";
   }
-  return String(data.message || data.error || error?.message || fallback);
+  return hideExchangeName(String(data.message || data.error || error?.message || fallback));
 };
+
+// ponytail: I44 safety net — a server message nobody reworded at its source still never names
+// the exchange on screen. Word-level swap only ("The BSE …" would read "The the exchange …"),
+// so the real fix stays rewording the message where the server writes it.
+export const hideExchangeName = (text) =>
+  typeof text === "string"
+    ? text.replace(/\bBSE StAR MF\b|\bBSE StarMF\b|\b(?:BSE|NSE)\b/g, "the exchange").replace(/^the exchange/, "The exchange")
+    : text;
 
 export const MF_EXPLORE_PATH = "/user/mutual_fund/explore";
 
@@ -631,7 +639,7 @@ export const orderIsFinal = (status) => /ALLOT|REJECT|CANCEL|FAIL/.test(String(s
  */
 export const orderErrorMessage = (res, fallback) => {
   const body = res?.data ?? res;
-  return (
+  return hideExchangeName(
     body?.message ||
     body?.error ||
     // BSE answers per-order, so a single rejected order carries its reason in the item.

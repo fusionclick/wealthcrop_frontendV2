@@ -31,9 +31,9 @@ export const orderState = (status) => {
  * or rejected still reads pending here. There is no BSE→DB sync job, and adding one would
  * mean a second copy of the truth to keep correct.
  *
- * So the stored rows are overlaid with BSE's own order history instead, under the SAME
- * react-query key the MF order-history page uses: if the investor has already been there
- * the statuses come out of cache and cost nothing.
+ * So the stored rows are overlaid with BSE's own order history instead, under their own
+ * react-query key. The Orders tab (OrdersMF.jsx) now keys ["mfOrderHistory", ucc, filters,
+ * page], so the two no longer share one cache entry; the cancel below still refreshes both.
  */
 const MutualFundOrder = () => {
   const [funds, setFunds] = useState([]);
@@ -77,16 +77,16 @@ const MutualFundOrder = () => {
   // recorded as Cancelled (and the investor notified) by the server, not by this page.
   const [cancelling, setCancelling] = useState(null);
   const cancelOrder = async (fund) => {
-    if (!window.confirm(`Cancel this ₹${Number(fund.inv_amo || 0).toLocaleString("en-IN")} order? BSE decides whether it can still be cancelled.`)) return;
+    if (!window.confirm(`Cancel this ₹${Number(fund.inv_amo || 0).toLocaleString("en-IN")} order? The exchange decides whether it can still be cancelled.`)) return;
     setCancelling(fund.bse_order_id);
     try {
       const res = await postApiWithToken(nodeUrl("/cancelPurchaseOrder"), { data: { id: fund.bse_order_id } }, { silent: true, throwOnError: true });
-      if (res?.status !== "success") throw new Error(res?.message || "BSE did not cancel the order.");
+      if (res?.status !== "success") throw new Error(res?.message || "The exchange did not cancel the order.");
       toastSuccess("Order cancelled.");
       setReloadKey((k) => k + 1);
       queryClient.invalidateQueries({ queryKey: ["mfOrderHistory"] });
     } catch (e) {
-      toastError(apiErrorMessage(e, "BSE did not cancel the order."));
+      toastError(apiErrorMessage(e, "The exchange did not cancel the order."));
     } finally {
       setCancelling(null);
     }

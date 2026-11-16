@@ -2,81 +2,27 @@ import { useMemo, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MdOutlineArrowDropDown, MdOutlineArrowDropUp, MdPause, MdPlayArrow } from "react-icons/md";
-import { postApi } from "../api/api";
-import { fetchFno, fetchStockList } from "../api/marketApi";
-import { nodeUrl } from "../utils/nodeApi";
-import { titleCase } from "../utils/schemeName";
+import { fetchMarketIndices } from "../api/marketApi";
+import { showsTicker, tickerItems } from "../utils/ticker";
 
-function tickerMode(pathname = "") {
-  const p = pathname.toLowerCase();
-  if (p.includes("mutual_fund") || p.includes("mutual-fund")) return "funds";
-  if (p.includes("future_and_options") || p.includes("future_option") || p.includes("future")) return "fno";
-  return "stocks";
-}
-
+// QA I5 / I7 — the client's ten indices only, and only on the two home pages. Both rules
+// live in utils/ticker.js; this guard covers every place the ticker is mounted (OldHeader
+// on desktop, App on signed-in mobile).
 function MutualFundCarousel() {
   const { pathname } = useLocation();
-  const mode = tickerMode(pathname);
+  const visible = showsTicker(pathname);
   const [paused, setPaused] = useState(false);
 
-  const { data: stockData } = useQuery({
-    queryKey: ["ticker-stocks"],
-    // ponytail: quick=true lastPrice 0 deta hai — ticker 0.00 dikhata tha
-    queryFn: () => fetchStockList("NIFTY 50", 25),
-    enabled: mode === "stocks",
+  const { data } = useQuery({
+    queryKey: ["ticker-indices"],
+    queryFn: fetchMarketIndices,
+    enabled: visible,
     staleTime: 60_000,
   });
 
-  const { data: fundData } = useQuery({
-    queryKey: ["ticker-funds"],
-    queryFn: () => postApi(nodeUrl(import.meta.env.VITE_GET_ALL_FUNDS || "/master-scheme-list"), { start: 0, length: 25, plan: "regular" }),
-    enabled: mode === "funds",
-    staleTime: 120_000,
-  });
+  const items = useMemo(() => tickerItems(data?.data), [data]);
 
-  const { data: fnoData } = useQuery({
-    queryKey: ["ticker-fno"],
-    queryFn: () => fetchFno("top-traded", "equity"),
-    enabled: mode === "fno",
-    staleTime: 60_000,
-  });
-
-  const items = useMemo(() => {
-    if (mode === "stocks") {
-      const rows = stockData?.data ?? stockData ?? [];
-      return (Array.isArray(rows) ? rows : []).slice(0, 25).map((s) => ({
-        key: s.symbol,
-        label: s.symbol || s.companyName,
-        value: Number(s.lastPrice ?? s.ltp ?? 0).toFixed(2),
-        change: Number(s.pChange ?? s.percentChange ?? 0),
-        href: s.symbol ? `/stocks/${encodeURIComponent(s.symbol)}` : null,
-      }));
-    }
-    if (mode === "funds") {
-      const rows = fundData?.data?.lists ?? [];
-      return rows.slice(0, 25).map((f, i) => ({
-        key: f.scheme_isin || f.scheme_bse_code || i,
-        // BSE shouts every scheme name. The ticker is the first fund text on the page and was
-        // the one surface still rendering it raw.
-        label: titleCase(f.name),
-        value: Number(f.nav || 0).toFixed(2),
-        change: Number(f.returns?.["1Y"] ?? 0),
-        href: f.scheme_isin && f.scheme_bse_code
-          ? `/mutual_fund/${f.scheme_isin}/${f.scheme_bse_code}`
-          : null,
-      }));
-    }
-    const rows = fnoData?.data ?? fnoData ?? [];
-    return (Array.isArray(rows) ? rows : []).slice(0, 25).map((r, i) => ({
-      key: r.symbol || r.name || i,
-      label: r.name || r.symbol,
-      value: Number(r.lastPrice ?? r.ltp ?? 0).toFixed(2),
-      change: Number(r.pChange ?? r.percentChange ?? 0),
-      href: null,
-    }));
-  }, [mode, stockData, fundData, fnoData]);
-
-  if (!items.length) return null;
+  if (!visible || !items.length) return null;
 
   const strip = [...items, ...items];
 

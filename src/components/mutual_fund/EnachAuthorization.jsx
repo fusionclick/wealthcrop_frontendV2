@@ -73,7 +73,7 @@ export default function EnachAuthorization({
       <div className="rounded-xl border border-slate-200 dark:border-[var(--border-color)] p-4 space-y-3">
         <h3 className="font-semibold text-[var(--text-primary)]">Auto-Debit Authorization ({mandateLabel(result.mode || mode)})</h3>
         <p className={`text-sm font-medium ${approved ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-300"}`}>
-          {approved ? "Auto-debit is active." : "Registered with BSE — awaiting your approval."}
+          {approved ? "Auto-debit is active." : "Registered with the exchange — awaiting your approval."}
         </p>
         {!approved && (
           <p className="text-[12px] leading-snug text-[var(--text-secondary)]">
@@ -93,7 +93,7 @@ export default function EnachAuthorization({
           </a>
         ) : null}
         <p className="text-[11px] text-[var(--text-secondary)]">
-          BSE mandate {result.exch_mandate_id || "—"} · We have also sent this to your notifications.
+          Exchange mandate ID {result.exch_mandate_id || "—"} · We have also sent this to your notifications.
         </p>
         <button
           type="button"
@@ -167,7 +167,7 @@ export default function EnachAuthorization({
           disabled={busy || !ready}
           className="flex-1 rounded-lg bg-[var(--accent,#ED1C24)] text-white py-2 font-semibold disabled:opacity-60"
         >
-          {busy ? "Registering with BSE…" : "Authorise auto-debit"}
+          {busy ? "Registering with the exchange…" : "Authorise auto-debit"}
         </button>
         {/* Declining has to be possible and has to be safe. The SIP is already registered;
             an investor who would rather pay each instalment by hand is not blocked. */}

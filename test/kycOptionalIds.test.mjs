@@ -57,7 +57,7 @@ test("PAN is still demanded before the BSE submit", () => {
   const kyc = read("src/components/kyc/KYC.jsx");
   // Optional on the form, required at add_ucc — with a route back to the Personal step.
   // "person.*" is what FIELD_STEP maps to step 0, so the Edit button lands correctly.
-  assert.match(kyc, /PAN is required to register your account with BSE/);
+  assert.match(kyc, /PAN is required to register your account with the exchange/);
   assert.match(kyc, /"person\.pan"/);
   assert.match(kyc, /Only an individual PAN can open this account/);
   // The server-side half of this guard lives in Backend/test/uccPan.test.js — the two

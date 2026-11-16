@@ -1,12 +1,11 @@
 // RiskProfilingPage.jsx
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import ProgressBar from "./ProgressBar";
-import { profileLabel, profileQuestions, riskQuestions } from "./riskQuestions";
+import { reprofileQuestion, riskQuestions } from "./riskQuestions";
 import { getApiWithToken, postApiWithToken } from "../../api/api";
 import { toastSuccess } from "../../utils/notifyCustom";
-import { yearsSince } from "../../utils/profileFields";
 import { fetchInvestorData } from "../../redux/investorDataSlice";
 
 const categoryColor = {
@@ -18,61 +17,38 @@ const categoryColor = {
 const fmtDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 
-// Audit #56 — one line, wherever the profile answers appear, so nobody reads them as scored.
-const CONTEXT_NOTE =
-  "These describe you — they do not change your risk score. Wealthcrop Asset Navigator uses your age to suggest a life stage and your goal to suggest a time horizon.";
-
-const ABOUT_KEYS = ["age", ...profileQuestions.map((q) => q.key)];
-const aboutComplete = (a) =>
-  Number.isInteger(Number(a.age)) && Number(a.age) >= 18 && Number(a.age) <= 100 && profileQuestions.every((q) => a[q.key]);
-
-/** "Age 34 · Salaried · ₹10–25 lakh …" — the stored codes, read back as their labels. */
-function AboutSummary({ context }) {
-  if (!context) return null;
-  return (
-    <div className="rounded-xl p-3 text-left bg-gray-50 dark:bg-[var(--white-5)] space-y-1">
-      <p className="text-xs font-semibold text-gray-700 dark:text-[var(--text-primary)]">About you</p>
-      <p className="text-xs text-gray-600 dark:text-[var(--text-secondary)]">
-        {[
-          context.age ? `Age ${context.age}` : null,
-          ...profileQuestions.map((q) => (context[q.key] ? `${q.question}: ${profileLabel(q.key, context[q.key])}` : null)),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <p className="text-[11px] text-gray-500 dark:text-[var(--text-secondary)]">{CONTEXT_NOTE}</p>
-    </div>
-  );
-}
+// QA I67 — Q0 only when re-profiling before the 6-month review date (same rule as
+// RiskProfileService::isEarlyReprofile).
+const isEarlyReprofile = (o) => Boolean(o?.review_due_at) && !o.review_due;
 
 const RiskProfilingPage = () => {
   const [overview, setOverview] = useState(null); // null = still asking the server
   const [started, setStarted] = useState(false);
-  const [about, setAbout] = useState({});
-  const [currentQ, setCurrentQ] = useState(-1); // -1 = "About you"
+  const [reason, setReason] = useState(""); // Q0
+  const [currentQ, setCurrentQ] = useState(0); // -1 = Q0
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { data: investorData } = useSelector((state) => state.investorData);
 
   // Audit #23 / #70 — there is no lock to check any more. This reads the current profile, when
-  // it is due for review, the attempt before it and the history; "About you" starts from the
-  // last attempt's answers (or the profile's date of birth) so a retake is not a re-typing job.
+  // it is due for review, the attempt before it and the history. Capacity (QA I67) is not
+  // asked: the server reads income, occupation and age from the KYC record.
   useEffect(() => {
     getApiWithToken(`${import.meta.env.VITE_URL}/risk/profile`).then((res) => {
       const data = res?.data?.data || {};
-      const dob = new Date(investorData?.profile?.dob || "");
       setOverview(data);
-      setAbout({ age: Number.isNaN(dob.getTime()) ? "" : yearsSince(dob), ...(data.context || {}) });
+      setCurrentQ(isEarlyReprofile(data) ? -1 : 0);
     });
     // Mount only: the overview is read once per visit, and a retake replaces it with the result.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const asking = started || (overview && !overview.current);
+  const early = isEarlyReprofile(overview);
+  const firstQ = early ? -1 : 0;
   const question = riskQuestions[currentQ];
 
   const handleSelect = (score) => {
@@ -89,7 +65,7 @@ const RiskProfilingPage = () => {
   };
 
   const back = () => {
-    if (currentQ > -1) {
+    if (currentQ > firstQ) {
       setCurrentQ((p) => p - 1);
     }
   };
@@ -97,25 +73,20 @@ const RiskProfilingPage = () => {
   const submitRiskProfile = async () => {
     setSubmitting(true);
     const keyMap = {
-      1: "q1_income_stability",
-      2: "q2_emergency_cushion",
-      3: "q3_investment_horizon",
-      4: "q4_loss_reaction",
-      5: "q5_volatility_comfort",
-      6: "q6_return_risk_tradeoff",
-      7: "q7_loss_tolerance",
-      8: "q8_crash_behavior",
-      9: "q9_herd_behavior",
+      1: "q1_wealth_objective",
+      2: "q2_holding_period",
+      3: "q3_volatility_view",
+      4: "q4_downturn_response",
+      5: "q5_portfolio_choice",
     };
-    // The nine scored answers, plus the Audit #56 profile answers alongside them (the server
-    // stores both with this attempt and scores only the nine).
+    // The five scored answers, plus Q0's reason when this is an early re-profile.
     const formattedAnswers = Object.keys(answers).reduce(
       (acc, key) => {
         const newKey = keyMap[key];
         if (newKey) acc[newKey] = answers[key];
         return acc;
       },
-      { ...Object.fromEntries(ABOUT_KEYS.map((k) => [k, about[k]])), age: Number(about.age) }
+      early ? { q0_reprofile_reason: reason } : {}
     );
 
     // Backend nau jawab TOP LEVEL par mangta hai (RiskProfileRequest ke rules aur uska
@@ -174,6 +145,13 @@ const RiskProfilingPage = () => {
           </p>
         )}
         {result.meaning && <p className="text-sm text-gray-500 dark:text-[var(--text-secondary)]">{result.meaning}</p>}
+        {/* QA I67 — how the score was reached, so it can be checked by hand. */}
+        {result.dimension_scores?.m_cap != null && (
+          <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">
+            Answers {result.dimension_scores.s_psych}/100 × capacity {result.dimension_scores.m_cap} (from your KYC
+            income, occupation and age) = {result.score}
+          </p>
+        )}
 
         {/* Audit #23 — the attempt this one replaced, and its date. Nothing is overwritten. */}
         <p className="text-sm text-gray-600 dark:text-[var(--text-secondary)]">
@@ -188,8 +166,6 @@ const RiskProfilingPage = () => {
             We will remind you to review it on {fmtDate(result.review_due_at)}. You can retake it at any time.
           </p>
         )}
-
-        <AboutSummary context={result.context} />
 
         <div className="flex gap-2">
           <button
@@ -245,8 +221,6 @@ const RiskProfilingPage = () => {
           </p>
         )}
 
-        <AboutSummary context={overview.context} />
-
         {history.length > 1 && (
           <details className="text-left">
             <summary className="text-xs font-semibold text-gray-600 dark:text-[var(--text-secondary)] cursor-pointer">
@@ -280,8 +254,12 @@ const RiskProfilingPage = () => {
     );
   }
 
-  const field =
-    "w-full mt-1 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-800 dark:bg-[var(--white-10)] dark:border-[var(--border-color)] dark:text-[var(--text-primary)]";
+  const card = (selected) =>
+    `flex items-start gap-3 p-4 rounded-xl cursor-pointer transition border text-left ${
+      selected
+        ? "border-blue-600 bg-blue-50 dark:bg-blue-500/15 dark:border-blue-400"
+        : "border-gray-200 hover:border-gray-400 dark:border-[var(--border-color)] dark:hover:border-[var(--text-secondary)]"
+    }`;
 
   return (
     <div
@@ -302,41 +280,24 @@ const RiskProfilingPage = () => {
   >
     {/* Progress */}
     <ProgressBar
-      current={currentQ + 1}
-      total={riskQuestions.length + 1}
+      current={currentQ - firstQ + 1}
+      total={riskQuestions.length - firstQ}
     />
 
     {currentQ === -1 ? (
       <>
-        {/* Audit #56 — the spec's profile questions, asked first and kept with this attempt. */}
-        <h2 className="text-xl font-semibold mb-1 text-gray-800 dark:text-[var(--text-primary)]">About you</h2>
-        <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)] mb-4">{CONTEXT_NOTE}</p>
-
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="text-sm text-gray-600 dark:text-[var(--text-secondary)]">
-            Age
-            <input
-              type="number"
-              min={18}
-              max={100}
-              value={about.age ?? ""}
-              onChange={(e) => setAbout({ ...about, age: e.target.value })}
-              className={field}
-            />
-          </label>
-          {profileQuestions.map((q) => (
-            <label key={q.key} className="text-sm text-gray-600 dark:text-[var(--text-secondary)]">
-              {q.question}
-              <select value={about[q.key] || ""} onChange={(e) => setAbout({ ...about, [q.key]: e.target.value })} className={field}>
-                <option value="" disabled>
-                  Choose…
-                </option>
-                {q.options.map(([code, label]) => (
-                  <option key={code} value={code}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+        {/* QA I67 — Q0, the audit trigger for re-profiling before the review date. */}
+        <h2 className="text-xl font-semibold mb-1 text-gray-800 dark:text-[var(--text-primary)]">
+          Q0. {reprofileQuestion.question}
+        </h2>
+        <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">
+          Your profile is not due for review until {fmtDate(overview.review_due_at)}.
+        </p>
+        <div className="space-y-3 mt-4">
+          {reprofileQuestion.options.map(([code, label]) => (
+            <label key={code} className={card(reason === code)}>
+              <input type="radio" name="q0" checked={reason === code} onChange={() => setReason(code)} className="hidden" />
+              <span className="text-gray-800 dark:text-[var(--text-primary)]">{label}</span>
             </label>
           ))}
         </div>
@@ -355,19 +316,9 @@ const RiskProfilingPage = () => {
     </h2>
 
     {/* Options */}
-    <div className="space-y-3 mt-4">
+    <div className="grid sm:grid-cols-2 gap-3 mt-4">
       {question.options.map((opt, idx) => (
-        <label
-          key={idx}
-          className={`
-            flex items-center gap-3 p-4 rounded-xl cursor-pointer transition border
-            ${
-              answers[question.id] === opt.score
-                ? "border-blue-600 bg-blue-50 dark:bg-blue-500/15 dark:border-blue-400"
-                : "border-gray-200 hover:border-gray-400 dark:border-[var(--border-color)] dark:hover:border-[var(--text-secondary)]"
-            }
-          `}
-        >
+        <label key={idx} className={card(answers[question.id] === opt.score)}>
           <input
             type="radio"
             name={`q-${question.id}`}
@@ -375,14 +326,23 @@ const RiskProfilingPage = () => {
             onChange={() => handleSelect(opt.score)}
             className="hidden"
           />
-
-          <span
-            className="
-              text-gray-800
-              dark:text-[var(--text-primary)]
-            "
-          >
-            {opt.label}
+          {opt.icon && <span className="text-2xl" aria-hidden="true">{opt.icon}</span>}
+          <span className="flex-1">
+            <span className="block font-semibold text-gray-800 dark:text-[var(--text-primary)]">{opt.title}</span>
+            {opt.label && <span className="block text-sm text-gray-600 dark:text-[var(--text-secondary)]">{opt.label}</span>}
+            {/* Q5's visual metrics: target gain and potential downside, on one 40% scale. */}
+            {opt.gain != null && (
+              <span className="block mt-2 space-y-1 text-xs">
+                <span className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+                  <span className="h-2 rounded bg-emerald-500" style={{ width: `${(opt.gain / 40) * 100}%` }} />
+                  +{opt.gain}%
+                </span>
+                <span className="flex items-center gap-2 text-red-600 dark:text-red-400">
+                  <span className="h-2 rounded bg-red-500" style={{ width: `${(opt.downside / 40) * 100}%` }} />
+                  -{opt.downside}%
+                </span>
+              </span>
+            )}
           </span>
         </label>
       ))}
@@ -394,7 +354,7 @@ const RiskProfilingPage = () => {
     <div className="flex justify-between mt-8">
       <button
         onClick={back}
-        disabled={currentQ === -1}
+        disabled={currentQ === firstQ}
         className="
           px-5 py-2 rounded-lg border transition
           border-gray-300 text-gray-700 disabled:opacity-40
@@ -409,7 +369,7 @@ const RiskProfilingPage = () => {
       {currentQ === riskQuestions.length - 1 ? (
         <button
           onClick={submitRiskProfile}
-          disabled={Object.keys(answers).length !== riskQuestions.length || !aboutComplete(about) || submitting}
+          disabled={Object.keys(answers).length !== riskQuestions.length || (early && !reason) || submitting}
           className="
             px-6 py-2 rounded-lg transition
             bg-blue-600 text-white disabled:opacity-50
@@ -423,7 +383,7 @@ const RiskProfilingPage = () => {
       ) : (
         <button
           onClick={next}
-          disabled={currentQ === -1 ? !aboutComplete(about) : answers[question.id] == null}
+          disabled={currentQ === -1 ? !reason : answers[question.id] == null}
           className="
             px-6 py-2 rounded-lg transition
             bg-blue-600 text-white disabled:opacity-50

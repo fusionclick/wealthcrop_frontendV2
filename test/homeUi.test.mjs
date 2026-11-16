@@ -474,7 +474,8 @@ test("keyMap riskQuestions ke har id ko cover karta hai", () => {
     .map((l) => l.match(/^\s*id:\s*(\d+),/))
     .filter(Boolean)
     .map((m) => Number(m[1]));
-  assert.equal(ids.length, 9);
+  // QA I67 — the client's new questionnaire has five questions (was nine).
+  assert.equal(ids.length, 5);
 
   const mapped = [...page.matchAll(/^\s*(\d+):\s*"(q\d+_[a-z_]+)"/gm)].map((m) => Number(m[1]));
   for (const id of ids) {
@@ -484,13 +485,14 @@ test("keyMap riskQuestions ke har id ko cover karta hai", () => {
 
 test("frontend ki key names backend ke validator se milti hain", () => {
   const page = read("../src/pages/riskProfile/RiskProfilingPage.jsx");
-  const request = fs.readFileSync(
-    new URL("../../admin_php/app/Http/Requests/RiskProfileRequest.php", import.meta.url),
-    "utf8"
-  );
-  const sent = [...page.matchAll(/"(q\d+_[a-z_]+)"/g)].map((m) => m[1]);
-  const required = [...request.matchAll(/^\s*'(q\d+_[a-z_]+)'\s*=>\s*\[/gm)].map((m) => m[1]);
-  assert.equal(required.length, 9);
+  // QA I67 — RiskProfileRequest now builds its rules from RiskProfileService::QUESTIONS (five
+  // keys) and adds Q0 itself; both files are read so every key the server knows is checked.
+  const request = ["Http/Requests/RiskProfileRequest.php", "Services/RiskProfileService.php"]
+    .map((f) => fs.readFileSync(new URL(`../../admin_php/app/${f}`, import.meta.url), "utf8"))
+    .join("\n");
+  const sent = [...page.matchAll(/\b(q\d+_[a-z_]+)\b/g)].map((m) => m[1]); // Q0 is an unquoted key
+  const required = [...request.matchAll(/^\s*'(q\d+_[a-z_]+)'\s*=>\s*[[']/gm)].map((m) => m[1]);
+  assert.equal(required.length, 6);
   for (const key of required) {
     assert.ok(sent.includes(key), `${key} backend mangta hai magar frontend bhejta hi nahi`);
   }

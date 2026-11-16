@@ -91,7 +91,9 @@ test("the investments page shows insights for the selected portfolio and reports
 
   const insights = code("src/components/mutual_fund/PortfolioInsights.jsx");
   assert.match(insights, /nodeUrl\("\/portfolio-metrics"\)/, "risk metrics come from the scheme.js maths in Node");
-  assert.match(insights, /benchmarkXirr\(orders, nifty\)/);
+  // QA I48 — the benchmark is the composite of the funds' own benchmarks; the Nifty 50 is only
+  // the fallback when none of them has a series (was: always the Nifty 50).
+  assert.match(insights, /benchmarkXirr\(orders, composite \? compositeCandles\(composite\) : nifty\)/);
   assert.match(insights, /fetchStockChart\("NIFTY", "10y", "1d"\)/);
 });
 

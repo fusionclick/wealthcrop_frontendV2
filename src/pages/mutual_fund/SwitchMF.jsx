@@ -304,7 +304,7 @@ const SwitchMF = () => {
               <p className="-mt-3 text-[11px] text-gray-500 dark:text-[var(--text-secondary)]">
                 {sourceAmc
                   ? `Showing ${sourceAmc} schemes only — a switch stays within one fund house.`
-                  : "We could not confirm this fund's fund house. A switch only works within one; BSE refuses any other."}
+                  : "We could not confirm this fund's fund house. A switch only works within one; the exchange refuses any other."}
               </p>
             )}
             {switchOutClosed && (

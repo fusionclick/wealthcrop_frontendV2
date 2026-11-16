@@ -103,7 +103,7 @@ export default function PaymentPromptModal({
             "
           >
             We could not open the payment page automatically. Use the button below —
-            units are allotted only once payment reaches BSE.
+            units are allotted only once payment reaches the exchange.
           </p>
 
           {/* Info Box */}

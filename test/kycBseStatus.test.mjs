@@ -49,7 +49,7 @@ test("KYC never auto-registers a mandate", () => {
 
 test("demo fill button is guarded by a literal import.meta.env.DEV expression", () => {
   assert.match(kyc, /\(import\.meta\.env\.DEV \|\| import\.meta\.env\.VITE_KYC_DEMO_FILL === "1"\) && KYC_DEMO\[step\]/);
-  assert.match(kyc, /Fill BSE demo data/);
+  assert.match(kyc, /Fill demo data/);
   assert.match(kyc, /import \{ KYC_DEMO \} from "\.\.\/\.\.\/utils\/kycDemoData"/);
 });
 

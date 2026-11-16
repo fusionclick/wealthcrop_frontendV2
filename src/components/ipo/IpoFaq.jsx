@@ -37,7 +37,7 @@ const faqData = [
   },
   {
     q: "Where will this IPO be listed?",
-    a: "The IPO will be listed on one or both major stock exchanges—NSE and BSE. Listing details are announced after the allotment process is completed."
+    a: "The IPO will be listed on the stock exchanges. Listing details are announced after the allotment process is completed."
   }
 ];
 

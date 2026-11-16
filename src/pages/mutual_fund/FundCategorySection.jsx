@@ -44,7 +44,7 @@ const FundCategorySection = () => {
   return (
     <div className="w-full max-w-6xl mx-auto px-4 lg:px-8 py-8">
       <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)] mt-1">{funds.length ? `${funds.length} schemes` : "BSE StarMF collection"}</p>
+      <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)] mt-1">{funds.length ? `${funds.length} schemes` : "Mutual fund collection"}</p>
       <p className="text-xs text-slate-500 dark:text-[var(--text-secondary)] mt-1">{COLLECTIONS_NOTE}</p>
 
       <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-3 mt-5">

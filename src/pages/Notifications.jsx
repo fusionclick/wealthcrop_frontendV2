@@ -277,7 +277,7 @@ function Alerts({ alerts, setAlerts, reload }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (form.kind === "stock" && !form.target.trim()) return toastError("Enter an NSE symbol.");
+    if (form.kind === "stock" && !form.target.trim()) return toastError("Enter a stock symbol.");
     if (form.kind === "scheme" && !fund) return toastError("Search for the fund by name or ISIN and pick it from the list.");
     if (!NO_LEVEL.has(form.condition) && !(Number(form.value) > 0)) return toastError(isPercent ? "Enter a percentage above zero." : "Enter a level above zero.");
     if (isDrift && (form.base_price === "" || Number(form.base_price) < 0 || Number(form.base_price) > 100 || Number(form.value) < 5 || Number(form.value) > 100)) return toastError("Enter a target equity allocation from 0–100% and drift from 5–100 percentage points.");
@@ -323,7 +323,7 @@ function Alerts({ alerts, setAlerts, reload }) {
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           <select value={form.kind} onChange={(e) => setKind(e.target.value)} className={field} aria-label="What to watch">
-            <option value="stock">A stock (NSE symbol)</option>
+            <option value="stock">A stock (by symbol)</option>
             <option value="scheme">A mutual fund</option>
             <option value="portfolio">My whole portfolio</option>
             <option value="index">The market (Nifty 50 / Sensex / sectors)</option>
@@ -335,7 +335,7 @@ function Alerts({ alerts, setAlerts, reload }) {
                 value={form.target}
                 onChange={(e) => setForm({ ...form, target: e.target.value })}
                 placeholder="INFY"
-                aria-label="NSE symbol"
+                aria-label="Stock symbol"
                 className={field}
               />
               <input
@@ -444,7 +444,7 @@ function Alerts({ alerts, setAlerts, reload }) {
         </button>
 
         <p className="text-[11px] text-slate-400 mt-2">
-          A stock symbol is checked against NSE before the alert is saved, so a typo comes back as an error instead of
+          A stock symbol is checked before the alert is saved, so a typo comes back as an error instead of
           an alert that never fires. Prices are checked every 5 minutes while the market is open; portfolio and market
           moves every 15 minutes, and once more after the evening NAVs. A price alert fires once, then switches itself
           off; a day-move alert fires at most once per trading session and stays on. Each alert says what it means
