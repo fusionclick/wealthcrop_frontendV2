@@ -203,9 +203,10 @@ test("Compliance #31: a Direct plan is labelled and never offered for purchase",
   assert.match(src, /export const DIRECT_NOT_OFFERED = "Direct plan — not offered by a distributor";/);
   assert.match(src, /String\(fund\?\.plan \|\| ""\)\.toLowerCase\(\) === "direct"/);
 
-  // Explore opens on Regular plans and gives a Direct card the reason, not buy buttons.
+  // QA I30 / B5 — the server serves Regular only by default (Node mf/hidden.js); Explore does not
+  // pin a plan. A Direct card (admin chose Direct/Both) still gets the reason, not buy buttons.
   const ex = code("../src/pages/mutual_fund/ExploreMF.jsx");
-  assert.match(ex, /plan: "regular",/);
+  assert.match(ex, /plan: "",/);
   const card = ex.slice(ex.indexOf("isDirectPlan(fund) ?"), ex.indexOf("<AddToBasket fund={fund} />"));
   assert.match(card, /\{DIRECT_NOT_OFFERED\}/);
   assert.ok(card.indexOf("{DIRECT_NOT_OFFERED}") < card.indexOf("Invest Now"), "the Direct branch must come before the buy buttons");

@@ -485,7 +485,7 @@ export default function SpreadInvest() {
             </div>
           )}
 
-          <OrderDisclaimers {...disc} schemes={picked} />
+          <OrderDisclaimers {...disc} orderType="spread" schemes={picked} />
 
           <button
             type="button"

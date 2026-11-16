@@ -269,7 +269,7 @@ const SIPSetupPage = () => {
           <p className="text-sm text-[var(--text-secondary)]">
             Your SIP in {titleCase(fund.name) || "this fund"} is registered.
           </p>
-          <OrderDisclaimers {...disc} schemeName={titleCase(fund.name) || ""} schemes={[fund]} />
+          <OrderDisclaimers {...disc} orderType="sip" schemeName={titleCase(fund.name) || ""} schemes={[fund]} />
           <EnachAuthorization
             sipAmount={amount}
             maxLimit={MANDATE_MAX_LIMIT}
@@ -455,6 +455,7 @@ const SIPSetupPage = () => {
 
         <OrderDisclaimers
           {...disc}
+          orderType="sip"
           schemeDocsUrl={details?.factsheetUrl || ""}
           schemeName={titleCase(fund.name) || ""}
           schemes={[fund]}

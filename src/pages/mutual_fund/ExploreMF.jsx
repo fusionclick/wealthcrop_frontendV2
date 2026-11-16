@@ -45,7 +45,6 @@ const FILTER_GROUPS = [
     filters: [
       { key: "schemeCategory", label: "Category", facet: "category", any: "All categories" },
       { key: "subCategory", label: "Sub-category", facet: "sub", any: "All sub-categories" },
-      { key: "plan", label: "Plan", options: [["", "All plans"], ["regular", "Regular plan"], ["direct", "Direct plan"]] },
       { key: "amc", label: "AMC", options: [["", "All AMCs"], ...TOP_AMCS.map(([label, term]) => [term, label])] },
     ],
   },
@@ -138,10 +137,10 @@ const SORTS = [
 // Physical stays the platform's default — units sit with the RTA and no demat account is
 // needed, which is what most investors here have — but silently now (Audit #11): no
 // Physical/Demat control or wording reaches the investor.
-// Compliance #31 — the list opens on Regular plans, the only ones a distributor may offer.
-// The Plan control shows it and Direct plans stay one choice away, labelled as not offered.
+// QA I30 / B5 — no plan control here: the server shows only the plans the admin allows
+// (Regular only by default), so pinning one here could only empty the list.
 const DEFAULT_FILTERS = {
-  plan: "regular",
+  plan: "",
   sip: "",
   mode: "physical",
   risk: "",

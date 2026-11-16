@@ -7,21 +7,17 @@ const read = (p) => readFileSync(p, "utf8");
 // explains why it went away — otherwise every such assertion fails on its own rationale.
 const code = (p) => read(p).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
-test("plan filter names the plans the way the scheme names do", () => {
-  const explore = read("src/pages/mutual_fund/ExploreMF.jsx");
-  // "Regular (business)" / "Direct (normal)" described nothing real — both are retail
-  // plans, and the difference is the distributor commission in the expense ratio.
-  assert.doesNotMatch(code("src/pages/mutual_fund/ExploreMF.jsx"), /\(business\)|\(normal\)/);
-  assert.match(explore, /\["regular", "Regular plan"\]/);
-  assert.match(explore, /\["direct", "Direct plan"\]/);
+test("QA I30: Explore offers no Direct plan option; the server decides which plans exist", () => {
+  const explore = code("src/pages/mutual_fund/ExploreMF.jsx");
+  assert.doesNotMatch(explore, /\(business\)|\(normal\)/);
+  assert.doesNotMatch(explore, /"Direct plan"\]/, "no Direct choice for the investor");
+  assert.match(explore, /DEFAULT_FILTERS = \{[^}]*plan: ""[^}]*\}/, "the admin's plan setting must not be overridden here");
 });
 
 test("the fund list opens on physical holdings — silently", () => {
   const explore = read("src/pages/mutual_fund/ExploreMF.jsx");
   // This used to assert the object literal character for character, which broke the moment
   // the risk / transaction / fund-age filters were added. The defaults are what matter.
-  // Compliance #31 — the list opens on Regular plans, the only ones a distributor may offer.
-  assert.match(explore, /DEFAULT_FILTERS = \{[^}]*plan: "regular"[^}]*\}/);
   assert.match(explore, /DEFAULT_FILTERS = \{[^}]*sip: ""[^}]*\}/);
   assert.match(explore, /DEFAULT_FILTERS = \{[^}]*mode: "physical"[^}]*\}/);
   // Client 2026-10-09 — a footer/menu link may pre-pick a collection or an AMC; everything

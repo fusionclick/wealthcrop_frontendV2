@@ -195,7 +195,7 @@ export default function Invest({ baskets }) {
           )}
         </div>
 
-        <OrderDisclaimers {...disc} schemes={legs} />
+        <OrderDisclaimers {...disc} orderType="lumpsum" schemes={legs} />
 
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex-1 min-w-[180px]">

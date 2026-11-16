@@ -55,7 +55,7 @@ test("ticket 22: submit is blocked until the required boxes are ticked", () => {
 test("ticket 22 / QA 3.7: the disclaimer gate binds when the notices loaded, and never traps the exit", () => {
   const src = read("src/pages/mutual_fund/RedeemMF.jsx");
   assert.match(src, /useDisclaimers\(\)/, "the disclaimers must be read");
-  assert.match(src, /<OrderDisclaimers \{\.\.\.disc\} \/>/, "they must be rendered");
+  assert.match(src, /<OrderDisclaimers \{\.\.\.disc\}[^>]*\/>/, "they must be rendered");
 
   // The gate is a non-empty required list plus an incomplete acknowledgement — nothing else.
   assert.match(

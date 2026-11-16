@@ -379,7 +379,7 @@ export function RedeemForm({ holding, locked, onCancel, onSuccess, replaceRegNo,
         </p>
       ) : null}
 
-      <OrderDisclaimers {...disc} />
+      <OrderDisclaimers {...disc} orderType="redeem" />
 
       <div className="flex gap-3">
         {onCancel ? (

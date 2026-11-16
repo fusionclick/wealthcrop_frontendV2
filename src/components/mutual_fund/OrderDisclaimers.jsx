@@ -167,6 +167,29 @@ function ConsentExtra({ consentKey, commissionUrl, commissionPublished, schemeNa
   return null;
 }
 
+// QA I41 — the same ELSS rule as the backend's catalogue (Backend mf/scheme.js).
+const ELSS = /\belss\b|tax\s*saver|long term equity|taxgain/i;
+export const isElss = (s = {}) =>
+  ELSS.test([s.name, s.scheme_name, s.category, s.scheme_category, s.subCategory, s.sub_category].filter(Boolean).join(" "));
+export const ELSS_LINE = "ELSS funds carry a statutory lock-in period of 3 years.";
+
+const ORDER_LABEL = {
+  lumpsum: "lumpsum investment", sip: "SIP", topup: "SIP top-up", switch: "switch", stp: "STP", swp: "SWP",
+  redeem: "redemption", sip_modify: "SIP change", sip_cancel: "SIP cancellation", spread: "spread investment", purchase: "lumpsum investment",
+};
+
+/** QA I40 — the one consent sentence, built from the order type, single/basket, and the schemes' risk. */
+export function masterConsent(orderType, schemes = []) {
+  const funds = schemes.filter((s) => s && (s.name || s.scheme_name || s.code));
+  const what = ORDER_LABEL[orderType] || "order";
+  const order = funds.length > 1 ? `basket ${what} across ${funds.length} schemes` : what;
+  const risks = [...new Set(funds.map((s) => s.risk || s.riskometer).filter(Boolean))];
+  const risk = risks.length
+    ? `, including the risk shown on the riskometer (${risks.join(", ")})`
+    : `, including the risk shown on ${funds.length > 1 ? "each scheme's" : "the scheme's"} riskometer`;
+  return `I have read and agree to all of the above for this ${order}${risk}.`;
+}
+
 const fill = (template, rm) =>
   String(template || "")
     .split("{rm}").join(rm?.name || "your relationship manager")
@@ -219,6 +242,8 @@ export default function OrderDisclaimers({
   className = "",
   // Roadmap 3.3 — an order the client's RM started: the RM is fixed, execution-only is not offered.
   lockRm = false,
+  // QA I40 — what is being placed (lumpsum, sip, redeem, …), for the one consent sentence.
+  orderType = "",
 }) {
   const scheme = useSchemeName(schemeName);
   const params = useParams();
@@ -233,26 +258,23 @@ export default function OrderDisclaimers({
   const ticked = checked || acked || [];
   const offerRm = rms.length > 0 && required.includes(EXEC_KEY) && typeof setRmEuin === "function";
   const rm = offerRm ? rms.find((r) => r.euin === rmEuin) : null;
-  // Everything is shown; only the required ones get a checkbox. The RM declaration is not a
-  // notice of its own — it takes execution_only's place when the investor was assisted.
+  // Everything is shown as a statement; QA I40 — ONE checkbox accepts them all. The RM
+  // declaration is not a notice of its own — it takes execution_only's place when assisted.
   const keys = [...new Set([...required, ...Object.keys(text)])].filter((k) => k !== RM_KEY);
+  const declKeys = required.filter((k) => k !== RM_KEY).map((k) => (k === EXEC_KEY && rm ? RM_KEY : k));
+  const allTicked = declKeys.length > 0 && declKeys.every((k) => ticked.includes(k));
+  // toggle() flips one key; flip exactly the ones that differ from the target state.
+  const tickAll = () => declKeys.filter((k) => ticked.includes(k) === allTicked).forEach(toggle);
   return (
     <div className={`rounded-lg border border-slate-200 dark:border-[var(--border-color)] p-3 space-y-2 ${className}`}>
       {offerRm && !lockRm ? <AssistedBy rms={rms} rmEuin={rmEuin} setRmEuin={setRmEuin} /> : null}
-      {keys.map((key) => {
-        const declKey = key === EXEC_KEY && rm ? RM_KEY : key;
-        const body = declKey === RM_KEY ? fill(text[RM_KEY], rm) : text[key];
-        return required.includes(key) ? (
-          <label key={key} className="flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={ticked.includes(declKey)}
-              onChange={() => toggle(declKey)}
-              className="mt-0.5 shrink-0"
-            />
-            {/* Audit #32 — 13px, not 11: these are the statements the investor signs. */}
-            <span className="text-[13px] leading-snug text-slate-700 dark:text-[var(--text-secondary)]">
-              {body}
+      <ul className="list-disc pl-5 space-y-1.5">
+        {keys.map((key) => {
+          const declKey = key === EXEC_KEY && rm ? RM_KEY : key;
+          // Audit #32 — 13px, not 11: these are the statements the investor signs.
+          return (
+            <li key={key} className="text-[13px] leading-snug text-slate-700 dark:text-[var(--text-secondary)]">
+              {declKey === RM_KEY ? fill(text[RM_KEY], rm) : text[key]}
               <ConsentExtra
                 consentKey={key}
                 commissionUrl={commissionUrl}
@@ -260,14 +282,19 @@ export default function OrderDisclaimers({
                 schemeName={scheme}
                 documents={documents}
               />
-            </span>
-          </label>
-        ) : (
-          <p key={key} className="text-[13px] leading-snug text-slate-500 dark:text-[var(--text-secondary)] pl-6">
-            {text[key]}
-          </p>
-        );
-      })}
+            </li>
+          );
+        })}
+        {selected.some(isElss) ? (
+          <li className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">{ELSS_LINE}</li>
+        ) : null}
+      </ul>
+      <label className="flex items-start gap-2 cursor-pointer pt-2 border-t border-slate-100 dark:border-[var(--border-color)]">
+        <input type="checkbox" checked={allTicked} onChange={tickAll} className="mt-0.5 shrink-0" aria-label="Accept all of the above" />
+        <span className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">
+          {masterConsent(orderType, selected)}
+        </span>
+      </label>
     </div>
   );
 }

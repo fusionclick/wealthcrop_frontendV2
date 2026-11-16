@@ -936,7 +936,7 @@ const TopUpSipModal = ({ sip, onClose, onConfirm }) => {
           ))}
         </select>
 
-        <OrderDisclaimers {...disc} schemeName={sip.schemeName} className="mt-3" />
+        <OrderDisclaimers {...disc} orderType="topup" schemeName={sip.schemeName} className="mt-3" />
 
         <div className="mt-4 flex justify-end gap-3 text-xs">
           <button onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-200 dark:border-[var(--border-color)] text-slate-600 dark:text-[var(--text-secondary)]">
@@ -1097,7 +1097,7 @@ const ModifySipPage = ({ sip, onBack, onSave }) => {
               and never sent the acknowledgement, so every save came back "Please read and
               accept the required disclaimers", naming something that was not on the page.
               Same component and hook the SIP and lumpsum checkouts already use. */}
-          <OrderDisclaimers {...disc} schemeName={sip.schemeName} className="pt-2 border-t border-slate-100 dark:border-[var(--border-color)] mt-2" />
+          <OrderDisclaimers {...disc} orderType="sip_modify" schemeName={sip.schemeName} className="pt-2 border-t border-slate-100 dark:border-[var(--border-color)] mt-2" />
 
           <div className="pt-2 border-t border-slate-100 dark:border-[var(--border-color)] mt-2 flex items-center justify-between gap-3">
             {/* Not a euphemism: BSE has no way to edit a SIP, so this really does register a

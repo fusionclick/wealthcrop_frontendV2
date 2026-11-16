@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Roadmap Phase 4 P0 — QA I40 (one master consent checkbox) and I41 (the ELSS lock-in line).
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const code = (p) => read(p).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+const consent = code("src/components/mutual_fund/OrderDisclaimers.jsx");
+
+test("I40: every order window has exactly one checkbox, and it accepts every required notice", () => {
+  assert.equal((consent.match(/type="checkbox"/g) || []).length, 1);
+  assert.match(consent, /checked=\{allTicked\} onChange=\{tickAll\}/);
+  assert.match(consent, /\{masterConsent\(orderType, selected\)\}/, "the sentence is built from the order");
+  // The server gate still receives each notice key (wireAcks), so nothing changed on the wire.
+  assert.match(consent, /const acked = wireAcks\(checked, rmEuin\)/);
+});
+
+test("I40: the consent sentence names the order type, single vs basket, and the risk", () => {
+  assert.match(consent, /funds\.length > 1 \? `basket \$\{what\} across \$\{funds\.length\} schemes` : what/);
+  assert.match(consent, /riskometer/);
+  const checkouts = {
+    "src/pages/mutual_fund/MutualFundInvestPage.jsx": "lumpsum",
+    "src/pages/mutual_fund/SIPSetupPage.jsx": "sip",
+    "src/pages/mutual_fund/RedeemMF.jsx": "redeem",
+    "src/pages/mutual_fund/SwitchMF.jsx": "switch",
+    "src/pages/mutual_fund/SpreadInvest.jsx": "spread",
+    "src/pages/basket/Invest.jsx": "lumpsum",
+    "src/components/sip/ManageSipPage.jsx": "sip_modify",
+  };
+  for (const [file, type] of Object.entries(checkouts)) {
+    assert.match(read(file), new RegExp(`<OrderDisclaimers[\\s\\S]{0,40}orderType="${type}"`), `${file} does not say it is a ${type}`);
+  }
+  assert.match(read("src/pages/profile/order/ApprovedOrders.jsx"), /orderType=\{row\.kind\}/);
+});
+
+test("I41: the ELSS line appears only when an ELSS scheme is in the order", () => {
+  assert.match(read("src/components/mutual_fund/OrderDisclaimers.jsx"), /"ELSS funds carry a statutory lock-in period of 3 years\."/);
+  assert.match(consent, /\{selected\.some\(isElss\) \? \(/);
+  // Same rule as the backend's catalogue (Backend src/mf/scheme.js).
+  const rule = /\\belss\\b\|tax\\s\*saver\|long term equity\|taxgain/;
+  assert.match(consent, rule);
+  const elss = /\belss\b|tax\s*saver|long term equity|taxgain/i;
+  for (const name of ["Axis ELSS Tax Saver Fund - Regular Growth", "SBI Long Term Equity Fund", "Mirae Asset Tax Saver Fund"]) assert.ok(elss.test(name), name);
+  for (const name of ["Parag Parikh Flexi Cap Fund", "HDFC Liquid Fund"]) assert.ok(!elss.test(name), name);
+});

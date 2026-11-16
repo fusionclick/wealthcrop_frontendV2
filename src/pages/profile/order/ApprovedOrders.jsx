@@ -228,7 +228,7 @@ function AssistedOrder({ row, placing, onPlace }) {
         Nothing has been sent to the exchange.
         {row.expires_at ? ` It lapses ${new Date(row.expires_at).toLocaleString("en-IN")} if you do not authorise it.` : ""}
       </p>
-      <OrderDisclaimers {...disc} rms={rms} lockRm schemes={[{ name: row.scheme_name, code: row.scheme_code }]} />
+      <OrderDisclaimers {...disc} rms={rms} lockRm orderType={row.kind} schemes={[{ name: row.scheme_name, code: row.scheme_code }]} />
       <div className="flex flex-wrap items-center gap-2">
         {!verified && (
           <>
