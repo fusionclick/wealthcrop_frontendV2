@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import Footer from "./components/Footer";
 import DistributorIdentity from "./components/DistributorIdentity";
+import { goToAppHost } from "./utils/appHost";
 import WebsiteAccessGate from "./components/WebsiteAccessGate";
 import MutualFundCarousel from "./carousel/MutualFundCarousel";
 import { showsTicker } from "./utils/ticker";
@@ -296,6 +297,12 @@ const StockDetails = lazy(() => import("./components/StockDetails"));
   // Deliberately a function returning an element, not a component: a component declared in
   // this scope is a new type on every render, which would remount the whole page under it.
   const guard = (element) => (token ? element : <Navigate to="/login" replace />);
+  // QA I76 — sign-in, sign-up and the investor area always run on the app host. A guarded page
+  // opened on the marketing host has no session there, so guard() sends it to /login, and this
+  // sends /login across.
+  useEffect(() => {
+    goToAppHost();
+  }, [pathname]);
     // const [baskets] = useState(basketsData); // static for now
   const [baskets, setBaskets] = useState([]);
 

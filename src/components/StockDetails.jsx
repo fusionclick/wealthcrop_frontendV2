@@ -9,6 +9,7 @@ import { stockLogoUrl } from "../utils/stockLogo";
 import { normalizeTvSymbol, tradingViewChartUrl } from "../utils/tradingView";
 import { marketStatus } from "../utils/marketStatus";
 import WatchlistPopup from "./WatchlistPopup";
+import KotakNeoButton from "./KotakNeoButton";
 import { loadWatchlists } from "../utils/watchlists";
 import {
   DASH,
@@ -280,6 +281,8 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
     </div>
 
     <div className="flex items-center gap-3 flex-wrap">
+      {/* QA I4 — the one broker button: Kotak Neo login if KAP Mapped, else account opening. */}
+      <KotakNeoButton />
       <div className="text-right text-sm text-slate-500 dark:text-[var(--text-secondary)]">
         <div>
           Vol:

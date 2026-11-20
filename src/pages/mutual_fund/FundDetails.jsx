@@ -90,7 +90,9 @@ const FundDetails = () => {
   const [sipAmt, setSipAmt] = useState(5000);
   const [lumpAmt, setLumpAmt] = useState(10000);
   const [duration, setDuration] = useState(1);
-  const [hoverIndex, setHoverIndex] = useState(null);
+  // QA I62 — the holdings section's asset tab and its Show complete portfolio toggle.
+  const [holdingTab, setHoldingTab] = useState("All Assets");
+  const [showAllHoldings, setShowAllHoldings] = useState(false);
   const [hoverIndex2, setHoverIndex2] = useState(null);
   const [saved, setSaved] = useState(() => isMfSaved(isin, code));
   // Audit #11 — Explore's "Invest Now" lands here with `buy: true` and opens this page's own
@@ -257,6 +259,11 @@ const FundDetails = () => {
     return fund.annualRates[5] || fund.annualRates[3] || fund.annualRates[1];
   };
   const annualR_for_duration = rateForYears(duration);
+  // QA I62 — asset-class tabs only when the portfolio holds more than one class.
+  const holdingClasses = [...new Set(fund.holdings.map((h) => h.instrument || "Others"))];
+  const holdingTabs = holdingClasses.length > 1 ? ["All Assets", ...holdingClasses] : [];
+  const holdingTabNow = holdingTabs.includes(holdingTab) ? holdingTab : "All Assets";
+  const holdingRows = holdingTabNow === "All Assets" ? fund.holdings : fund.holdings.filter((h) => (h.instrument || "Others") === holdingTabNow);
 
   const totalSIPInvested = sipAmt * 12 * duration;
   const sipFV = Math.round(futureValueSIP(sipAmt, annualR_for_duration, duration));
@@ -1083,66 +1090,67 @@ const pctOf = (key) => {
         </Section>
       ) : null}
 
-      {/* Holdings come from the AMC's monthly portfolio disclosure, which none of our
-          feeds carry, so it is uploaded through the admin panel and served from there. Still
-          hidden entirely when there is none, the way the two donuts below already are. */}
+      {/* QA I62 — the portfolio, from indianapi.in with the admin's upload as the fallback (both
+          served by Laravel through /scheme-details): the asset allocation bar, asset-class
+          tabs, a sector tag on every holding, and the top 10 until "Show complete portfolio".
+          QA I63 — no placeholder: the whole section is absent when there is no portfolio. */}
       {(fundsList?.holdings || []).length ? (
-      <div className="bg-[var(--white-10)] border border-[var(--border-color)] shadow-lg rounded-2xl p-6 max-w-4xl">
-  <h2 className="text-2xl font-semibold mb-1 text-[var(--text-primary)]">Top Holdings</h2>
-  {/* A portfolio is a point-in-time fact — saying which month it is stops a stale upload
-      being read as today's positions. */}
-  <p className="text-xs text-[var(--text-secondary)] mb-4">
-    {fundsList?.holdingsAsOf
-      ? `As disclosed by the AMC on ${fmtDate(fundsList.holdingsAsOf)}`
-      : "As disclosed by the AMC"}
-  </p>
-  <div className="overflow-x-auto">
-    <table className="w-full border-collapse">
-      <thead>
-        <tr className="text-left bg-[var(--white-5)] border-b border-[var(--border-color)]">
-          <th className="py-3 px-4 text-sm font-semibold text-[var(--text-secondary)]">Name</th>
-          <th className="py-3 px-4 text-sm font-semibold text-[var(--text-secondary)] hidden lg:table-cell">Sector</th>
-          <th className="py-3 px-4 text-sm font-semibold text-[var(--text-secondary)] hidden lg:table-cell">Instrument</th>
-          <th className="py-3 px-4 text-sm font-semibold text-[var(--text-secondary)]">Assets</th>
-        </tr>
-      </thead>
-      <tbody>
-        {(fundsList?.holdings || []).map((h, i) => (
-          <tr key={i} className="border-b border-[var(--border-color)] hover:bg-[var(--white-5)]">
-            <td className="py-3 px-4 text-[var(--text-primary)]">{h.name}</td>
-            <td className="py-3 px-4 text-[var(--text-secondary)] hidden lg:table-cell">{h.sector}</td>
-            <td className="py-3 px-4 text-[var(--text-secondary)] hidden lg:table-cell">{h.instrument}</td>
-            {/* The field is `pct` — `asset` never existed, so this column rendered a bare
-                "%" on every row. Invisible until a scheme actually had a disclosure. */}
-            <td className="py-3 px-4 text-[var(--text-secondary)]">{h.pct}%</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-</div>
-      ) : null}
-
-      {(fundsList?.assetSplit || []).length ? (
-      <div className="lg:flex gap-12 items-start mt-10 hidden">
-        <div className="space-y-3 w-1/2">
-          <h2 className="text-lg font-semibold mb-3 text-[var(--text-primary)]">Holding Analysis</h2>
-          <p className="mb-3 text-[var(--text-secondary)]">Equity / Debt / Cash Split</p>
-          {/* `name`, not `label` — the backend has always sent `name`, so every one of these
-              legends rendered a blank swatch beside a bare percentage. */}
-          {fundsList.assetSplit.map((item, index) => (
-            <div key={item.name} className={`flex items-center gap-3 cursor-pointer ${hoverIndex === null || hoverIndex === index ? "opacity-100" : "opacity-30"}`}
-              onMouseEnter={() => setHoverIndex(index)} onMouseLeave={() => setHoverIndex(null)}>
-              <span className="h-3 w-3 rounded-full" style={{ background: sliceColor(item, index) }} />
-              <span className="text-[var(--text-primary)]">{item.name}</span>
-              <span className="text-[var(--text-secondary)]">{item.value}%</span>
+        <Section title="Portfolio & Holdings">
+          {/* A portfolio is a point-in-time fact — saying which month it is stops a stale upload
+              being read as today's positions. */}
+          <p className="text-xs text-[var(--text-secondary)] mb-4">
+            {fundsList?.holdingsAsOf
+              ? `As disclosed by the AMC on ${fmtDate(fundsList.holdingsAsOf)}`
+              : "As disclosed by the AMC"}
+          </p>
+          {(fundsList?.assetSplit || []).length ? (
+            <div className="mb-4">
+              <div
+                className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--white-5)]"
+                role="img"
+                aria-label={`Asset allocation: ${fundsList.assetSplit.map((a) => `${a.name} ${a.value}%`).join(", ")}`}
+              >
+                {fundsList.assetSplit.map((a, i) => (
+                  <span key={a.name} style={{ width: `${a.value}%`, background: sliceColor(a, i) }} />
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-[var(--text-secondary)]">
+                {fundsList.assetSplit.map((a, i) => (
+                  <span key={a.name} className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: sliceColor(a, i) }} />
+                    {a.name} <span className="font-medium text-[var(--text-primary)]">{a.value}%</span>
+                  </span>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-        <div className="w-1/2">
-          <DonutChart data={fundsList.assetSplit} hoverIndex={hoverIndex} setHoverIndex={setHoverIndex} />
-        </div>
-      </div>
+          ) : null}
+          {holdingTabs.length ? <Tabs tabs={holdingTabs} value={holdingTabNow} onChange={setHoldingTab} /> : null}
+          <ul className="divide-y divide-[var(--border-color)]">
+            {(showAllHoldings ? holdingRows : holdingRows.slice(0, 10)).map((h, i) => (
+              <li key={`${h.name}-${i}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <p className="text-[var(--text-primary)] break-words">{h.name}</p>
+                  {h.sector || h.instrument ? (
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] bg-[var(--white-5)] text-[var(--text-secondary)]">
+                      {h.sector || h.instrument}
+                    </span>
+                  ) : null}
+                </div>
+                {/* The field is `pct` — `asset` never existed. */}
+                <span className="shrink-0 font-medium text-[var(--text-primary)]">{Number(h.pct).toFixed(2)}%</span>
+              </li>
+            ))}
+          </ul>
+          {holdingRows.length > 10 ? (
+            <button
+              type="button"
+              onClick={() => setShowAllHoldings((v) => !v)}
+              className="mt-3 text-sm font-medium text-emerald-600 hover:underline"
+            >
+              {showAllHoldings ? "Show top 10" : `Show complete portfolio (${holdingRows.length})`}
+            </button>
+          ) : null}
+        </Section>
       ) : null}
 
       {(fundsList?.sectors || []).length ? (

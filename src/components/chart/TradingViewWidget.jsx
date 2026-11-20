@@ -1,5 +1,6 @@
 // TradingViewWidget.jsx
 import React, { useEffect, useRef, memo } from "react";
+import KotakNeoButton from "../KotakNeoButton";
 
 /**
  * Usage:
@@ -140,17 +141,23 @@ function TradingViewWidget({
   // Try passing a fully qualified symbol: "NSE:TATAMOTORS" or "BSE:532540", etc.
 
   return (
-    <div
-      id={containerId}
-      ref={containerRef}
-      className="tradingview-widget-container"
-      style={{
-        width: typeof width === "number" ? `${width}px` : width,
-        height: `${height}px`,
-        // Make sure parent has no collapsing margins so TradingView can measure the container
-        display: "block",
-      }}
-    />
+    <>
+      {/* QA I4 — outside the widget container, which is wiped on every re-init. */}
+      <div className="flex justify-end p-2">
+        <KotakNeoButton />
+      </div>
+      <div
+        id={containerId}
+        ref={containerRef}
+        className="tradingview-widget-container"
+        style={{
+          width: typeof width === "number" ? `${width}px` : width,
+          height: `${height}px`,
+          // Make sure parent has no collapsing margins so TradingView can measure the container
+          display: "block",
+        }}
+      />
+    </>
   );
 }
 
