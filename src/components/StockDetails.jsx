@@ -3,6 +3,7 @@ import { FiShare2 } from "react-icons/fi";
 import { AiOutlineStar } from "react-icons/ai";
 import { MdOutlineInfo } from "react-icons/md";
 import { useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
 import StockLiveChart from "./charts/StockLiveChart";
 import { fetchFundamentals, fetchStockDetails } from "../api/marketApi";
 import { stockLogoUrl } from "../utils/stockLogo";
@@ -28,6 +29,7 @@ import {
 
 const StockDetails = () => {
   const { name } = useParams();
+  const { token } = useSelector((state) => state.auth);
   const [stockDetails, setStockDetails] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -276,6 +278,12 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
           <span className={status.live ? "font-semibold text-emerald-700 dark:text-emerald-400" : "font-semibold"}>
             {status.label}
           </span>
+        </p>
+      )}
+      {/* Client report p.44 §3 — the public-page data statement, word for word. */}
+      {!token && (
+        <p className="text-[11px] mt-1 text-slate-500 dark:text-[var(--text-secondary)]">
+          Market tickers, stock quotes, and interactive charts are provided on a 15-minute delayed basis for informational and educational purposes only via third-party data vendor feeds.
         </p>
       )}
     </div>
