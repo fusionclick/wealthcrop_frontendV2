@@ -7,6 +7,7 @@ import { nodeUrl, fundPath, loadMfWatchlist, toggleMfWatchlist } from "../utils/
 import { toastSuccess } from "../utils/notifyCustom";
 import { titleCase } from "../utils/schemeName";
 import { RiskBadge, DIRECT_NOT_OFFERED, isDirectPlan } from "./FundBadges";
+import { WEALTH_PROTECT, wealthProtectPath } from "../utils/wealthProtect";
 
 const savedKeysNow = () => new Set(loadMfWatchlist().map((f) => `${f.isin}|${f.code}`));
 
@@ -14,7 +15,16 @@ const savedKeysNow = () => new Set(loadMfWatchlist().map((f) => `${f.isin}|${f.c
 // IDCW-Payout, IDCW-Reinvestment and ETF. Each sub-filter names a catalogue filter
 // (master-scheme-list `txn` keys, Audit #11), so the server narrows the whole catalogue, not
 // just the 100 rows it returns.
-const TAGS = ["MF", "All", "Stocks"];
+// Client report: "All" removed, order MF - Stocks - Others. "Others" is everything else the
+// platform offers, as on Groww/Kuvera: Wealth & Protect is read from the same list its menu
+// uses, so a product added there shows up here too.
+const TAGS = ["MF", "Stocks", "Others"];
+const OTHERS = [
+  { title: "IPO Watch", desc: "Upcoming and open IPOs.", to: "/ipo" },
+  { title: "New Fund Offers (NFO)", desc: "Mutual fund NFOs open now.", to: "/nfo" },
+  { title: "Baskets", desc: "Ready-made fund baskets.", to: "/baskets" },
+  ...WEALTH_PROTECT.flatMap((g) => g.items.map((i) => ({ title: i.title, desc: i.desc, to: wealthProtectPath(i) }))),
+];
 const SUB_TXN = { Growth: "growth", "IDCW-Payout": "idcw_payout", "IDCW-Reinvestment": "idcw_reinvest", ETF: "etf" };
 const SUB_TITLE = {
   Growth: "Growth option — gains stay invested",
@@ -56,7 +66,7 @@ export default function SearchPopup({ onClose }) {
 
     setQuery(text);
 
-    if (text.length < 2) {
+    if (text.length < 2 || tag === "Others") {
       setResults([]);
       setStockResults([]);
       setLoading(false);
@@ -64,7 +74,7 @@ export default function SearchPopup({ onClose }) {
     }
 
     const searchStocksNow =
-      tag === "All" || tag === "Stocks"
+      tag === "Stocks"
         ? searchStocks(text)
             .then((r) => setStockResults(r?.data ?? []))
             .catch(() => setStockResults([]))
@@ -289,6 +299,20 @@ export default function SearchPopup({ onClose }) {
 
     {/* CONTENT */}
     <div className="flex-1 overflow-hidden">
+      {filterTag === "Others" && (
+        <div className="h-full overflow-y-auto">
+          {OTHERS.filter((o) => `${o.title} ${o.desc}`.toLowerCase().includes(query.trim().toLowerCase())).map((o) => (
+            <button
+              key={o.title}
+              onClick={() => { onClose(); navigate(o.to); }}
+              className="w-full text-left px-5 py-3 border-b border-gray-100 hover:bg-gray-50 dark:bg-white/5 dark:border-[var(--border-color)] dark:hover:bg-[var(--gray-800)]"
+            >
+              <div className="text-sm font-medium dark:text-[var(--text-primary)]">{o.title}</div>
+              <div className="text-xs text-gray-500">{o.desc}</div>
+            </button>
+          ))}
+        </div>
+      )}
       {stockResults.length > 0 && (
         <div className="border-b border-gray-100 dark:border-[var(--border-color)]">
           <h3 className="px-5 pt-4 pb-2 text-xs font-semibold text-gray-500">Stocks</h3>
@@ -383,7 +407,7 @@ export default function SearchPopup({ onClose }) {
             </div>
           ))}
         </div>
-      ) : stockResults.length === 0 ? (
+      ) : stockResults.length === 0 && filterTag !== "Others" ? (
         <div className="h-full overflow-y-auto">
           {/* TRENDING */}
           <div className="px-5 pt-5">
@@ -405,10 +429,11 @@ export default function SearchPopup({ onClose }) {
                 <button
                   key={item}
                   onClick={() => {
-                    // Mostly company names: searched across stocks and funds, not MF alone.
-                    setFilterTag("All");
+                    // "All" is gone: company names search Stocks, the one fund searches MF.
+                    const tag = item === "SBI Gold" ? "MF" : "Stocks";
+                    setFilterTag(tag);
                     setSubTag("");
-                    searchAssets(item, "All", "");
+                    searchAssets(item, tag, "");
                   }}
                   className="
                     border border-gray-200

@@ -190,9 +190,9 @@ test("#11 Explore: grouped filters, both sort directions, honest count, clear, a
 test("#11 Search's MF sub-filters reach the server as filters", () => {
   const popup = code("../src/components/SearchPopup.jsx");
   assert.doesNotMatch(popup, /fields: \[tag/);
-  // Client 2026-10-09 — MF first and default, then All and Stocks; Growth / IDCW-Payout /
-  // IDCW-Reinvestment / ETF under MF; Regular plans only, always.
-  assert.match(popup, /const TAGS = \["MF", "All", "Stocks"\]/);
+  // Client report — MF first and default, then Stocks and Others ("All" removed); Growth /
+  // IDCW-Payout / IDCW-Reinvestment / ETF under MF; Regular plans only, always.
+  assert.match(popup, /const TAGS = \["MF", "Stocks", "Others"\]/);
   assert.match(popup, /useState\("MF"\)/);
   assert.match(popup, /txn: \(tag === "MF" && SUB_TXN\[sub\]\) \|\| ""/);
   assert.match(popup, /Growth: "growth", "IDCW-Payout": "idcw_payout", "IDCW-Reinvestment": "idcw_reinvest", ETF: "etf"/);
@@ -232,4 +232,13 @@ test("#11 Add to basket: signed-out goes to login, signed-in creates a basket wi
   assert.match(btn, /asset_type: "mutual_fund"/);
   assert.match(btn, /weight: 100/);
   assert.match(code("../src/pages/mutual_fund/FundDetails.jsx"), /<AddToBasket/);
+});
+
+test("Search 'Others' lists the rest of the platform, Wealth & Protect from the menu's own list", () => {
+  const popup = code("../src/components/SearchPopup.jsx");
+  assert.doesNotMatch(popup, /"All"/);
+  assert.match(popup, /WEALTH_PROTECT\.flatMap\(\(g\) => g\.items\.map/);
+  for (const to of ["/ipo", "/nfo", "/baskets"]) assert.ok(popup.includes(`to: "${to}"`), to);
+  // Others never calls the MF or stock search.
+  assert.match(popup, /if \(text\.length < 2 \|\| tag === "Others"\) \{/);
 });

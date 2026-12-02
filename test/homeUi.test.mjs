@@ -129,10 +129,11 @@ test("search results par click crash nahi karta", () => {
   assert.match(popup, /const showFundPage[\s\S]*?onClose\(\);/);
   // Bookmark maujooda watchlist helper par jata hai.
   assert.match(popup, /toggleMfWatchlist\(\{ isin, code, name/);
-  // Trending aur suggestion buttons ab search chalate hain. Trending company names search
-  // "All" (client 2026-10-09: MF is the default tag now, and Vodafone has no fund).
+  // Trending aur suggestion buttons ab search chalate hain. "All" hat gaya (client report):
+  // company names Stocks mein, "SBI Gold" MF mein.
   assert.ok((popup.match(/onClick=\{\(\) => searchAssets\(item\)\}/g) || []).length === 1);
-  assert.match(popup, /searchAssets\(item, "All", ""\)/);
+  assert.match(popup, /const tag = item === "SBI Gold" \? "MF" : "Stocks";/);
+  assert.match(popup, /searchAssets\(item, tag, ""\)/);
 });
 
 // ─────────────── 10 Sep: dusra batch ───────────────
