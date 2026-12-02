@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { HiOutlineLockClosed, HiOutlineMail } from "react-icons/hi";
+import { usePlatformSettings } from "../hooks/usePlatformSettings";
+import { isMobile } from "../utils/FormSchema";
 import { z } from "zod";
 import logo from "../assets/logo.png";
 import DistributorIdentity from "../components/DistributorIdentity";
@@ -15,17 +17,30 @@ export default function AppEntry() {
   const { token } = useSelector((state) => state.auth);
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [useEmail, setUseEmail] = useState(false);
   const [error, setError] = useState("");
+  // Report p.34 §1.5 — mobile (+91) first, but only once the server can send the SMS; until
+  // MSG91 is configured the screen stays on email, which works today.
+  const { data: settings } = usePlatformSettings();
+  const mobileMode = settings?.sms_otp_enabled === true && !useEmail;
 
   if (token) return <Navigate to="/user/mutual_fund" replace />;
 
-  // ponytail: hands off to the existing OTP login rather than duplicating it here.
-  // Email, not mobile: the live server has no SMS provider, so mobile OTPs cannot be sent.
+  // ponytail: hands off to the existing OTP login (it takes an email or a verified mobile).
   const submit = (e) => {
     e.preventDefault();
+    if (mobileMode) {
+      if (!isMobile(mobile)) return setError("Enter your 10-digit mobile number");
+      return navigate("/login", { state: { identity: mobile } });
+    }
     const value = email.trim();
     if (!z.string().email().safeParse(value).success) return setError("Enter a valid email address");
     navigate("/login", { state: { identity: value } });
+  };
+  const switchMode = () => {
+    setUseEmail((v) => !v);
+    setError("");
   };
 
   // QA M1: one fixed, non-scrolling screen, full height (no bottom nav before login, report p.33).
@@ -44,6 +59,33 @@ export default function AppEntry() {
           <h1 className="sr-only">Get started</h1>
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+            {mobileMode ? (
+            <>
+            <label htmlFor="app-mobile" className="text-sm font-medium text-slate-700 dark:text-gray-300">
+              Mobile number
+            </label>
+            <div className="flex items-center rounded-2xl border border-slate-300 bg-white dark:border-white/10 dark:bg-white/5 focus-within:border-blue-700 focus-within:ring-1 focus-within:ring-blue-700">
+              <span className="ml-4 mr-2 shrink-0 text-base font-medium text-slate-600 dark:text-gray-400">+91</span>
+              <input
+                id="app-mobile"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                autoComplete="tel"
+                value={mobile}
+                onChange={(e) => {
+                  setMobile(e.target.value.replace(/\D/g, "").slice(-10));
+                  setError("");
+                }}
+                placeholder="98765 43210"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "app-email-error" : undefined}
+                className="no-glass w-full rounded-2xl bg-transparent py-3 pr-4 text-base text-blue-950 dark:text-gray-100 placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none"
+              />
+            </div>
+            </>
+            ) : (
+            <>
             <label htmlFor="app-email" className="text-sm font-medium text-slate-700 dark:text-gray-300">
               Email address
             </label>
@@ -66,6 +108,8 @@ export default function AppEntry() {
                 className="no-glass w-full rounded-2xl bg-transparent py-3 pr-4 text-base text-blue-950 dark:text-gray-100 placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none"
               />
             </div>
+            </>
+            )}
             {error && (
               <p id="app-email-error" className="text-sm text-red-600">
                 {error}
@@ -80,6 +124,11 @@ export default function AppEntry() {
           </form>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-medium">
+            {settings?.sms_otp_enabled === true && (
+              <button type="button" onClick={switchMode} className="text-blue-700 hover:underline dark:text-blue-400">
+                {useEmail ? "Use mobile number" : "Continue with Email"}
+              </button>
+            )}
             <Link to="/login" className="flex items-center gap-1 text-blue-700 hover:underline dark:text-blue-400">
               <HiOutlineLockClosed aria-hidden="true" />
               Login with Password

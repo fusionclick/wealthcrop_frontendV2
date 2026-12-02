@@ -47,3 +47,13 @@ test("report p.33 §1.2: no bottom navigation before login; the action dock moun
   assert.match(app, /\{token && \(\s*<div className="fixed bottom-0[^"]*">\s*<BottomHeader \/>/);
   assert.doesNotMatch(dock, /guestTabs|Calculators|Learn|Support/);
 });
+
+test("report p.34 §1.5: /app opens on +91 mobile OTP once the server can send SMS, email otherwise", () => {
+  const entry = read("../src/pages/AppEntry.jsx");
+  assert.match(entry, /const mobileMode = settings\?\.sms_otp_enabled === true && !useEmail;/);
+  assert.match(entry, /type="tel"\s+inputMode="numeric"\s+maxLength=\{10\}\s+autoComplete="tel"/);
+  assert.match(entry, />\+91</);
+  assert.match(entry, /"Continue with Email"/);
+  // Both modes hand off to the one OTP login.
+  assert.equal((entry.match(/navigate\("\/login", \{ state: \{ identity: /g) || []).length, 2);
+});
