@@ -265,3 +265,24 @@ test("a sale cannot be matched against units bought after it", () => {
   assert.equal(realised.length, 0, "the units did not exist on the sale date");
   assert.equal(unmatched.length, 1);
 });
+
+test("LTCG shield inputs: this FY's booked equity LTCG and today's long-term equity gains", async () => {
+  const { ltcgShieldInputs } = await import("../src/utils/taxlots.js");
+  const today = new Date(2026, 11, 3); // FY 2026-27
+  const realised = [
+    { tax_basis: "equity", term: "long", gain: 40000, sell_date: new Date(2026, 5, 1) },
+    { tax_basis: "equity", term: "long", gain: -5000, sell_date: new Date(2026, 6, 1) },
+    { tax_basis: "equity", term: "long", gain: 90000, sell_date: new Date(2026, 1, 1) }, // last FY
+    { tax_basis: "equity", term: "short", gain: 7000, sell_date: new Date(2026, 6, 1) },
+    { tax_basis: "other", term: "long", gain: 3000, sell_date: new Date(2026, 6, 1) },
+  ];
+  const categories = { EQ1: "Equity Large Cap Fund", GOLD1: "Gold ETF FoF" };
+  const unrealised = [
+    { scheme_bse_code: "EQ1", scheme_name: "X Large Cap Fund", buy_date: new Date(2024, 0, 1), gain: 60000 },
+    { scheme_bse_code: "EQ1", scheme_name: "X Large Cap Fund", buy_date: new Date(2026, 8, 1), gain: 9000 }, // short-term
+    { scheme_bse_code: "EQ1", scheme_name: "X Large Cap Fund", buy_date: new Date(2023, 0, 1), gain: -2000 }, // a loss
+    { scheme_bse_code: "GOLD1", scheme_name: "Y Gold FoF", buy_date: new Date(2022, 0, 1), gain: 8000 }, // not equity
+  ];
+  assert.deepEqual(ltcgShieldInputs(realised, unrealised, categories, today), { booked: 35000, unrealised: 60000 });
+  assert.deepEqual(ltcgShieldInputs([{ tax_basis: "equity", term: "long", gain: -1, sell_date: today }], [], {}, today), { booked: 0, unrealised: 0 });
+});

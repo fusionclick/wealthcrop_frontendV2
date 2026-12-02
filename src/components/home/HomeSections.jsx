@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { Target, ShieldCheck, ShoppingBasket, Wallet, LineChart, IdCard, Users, FileText, MessageSquareWarning, FileUp, Smartphone } from "lucide-react";
 import { useDistributorIdentity } from "../DistributorIdentity";
 import { MF_CATEGORY_MENU } from "../../utils/mfCollections";
@@ -127,10 +128,16 @@ export function CategoryGrid() {
 const LTCG_EXEMPT = 125000;
 const LTCG_RATE = 0.125;
 
-/** How much of this year's exemption is left, and what booking that much gain would save. */
-export function TaxShield() {
-  const [booked, setBooked] = useState("");
-  const [unrealised, setUnrealised] = useState("");
+/**
+ * How much of this year's exemption is left, and what booking that much gain would save.
+ * The Reports page passes both numbers from the investor's own lots (ltcgShieldInputs); on the
+ * home page a signed-in investor gets a link there instead of typing them.
+ */
+export function TaxShield({ booked: bookedFromLots, unrealised: unrealisedFromLots } = {}) {
+  const prefilled = bookedFromLots != null;
+  const { token } = useSelector((state) => state.auth);
+  const [booked, setBooked] = useState(prefilled ? String(bookedFromLots) : "");
+  const [unrealised, setUnrealised] = useState(prefilled ? String(unrealisedFromLots ?? "") : "");
   const left = Math.max(0, LTCG_EXEMPT - (Number(booked) || 0));
   const harvest = Math.min(left, Math.max(0, Number(unrealised) || 0));
   const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -165,9 +172,13 @@ export function TaxShield() {
               <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">{inr(harvest * LTCG_RATE)}</p>
             </div>
           </div>
-          <Link to="/reports" className="inline-block text-sm font-semibold text-blue-800 dark:text-blue-300 hover:underline">
-            See your capital gains report →
-          </Link>
+          {prefilled ? (
+            <p className="text-xs text-slate-500 dark:text-gray-400">Filled in from your orders on this platform. Gains made elsewhere are not included.</p>
+          ) : (
+            <Link to="/reports" className="inline-block text-sm font-semibold text-blue-800 dark:text-blue-300 hover:underline">
+              {token ? "Fill this in from my holdings →" : "See your capital gains report →"}
+            </Link>
+          )}
         </div>
       </div>
     </section>

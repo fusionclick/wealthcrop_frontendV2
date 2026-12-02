@@ -15,7 +15,9 @@ import {
   taxEstimate,
   toCsv,
   unrealisedFromLots,
+  ltcgShieldInputs,
 } from "../utils/taxlots";
+import { TaxShield } from "../components/home/HomeSections";
 import { titleCase } from "../utils/schemeName";
 
 /**
@@ -153,6 +155,7 @@ export default function Reports() {
   const estimate = taxFy == null ? null : taxEstimate(realised.filter((r) => fyOf(r.sell_date) === taxFy), { slabRate });
 
   const unrealisedTotal = unrealised.reduce((a, r) => a + r.gain, 0);
+  const shield = useMemo(() => ltcgShieldInputs(realised, unrealised, categories), [realised, unrealised, categories]);
   const invested = unrealised.reduce((a, r) => a + r.cost, 0);
   const currentValue = unrealised.reduce((a, r) => a + r.value, 0);
 
@@ -396,6 +399,8 @@ export default function Reports() {
               </p>
             </div>
           )}
+          {/* LTCG Tax Shield, filled in from this account's own lots (current financial year). */}
+          {!isLoading && <TaxShield key={`${shield.booked}|${shield.unrealised}`} booked={shield.booked} unrealised={shield.unrealised} />}
         </div>
       )}
 

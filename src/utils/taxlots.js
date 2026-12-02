@@ -477,3 +477,24 @@ export function toCsv(rows = [], columns = []) {
 
   return [cols.map((c) => cell(c.label)).join(","), ...rows.map((r) => cols.map((c) => cell(r[c.key])).join(","))].join("\n");
 }
+
+/**
+ * QA (LTCG shield prefill) — the two numbers the home page's LTCG Tax Shield asks for, from the
+ * investor's own lots: equity long-term gains already booked this financial year (net, never
+ * below 0), and the unrealised gain on lots that would be equity long-term if sold today
+ * (gaining lots only: those are the ones worth booking).
+ */
+export function ltcgShieldInputs(realised = [], unrealised = [], categories = {}, today = new Date()) {
+  const fy = (d) => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
+  const booked = realised
+    .filter((r) => r.tax_basis === "equity" && r.term === "long" && fy(new Date(r.sell_date)) === fy(today))
+    .reduce((a, r) => a + r.gain, 0);
+  const open = unrealised
+    .filter((u) => {
+      const cls = assetClassOf(categories[String(u.scheme_bse_code || "").toUpperCase()] || "", u.scheme_name);
+      const t = termOf(cls, new Date(u.buy_date), today);
+      return t.tax_basis === "equity" && t.term === "long" && u.gain > 0;
+    })
+    .reduce((a, u) => a + u.gain, 0);
+  return { booked: Math.max(0, Math.round(booked)), unrealised: Math.round(open) };
+}
