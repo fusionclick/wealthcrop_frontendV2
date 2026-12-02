@@ -14,6 +14,7 @@ import ForgotPassword from "../components/ForgotPassword";
 import { saveSession } from "../utils/session";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { tenantSlug } from "../utils/tenant";
+import { referralCode } from "../utils/referral";
 
 function LoginPage() {
   const location = useLocation()
@@ -49,7 +50,7 @@ function LoginPage() {
   // login screen, so "Continue with Google" existed only for people signing up.
   const handleGoogle = async (credential) => {
     if (!credential) return;
-    const res = await postApi(`${import.meta.env.VITE_URL}/auth/google`, { credential, tenant: tenantSlug() });
+    const res = await postApi(`${import.meta.env.VITE_URL}/auth/google`, { credential, tenant: tenantSlug(), ref: referralCode() }); // ref counts only if Google creates the account
     if (res?.status === true) {
       saveSession(res, dispatch);
       toastSuccess(res?.message || "Signed in with Google");

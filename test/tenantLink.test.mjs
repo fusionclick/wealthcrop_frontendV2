@@ -24,7 +24,7 @@ test('a malformed slug is ignored', () => {
 test('email registration and Google sign-in both send the tenant', () => {
   const register = readFileSync(new URL('../src/auth/Register.jsx', import.meta.url), 'utf8');
   const login = readFileSync(new URL('../src/auth/Login.jsx', import.meta.url), 'utf8');
-  assert.match(register, /form: \{ \.\.\.formData, tenant: tenantSlug\(\) \}/);
-  assert.match(register, /\{ credential, tenant: tenantSlug\(\) \}/);
-  assert.match(login, /\{ credential, tenant: tenantSlug\(\) \}/);
+  assert.match(register, /form: \{ \.\.\.formData, tenant: tenantSlug\(\)(, ref)? \}/);
+  assert.match(register, /\{ credential, tenant: tenantSlug\(\)(, ref)? \}/);
+  assert.match(login, /\{ credential, tenant: tenantSlug\(\)(, ref: referralCode\(\))? \}/);
 });

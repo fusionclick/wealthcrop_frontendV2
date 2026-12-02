@@ -9,7 +9,7 @@ test("signup card only collects details and hands off to /verify-otp", () => {
   // The dev-only OTP passthrough rides along in navigate state; local mail gets dropped
   // by temp-mail domains, so the verify screen shows the code in dev builds.
   // QA A18 — the form also carries the white-label slug (?wl=), if the signup came through one.
-  assert.match(register, /navigate\("\/verify-otp", \{ state: \{ form: \{ \.\.\.formData, tenant: tenantSlug\(\) \}, otp: res\?\.otp \} \}\)/);
+  assert.match(register, /navigate\("\/verify-otp", \{ state: \{ form: \{ \.\.\.formData, tenant: tenantSlug\(\)(, ref)? \}, otp: res\?\.otp \} \}\)/);
   // OTP boxes must not creep back into the signup card.
   assert.doesNotMatch(register, /otpRefs|setOtpSent|Verify OTP/);
 });

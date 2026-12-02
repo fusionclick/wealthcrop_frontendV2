@@ -11,8 +11,10 @@ import { useDispatch } from "react-redux";
 import { saveSession } from "../utils/session";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { tenantSlug } from "../utils/tenant";
+import { referralCode } from "../utils/referral";
 
 export default function Register({ embedded = false }) {
+  const [ref] = useState(referralCode); // read once on arrival, while ?ref= is still in the URL
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
@@ -39,7 +41,7 @@ export default function Register({ embedded = false }) {
       const res = await postApi(url, formData);
       if (res?.status === 200 || res?.status === true) {
         toastSuccess(res?.message || "OTP sent to your email");
-        navigate("/verify-otp", { state: { form: { ...formData, tenant: tenantSlug() }, otp: res?.otp } });
+        navigate("/verify-otp", { state: { form: { ...formData, tenant: tenantSlug(), ref }, otp: res?.otp } });
       }
     } catch (error) {
       toastError(error?.message || "Failed to send OTP");
@@ -51,7 +53,7 @@ export default function Register({ embedded = false }) {
   // Google hands us an ID token; the backend verifies it and logs the investor in or creates one.
   const handleGoogle = async (credential) => {
     if (!credential) return;
-    const res = await postApi(`${import.meta.env.VITE_URL}/auth/google`, { credential, tenant: tenantSlug() });
+    const res = await postApi(`${import.meta.env.VITE_URL}/auth/google`, { credential, tenant: tenantSlug(), ref });
     if (res?.status === true) {
       saveSession(res, dispatch);
       toastSuccess(res?.message || "Signed in with Google");
