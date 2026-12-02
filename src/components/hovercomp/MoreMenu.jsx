@@ -156,6 +156,13 @@ const MoreMenu = () => {
                   />
 
                   <MenuItem
+                    icon={BookOpen}
+                    title="Glossary"
+                    desc="Investing terms in plain language."
+                    onClick={() => navigate("/glossary")}
+                  />
+
+                  <MenuItem
                     icon={FileText}
                     title="SEBI Investor Charter"
                     desc="Your rights and responsibilities as an investor."
