@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ResponsiveContainer } from "recharts";
 import { postApi } from "../../api/api";
 import { nodeUrl, fundPath, MF_EXPLORE_PATH } from "../../utils/nodeApi";
@@ -8,6 +8,7 @@ import { titleCase, fmtPct, fmtDate, fmtAge } from "../../utils/schemeName";
 import { annualise } from "../../components/chart/navSeries";
 import FundBadges, { RiskBadge } from "../../components/FundBadges";
 import PageLoader from "../../components/PageLoader";
+import { holdingsOverlap } from "../../utils/overlap";
 
 /**
  * FUND COMPARISON
@@ -58,6 +59,20 @@ export default function CompareMF() {
   });
 
   const funds = data?.data?.funds || [];
+
+  // Portfolio overlap — each fund's disclosed holdings, from the same endpoint the fund page reads.
+  const holdingQueries = useQueries({
+    queries: picks.map((p) => ({
+      queryKey: ["FUND_HOLDINGS", p.isin, p.scheme_code],
+      queryFn: () => postApi(nodeUrl(import.meta.env.VITE_SCHEME_DETAILS || "/scheme-details"), { isin: p.isin, scheme_code: p.scheme_code }),
+      enabled: picks.length >= 2,
+      staleTime: 10 * 60 * 1000,
+    })),
+  });
+  const holdingsOf = (i) => {
+    const d = holdingQueries[i]?.data?.data;
+    return d?.holdings || d?.scheme_info?.holdings || [];
+  };
   const commonStart = data?.data?.commonStart || null;
   const limitedBy = data?.data?.limitedBy || null;
 
@@ -375,6 +390,55 @@ export default function CompareMF() {
           </tbody>
         </table>
       </div>
+
+      {picks.length >= 2 && (
+        <div className="rounded-2xl border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-5">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Portfolio overlap</h2>
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
+            The share of each pair&apos;s portfolios held in the same securities, from the latest disclosed holdings
+            (cash and TREPS left out). High overlap means less diversification from holding both.
+          </p>
+          {holdingQueries.some((q) => q.isLoading) ? (
+            <p className="mt-4 text-sm text-[var(--text-secondary)]">Loading holdings…</p>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {picks.flatMap((_, i) =>
+                picks.slice(i + 1).map((__, k) => {
+                  const j = i + 1 + k;
+                  const nameOf = (n) => titleCase(funds[n]?.name || holdingQueries[n]?.data?.data?.scheme_info?.name || picks[n].isin);
+                  const [ha, hb] = [holdingsOf(i), holdingsOf(j)];
+                  if (!ha.length || !hb.length) {
+                    return (
+                      <p key={`${i}-${j}`} className="text-sm text-[var(--text-secondary)]">
+                        {nameOf(i)} × {nameOf(j)}: holdings not disclosed for {!ha.length ? nameOf(i) : nameOf(j)}.
+                      </p>
+                    );
+                  }
+                  const o = holdingsOverlap(ha, hb);
+                  return (
+                    <div key={`${i}-${j}`}>
+                      <p className="text-sm text-[var(--text-primary)]">
+                        <span className="font-medium">{nameOf(i)}</span> × <span className="font-medium">{nameOf(j)}</span>:{" "}
+                        <span className="font-semibold">{o.pct.toFixed(1)}% overlap</span>, {o.common.length} common holdings
+                      </p>
+                      {o.common.length > 0 && (
+                        <ul className="mt-2 text-xs text-[var(--text-secondary)] grid sm:grid-cols-2 gap-x-6 gap-y-1">
+                          {o.common.slice(0, 10).map((c) => (
+                            <li key={c.name} className="flex justify-between gap-3">
+                              <span className="truncate">{c.name}</span>
+                              <span className="shrink-0">{c.a.toFixed(1)}% · {c.b.toFixed(1)}%</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <p className="text-[11px] text-[var(--text-secondary)]">
         1Y / 3Y / 5Y are each fund&apos;s own trailing returns over its full history. The
