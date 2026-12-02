@@ -9,6 +9,7 @@ import {
   Bot,
   ShieldCheck,
   FileText,
+  Video,
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import moreMenuImg from "../../assets/menu/moreMenu.svg";
@@ -161,6 +162,13 @@ const MoreMenu = () => {
                     title="Glossary"
                     desc="Investing terms in plain language."
                     onClick={() => navigate("/glossary")}
+                  />
+
+                  <MenuItem
+                    icon={Video}
+                    title="Webinars"
+                    desc="Live sessions and recordings."
+                    onClick={() => navigate("/webinars")}
                   />
 
                   <MenuItem

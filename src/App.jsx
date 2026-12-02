@@ -69,6 +69,7 @@ import IndicesDetails from "./pages/IndicesDetails";
 import InvestmentOptions from "./pages/InvestmentOptions";
 import Blog from "./pages/Blog";
 import Glossary from "./pages/Glossary";
+import Webinars from "./pages/Webinars";
 import BlogPost from "./pages/BlogPost";
 import TradingViewWidget from "./components/chart/TradingViewWidget";
 import FundCategorySection from "./pages/mutual_fund/FundCategorySection";
@@ -623,6 +624,7 @@ useEffect(() => {
             <Route path="/indices/:name" element={<IndicesDetails />} />
             <Route path="/blogs" element={<Blog />} />
             <Route path="/glossary" element={<Glossary />} />
+            <Route path="/webinars" element={<Webinars />} />
             <Route path="/blog/:id" element={<BlogPost />} />
             {/* AMC page ka saara content hardcoded mock tha — AUM growth ki ghadi hui
                 series, placeholder logo, aur fund manager ke invented naam
