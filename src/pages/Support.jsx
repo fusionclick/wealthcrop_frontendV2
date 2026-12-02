@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import React, { useState } from "react";
 import { Mail, ChevronDown } from "lucide-react";
+import { postApi } from "../api/api";
+import { laravelUrl } from "../utils/nodeApi";
 
 const faqs = [
   {
@@ -33,21 +35,33 @@ const field =
 
 const Support = () => {
   const [openIndex, setOpenIndex] = useState(null);
-  const [form, setForm] = useState({ who: "existing", category: "", subject: "", message: "" });
+  const [form, setForm] = useState({ who: "existing", category: "", subject: "", message: "", name: "", email: "" });
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   // The category is the first thing in the subject, so the desk can sort without opening it.
   // QA 2026-10-14: the category alone is enough — a blank subject falls back to "Help request".
   // And mailto: does nothing visible on a machine with no mail app, so after Send the same
   // Gmail / copy fallback the home FAQ uses is shown with the composed mail.
+  // The server now sends the message itself (Laravel /support-message), so it no longer depends
+  // on the visitor having a mail app. The mail-app route stays only as the fallback when the
+  // server cannot send.
   const [sent, setSent] = useState(null);
   const [copied, setCopied] = useState(false);
-  const sendMail = (e) => {
+  const [sending, setSending] = useState(false);
+  const sendMail = async (e) => {
     e.preventDefault();
     const to = form.who === "new" ? INVEST_EMAIL : SUPPORT_EMAIL;
     const subject = `[${form.category}] ${form.subject.trim() || "Help request"}`;
-    setSent({ to, subject, body: form.message });
     setCopied(false);
+    setSending(true);
+    const res = await postApi(laravelUrl("/support-message"), form);
+    setSending(false);
+    if (res) {
+      setSent({ ok: res.message });
+      setForm((f) => ({ ...f, subject: "", message: "" }));
+      return;
+    }
+    setSent({ to, subject, body: form.message });
     window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(form.message)}`;
   };
 
@@ -91,8 +105,8 @@ const Support = () => {
       hai. Jo cheez waqai mojood hai sirf wahi rehne di gayi hai. */}
   {/* Client 2026-10-09 — two addresses (existing investors → support@, new investors →
       invest@) and a short form whose category goes into the subject line, mandatory.
-      ponytail: the form opens the visitor's own mail app (mailto:) — there is no contact
-      endpoint, and a complaint already has its own tracked route (/support/complaint). */}
+      The server mails the form to the desk (falls back to mailto: if it cannot); a complaint
+      already has its own tracked route (/support/complaint). */}
   <div id="contact" className="max-w-2xl mx-auto mb-10 scroll-mt-24">
     <div
       className="
@@ -133,25 +147,36 @@ const Support = () => {
             ))}
           </select>
         </label>
+        <label className="text-sm text-gray-700 dark:text-[var(--text-secondary)]">
+          Your name (optional)
+          <input value={form.name} onChange={set("name")} maxLength={100} autoComplete="name" className={field} />
+        </label>
+        <label className="text-sm text-gray-700 dark:text-[var(--text-secondary)]">
+          Your email (we reply here)
+          <input required type="email" value={form.email} onChange={set("email")} maxLength={190} autoComplete="email" className={field} />
+        </label>
         <label className="text-sm text-gray-700 dark:text-[var(--text-secondary)] sm:col-span-2">
           Subject (optional)
           <input value={form.subject} onChange={set("subject")} maxLength={120} className={field} placeholder="e.g. SIP debit did not happen" />
         </label>
         <label className="text-sm text-gray-700 dark:text-[var(--text-secondary)] sm:col-span-2">
           Message
-          <textarea required rows={4} value={form.message} onChange={set("message")} className={field} />
+          <textarea required rows={4} maxLength={4000} value={form.message} onChange={set("message")} className={field} />
         </label>
         <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-          <button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
-            Send
+          <button type="submit" disabled={sending} className="bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+            {sending ? "Sending…" : "Send"}
           </button>
-          <span className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">Opens your email app with the subject “[{form.category || "Category"}] …”.</span>
+          <span className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">Goes to {form.who === "new" ? INVEST_EMAIL : SUPPORT_EMAIL} as “[{form.category || "Category"}] …”.</span>
         </div>
       </form>
-      {sent && (
+      {sent?.ok && (
+        <p className="mt-4 text-sm text-emerald-700 dark:text-emerald-400" role="status">{sent.ok}</p>
+      )}
+      {sent && !sent.ok && (
         <div className="mt-4 text-sm text-slate-600 dark:text-[var(--text-secondary)]" role="status">
           <p className="break-all">To {sent.to} — {sent.subject}</p>
-          <p className="mt-1">No mail app opened? Use Gmail or copy the address.</p>
+          <p className="mt-1">We could not send it from here. No mail app opened? Use Gmail or copy the address.</p>
           <div className="mt-2 flex flex-wrap gap-4">
             <a
               className="text-blue-700 dark:text-blue-400 underline"

@@ -743,3 +743,12 @@ test("ghadi hui candles ka koi source hi nahi bacha", () => {
     assert.equal(app.includes(dead), false, `${dead} abhi bhi routed hai`);
   }
 });
+
+test("Support form is sent by the server, with the mail app only as a fallback", () => {
+  const s = read("../src/pages/Support.jsx");
+  assert.match(s, /await postApi\(laravelUrl\("\/support-message"\), form\)/);
+  assert.match(s, /<input required type="email" value=\{form\.email\}/);
+  // The mailto: route runs only when the server did not answer.
+  const fn = s.slice(s.indexOf("const sendMail"), s.indexOf("const toggleFAQ"));
+  assert.ok(fn.indexOf("if (res)") < fn.indexOf("window.location.href"), "mailto must be the fallback");
+});
