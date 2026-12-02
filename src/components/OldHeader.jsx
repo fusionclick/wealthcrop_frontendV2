@@ -75,28 +75,8 @@ export default function OldHeader() {
   // The account chosen in the dropdown, waiting for re-authentication.
   const [pendingAccount, setPendingAccount] = useState(null);
 
-  // To Scroll open
-  const [isScroll, setIsScroll] = useState(false);
-  const [lastScroll, setLastScroll] = useState(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScroll = window.scrollY;
-
-      if (currentScroll > lastScroll && currentScroll > 50) {
-        // scrolling DOWN → hide header
-        setIsScroll(true);
-      } else {
-        // scrolling UP → show header
-        setIsScroll(false);
-      }
-
-      setLastScroll(currentScroll);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScroll]);
+  // Client report p.44 — the top menu stays sticky and fixed while scrolling (it used to hide
+  // on scroll-down).
 
 
 
@@ -193,8 +173,7 @@ const email = current?.email
      <nav
   className={`w-full bg-[var(--app-bg)]
   border-b border-[var(--border-color)]
-  fixed top-0 left-0 z-[55] transition-all duration-300
-  ${isScroll ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}`}
+  fixed top-0 left-0 z-[55]`}
 >
   {/* ⭐ Always on top of everything */}
   <MutualFundCarousel />
