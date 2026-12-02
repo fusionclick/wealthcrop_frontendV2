@@ -136,3 +136,7 @@ test("an index page shows no fund-house logo", () => {
   assert.doesNotMatch(src, /mutualFund\/sbi/, "every index page wore SBI Mutual Fund's logo");
   assert.doesNotMatch(src, /amcLogoUrl|<AmcMark/);
 });
+
+test("report p.22: the document fallback is the client's SEBI master page", () => {
+  assert.equal(SEBI_SID_REGISTER, "https://www.sebi.gov.in/filings/mutual-funds.html");
+});

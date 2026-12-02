@@ -11,7 +11,8 @@
  * ponytail: a regex table, same idea as amcLogo.js. Add a row when a new AMC shows up; swap a
  * homepage for its documents page once someone has checked the deep link.
  */
-export const SEBI_SID_REGISTER = "https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doMutualFund=yes&mftype=2";
+// Client report p.22: the master SEBI page from which every scheme's document is reached.
+export const SEBI_SID_REGISTER = "https://www.sebi.gov.in/filings/mutual-funds.html";
 
 const AMC_DOCS = [
   [/aditya birla|birla sun/i, "Aditya Birla Sun Life Mutual Fund", "https://mutualfund.adityabirlacapital.com/forms-and-downloads/forms"],
