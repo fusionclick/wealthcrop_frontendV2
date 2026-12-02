@@ -4,6 +4,25 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiWithToken, postApiWithToken } from "../api/api";
 import { laravelUrl } from "../utils/nodeApi";
 
+// QA B34 — once you have answered, the poll shows how everyone answered.
+function PollResults({ options, results }) {
+  const total = results.reduce((a, b) => a + b, 0) || 1;
+  return (
+    <div className="mt-4 space-y-2" aria-label="Results so far">
+      {options.map((o, i) => {
+        const pct = Math.round((results[i] / total) * 100);
+        return (
+          <div key={i} className="text-xs text-gray-700 dark:text-[var(--text-secondary)]">
+            <div className="flex justify-between"><span>{o}</span><span>{pct}%</span></div>
+            <div className="h-2 rounded bg-gray-100 dark:bg-white/10"><div className="h-2 rounded bg-emerald-500" style={{ width: `${pct}%` }} /></div>
+          </div>
+        );
+      })}
+      <p className="text-xs text-gray-500">{results.reduce((a, b) => a + b, 0)} answer(s) so far</p>
+    </div>
+  );
+}
+
 // QA B33 — one-question surveys from Admin → Newsletters & Surveys. The answer can be changed until the survey closes.
 export default function Surveys() {
   const signedIn = !!localStorage.getItem("token");
@@ -23,7 +42,7 @@ export default function Surveys() {
     setSaving(id);
     const ok = await postApiWithToken(laravelUrl(`/surveys/${id}`), { option });
     setSaving(null);
-    if (ok) qc.setQueryData(["surveys"], (rows = []) => rows.map((s) => (s.id === id ? { ...s, answer: option } : s)));
+    if (ok) qc.invalidateQueries({ queryKey: ["surveys"] }); // refetch: the answer and everyone's results
   };
 
   return (
@@ -48,6 +67,7 @@ export default function Surveys() {
             </label>
           ))}
           {s.answer !== null && <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-400">Thanks, your answer is saved.</p>}
+          {s.results && <PollResults options={s.options} results={s.results} />}
         </fieldset>
       ))}
     </div>

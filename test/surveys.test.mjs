@@ -12,4 +12,5 @@ test("surveys page is routed, linked from the menu, and posts the chosen option"
   assert.match(page, /getApiWithToken\(laravelUrl\("\/surveys"\)\)/);
   assert.match(page, /postApiWithToken\(laravelUrl\(`\/surveys\/\$\{id\}`\), \{ option \}\)/);
   assert.match(page, /type="radio"/);
+  assert.match(page, /s\.results && <PollResults/); // QA B34: results after answering
 });
