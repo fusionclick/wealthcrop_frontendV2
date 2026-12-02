@@ -126,3 +126,17 @@ test("the goal card links funds, charts plan against actual, and the whole-portf
   // Budget split (#59) on the page.
   assert.match(goals, /splitBudget\(goals, budget\)/);
 });
+
+test("goal form is a 3-step wizard: each step checks its own fields, Save only on the last", () => {
+  const g = read("src/pages/Goals.jsx");
+  assert.match(g, /onSubmit=\{step < 3 \? nextStep : submit\}/);
+  assert.match(g, /if \(step === 1 && !form\.name\.trim\(\)\)/);
+  assert.match(g, /if \(step === 2 && !form\.target_date\)/);
+  for (const n of [1, 2, 3]) assert.ok(g.includes(`{step === ${n} && (`), `step ${n}`);
+  // Every field is still on some step.
+  for (const f of ["name", "type", "priority", "target_amount", "target_date", "inflation_pct", "monthly_contribution", "saved_amount", "expected_return"]) {
+    assert.ok(g.includes(`value={form.${f}}`), f);
+  }
+  // Closing or editing starts again at step 1.
+  assert.equal((g.match(/setStep\(1\);/g) || []).length, 2);
+});

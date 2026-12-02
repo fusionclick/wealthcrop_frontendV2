@@ -63,6 +63,8 @@ export default function Goals() {
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  // Goal wizard: 1 what, 2 how much and when, 3 how you will save. Save on the last step only.
+  const [step, setStep] = useState(1);
   const [form, setForm] = useState(BLANK);
   const [busy, setBusy] = useState(false);
   // null = the form is creating; a goal id = it is editing that goal (PUT, not POST).
@@ -184,6 +186,15 @@ export default function Goals() {
     setForm(BLANK);
     setEditingId(null);
     setShowForm(false);
+    setStep(1);
+  };
+
+  const nextStep = (e) => {
+    e.preventDefault();
+    if (step === 1 && !form.name.trim()) return toastError("Give the goal a name.");
+    if (step === 2 && !(Number(form.target_amount) > 0)) return toastError("Enter the amount you need.");
+    if (step === 2 && !form.target_date) return toastError("Pick the date you need it by.");
+    setStep(step + 1);
   };
 
   const startEdit = (goal) => {
@@ -200,6 +211,7 @@ export default function Goals() {
       inflation_pct: goal.inflation_pct ?? 0,
     });
     setEditingId(goal.id);
+    setStep(1);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -255,12 +267,21 @@ export default function Goals() {
         </div>
 
         {showForm && (
-          <form onSubmit={submit} className="rounded-xl border border-slate-200 dark:border-[var(--border-color)] p-4 mb-6 grid md:grid-cols-3 gap-3">
+          <form onSubmit={step < 3 ? nextStep : submit} className="rounded-xl border border-slate-200 dark:border-[var(--border-color)] p-4 mb-6 grid md:grid-cols-3 gap-3">
+            <ol className="md:col-span-3 flex gap-2 text-[11px] font-semibold" aria-label="Steps">
+              {["Your goal", "Amount & date", "How you'll save"].map((t, i) => (
+                <li key={t} aria-current={step === i + 1 ? "step" : undefined} className={`px-2 py-1 rounded ${step === i + 1 ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-white/10"}`}>
+                  {i + 1}. {t}
+                </li>
+              ))}
+            </ol>
+
+            {step === 1 && (
+              <>
             <label className="text-xs text-slate-500 md:col-span-2">
               Goal
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Daughter's college" className={field} />
             </label>
-
             <label className="text-xs text-slate-500">
               Type
               <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={field}>
@@ -269,17 +290,6 @@ export default function Goals() {
                 ))}
               </select>
             </label>
-
-            <label className="text-xs text-slate-500">
-              Amount needed
-              <input type="number" value={form.target_amount} onChange={(e) => setForm({ ...form, target_amount: e.target.value })} placeholder="2500000" className={field} />
-            </label>
-
-            <label className="text-xs text-slate-500">
-              Needed by
-              <input type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} className={field} />
-            </label>
-
             <label className="text-xs text-slate-500">
               Priority
               <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className={field}>
@@ -288,31 +298,56 @@ export default function Goals() {
                 <option value="low">Low</option>
               </select>
             </label>
-
+              </>
+            )}
+            {step === 2 && (
+              <>
             <label className="text-xs text-slate-500">
-              Saving each month
-              <input type="number" value={form.monthly_contribution} onChange={(e) => setForm({ ...form, monthly_contribution: e.target.value })} placeholder="10000" className={field} />
+              Amount needed
+              <input type="number" value={form.target_amount} onChange={(e) => setForm({ ...form, target_amount: e.target.value })} placeholder="2500000" className={field} />
             </label>
-
             <label className="text-xs text-slate-500">
-              Already saved
-              <input type="number" value={form.saved_amount} onChange={(e) => setForm({ ...form, saved_amount: e.target.value })} placeholder="0" className={field} />
+              Needed by
+              <input type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} className={field} />
             </label>
-
-            <label className="text-xs text-slate-500">
-              Expected return (% a year)
-              <input type="number" step="0.5" value={form.expected_return} onChange={(e) => setForm({ ...form, expected_return: e.target.value })} className={field} />
-            </label>
-
             <label className="text-xs text-slate-500">
               Inflation (% a year, 0 to ignore)
               <input type="number" min="0" max="15" step="0.5" value={form.inflation_pct} onChange={(e) => setForm({ ...form, inflation_pct: e.target.value })} className={field} />
             </label>
+              </>
+            )}
+            {step === 3 && (
+              <>
+            <label className="text-xs text-slate-500">
+              Saving each month
+              <input type="number" value={form.monthly_contribution} onChange={(e) => setForm({ ...form, monthly_contribution: e.target.value })} placeholder="10000" className={field} />
+            </label>
+            <label className="text-xs text-slate-500">
+              Already saved
+              <input type="number" value={form.saved_amount} onChange={(e) => setForm({ ...form, saved_amount: e.target.value })} placeholder="0" className={field} />
+            </label>
+            <label className="text-xs text-slate-500">
+              Expected return (% a year)
+              <input type="number" step="0.5" value={form.expected_return} onChange={(e) => setForm({ ...form, expected_return: e.target.value })} className={field} />
+            </label>
+              </>
+            )}
 
             <div className="md:col-span-3 flex items-center gap-2">
-              <button type="submit" disabled={busy} className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-md disabled:opacity-50">
-                {busy ? "Saving…" : editingId ? "Update goal" : "Save goal"}
-              </button>
+              {step > 1 && (
+                <button type="button" onClick={() => setStep(step - 1)} className="text-xs font-semibold text-slate-600 border border-slate-300 dark:border-[var(--border-color)] dark:text-[var(--text-primary)] px-4 py-2 rounded-md">
+                  Back
+                </button>
+              )}
+              {step < 3 ? (
+                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-md">
+                  Next
+                </button>
+              ) : (
+                <button type="submit" disabled={busy} className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-md disabled:opacity-50">
+                  {busy ? "Saving…" : editingId ? "Update goal" : "Save goal"}
+                </button>
+              )}
               {editingId && (
                 <button type="button" onClick={closeForm} className="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 dark:text-[var(--text-primary)]">
                   Cancel
