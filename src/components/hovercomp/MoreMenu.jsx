@@ -11,6 +11,7 @@ import {
   FileText,
   Video,
   ClipboardList,
+  Gift,
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import moreMenuImg from "../../assets/menu/moreMenu.svg";
@@ -177,6 +178,13 @@ const MoreMenu = () => {
                     title="Surveys"
                     desc="Answer a quick question from us."
                     onClick={() => navigate("/surveys")}
+                  />
+
+                  <MenuItem
+                    icon={Gift}
+                    title="Refer a friend"
+                    desc="Share your invite link."
+                    onClick={() => navigate("/refer")}
                   />
 
                   <MenuItem

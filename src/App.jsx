@@ -71,6 +71,7 @@ import Blog from "./pages/Blog";
 import Glossary from "./pages/Glossary";
 import Webinars from "./pages/Webinars";
 import Surveys from "./pages/Surveys";
+import Refer from "./pages/Refer";
 import BlogPost from "./pages/BlogPost";
 import TradingViewWidget from "./components/chart/TradingViewWidget";
 import FundCategorySection from "./pages/mutual_fund/FundCategorySection";
@@ -627,6 +628,7 @@ useEffect(() => {
             <Route path="/glossary" element={<Glossary />} />
             <Route path="/webinars" element={<Webinars />} />
             <Route path="/surveys" element={<Surveys />} />
+            <Route path="/refer" element={<Refer />} />
             <Route path="/blog/:id" element={<BlogPost />} />
             {/* AMC page ka saara content hardcoded mock tha — AUM growth ki ghadi hui
                 series, placeholder logo, aur fund manager ke invented naam
