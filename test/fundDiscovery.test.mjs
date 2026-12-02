@@ -242,3 +242,21 @@ test("Search 'Others' lists the rest of the platform, Wealth & Protect from the 
   // Others never calls the MF or stock search.
   assert.match(popup, /if \(text\.length < 2 \|\| tag === "Others"\) \{/);
 });
+
+test("QA I65 — Funds Directory: count and sort, data-backed curated rows, filters fold away", () => {
+  const ex = code("../src/pages/mutual_fund/ExploreMF.jsx");
+  assert.match(ex, />Funds Directory</);
+  assert.doesNotMatch(ex, /All Mutual Funds/);
+  assert.match(ex, /schemes" : "scheme"|"scheme" : "schemes"/);
+  // Curated rows run on real server-side category slugs, each with its own small query.
+  assert.match(ex, /collection: "elss"/);
+  assert.match(ex, /collection: "index_funds", sort: "expense:asc"/);
+  assert.match(ex, /useQueries\(\{\s*queries: CURATED\.map/);
+  // "View all" lands on the directory with that category and sort, which the URL effect applies.
+  assert.match(ex, /\?collection=\$\{c\.collection\}/);
+  assert.match(ex, /if \(SORTS\.some\(\(\[v\]\) => v && v === params\.get\("sort"\)\)\) setSort/);
+  // Filters sit in a native collapsible panel that says how many are on.
+  const panel = ex.slice(ex.indexOf("<details"), ex.indexOf("</details>"));
+  assert.match(panel, /<summary[\s\S]*activeFilters/);
+  assert.match(panel, /FILTER_GROUPS\.map/);
+});

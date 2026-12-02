@@ -1,7 +1,7 @@
 import { FaLandmark, FaCoins, FaChartLine, FaChartPie, FaLayerGroup, FaShieldAlt } from "react-icons/fa";
 import { MdChevronRight } from "react-icons/md";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { postApi } from "../../api/api";
 import { useEffect, useMemo, useState } from "react";
 import FundListSkeleton from "../../components/ui/skeleton/main/FundListSkeleton";
@@ -134,6 +134,16 @@ const SORTS = [
   ["name:asc", "Name A-Z"],
 ];
 
+// QA I65 — curated rows above the Funds Directory. Only the rows the catalogue can back with
+// its own data: a SEBI category, ordered by an objective field.
+// ponytail: "Funds for You", "Top Consistent" and "Trending" are left out. They need a
+// suitability match (I66), a rolling-return consistency score and view/order counts, and the
+// catalogue has none of these. Add each row when its data exists.
+const CURATED = [
+  { title: "Tax Saver (ELSS)", collection: "elss", sort: "" },
+  { title: "Low-Cost Index Funds", collection: "index_funds", sort: "expense:asc" },
+];
+
 // Physical stays the platform's default — units sit with the RTA and no demat account is
 // needed, which is what most investors here have — but silently now (Audit #11): no
 // Physical/Demat control or wording reaches the investor.
@@ -215,6 +225,7 @@ const ExploreMF = () => {
     if (!urlKey) return;
     setPage(0);
     setFilters(filtersFromUrl(params));
+    if (SORTS.some(([v]) => v && v === params.get("sort"))) setSort(params.get("sort"));
     if (params.get("view") === "amc_directory") setShowAmcs(true);
     document.getElementById("all-funds")?.scrollIntoView({ behavior: "smooth", block: "start" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,6 +249,15 @@ const ExploreMF = () => {
       }),
     placeholderData: (prev) => prev,
     staleTime: 5 * 60 * 1000,
+  });
+
+  const curated = useQueries({
+    queries: CURATED.map((c) => ({
+      queryKey: ["FUNDS_CURATED", c.collection, c.sort],
+      queryFn: () =>
+        postApi(url, { start: 0, length: 8, ...DEFAULT_FILTERS, category: c.collection, sort: c.sort.split(":")[0] || "", order: c.sort.split(":")[1] || "" }),
+      staleTime: 10 * 60 * 1000,
+    })),
   });
 
   const funds = data?.data?.lists || [];
@@ -320,7 +340,8 @@ const ExploreMF = () => {
     document.getElementById("all-funds")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const narrowed = Boolean(query || sort) || Object.entries(filters).some(([k, v]) => v !== DEFAULT_FILTERS[k]);
+  const activeFilters = Object.entries(filters).filter(([k, v]) => v !== DEFAULT_FILTERS[k]).length;
+  const narrowed = Boolean(query || sort) || activeFilters > 0;
   const clearAll = () => {
     setFilters(DEFAULT_FILTERS);
     setSort("");
@@ -336,6 +357,29 @@ const ExploreMF = () => {
     // Audit #1 — ISIN in the address bar; the exact BSE code rides in router state.
     navigate(fundPath(f.scheme_isin, f.scheme_bse_code), { state: { code: f.scheme_bse_code } });
   };
+
+  // One fund card for every rail on this page.
+  const railCard = (f) => (
+    <button
+      key={`rail-${f.scheme_isin}-${f.scheme_bse_code}`}
+      onClick={() => openFund(f)}
+      className="snap-start shrink-0 w-52 text-left rounded-lg p-4 bg-white dark:bg-[var(--card-bg)] border border-slate-200 dark:border-[var(--border-color)] hover:border-slate-300 dark:hover:border-slate-600 transition"
+    >
+      <AmcMark name={f.name} className="h-9 w-9" />
+      <p className="text-sm font-semibold mt-3 line-clamp-2 min-h-10 text-slate-900 dark:text-[var(--text-primary)]">
+        {titleCase(f.name) || "—"}
+      </p>
+      <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-1 line-clamp-1">{f.scheme_amc_name || "Mutual Fund"}</p>
+      {f.scheme_isin && (
+        <p className="text-[10px] font-mono text-slate-400 dark:text-[var(--text-secondary)] mt-0.5">{f.scheme_isin}</p>
+      )}
+      <FundBadges fund={f} className="mt-2" />
+      <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] mt-3">
+        {navLabel(f, navs)}
+      </p>
+      <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-1">{navDate(f, navs) || ""}</p>
+    </button>
+  );
 
   // Audit #11 — the same targets the fund page's own buttons use: its Invest Now modal (opened
   // on arrival, with the exact code in router state and only the ISIN in the address bar), and
@@ -390,27 +434,7 @@ const ExploreMF = () => {
             <div className="h-44 rounded-2xl bg-slate-100 dark:bg-[var(--white-10)] animate-pulse" />
           ) : (
             <Rail>
-              {funds.slice(0, 8).map((f) => (
-                <button
-                  key={`rail-${f.scheme_isin}-${f.scheme_bse_code}`}
-                  onClick={() => openFund(f)}
-                  className="snap-start shrink-0 w-52 text-left rounded-lg p-4 bg-white dark:bg-[var(--card-bg)] border border-slate-200 dark:border-[var(--border-color)] hover:border-slate-300 dark:hover:border-slate-600 transition"
-                >
-                  <AmcMark name={f.name} className="h-9 w-9" />
-                  <p className="text-sm font-semibold mt-3 line-clamp-2 min-h-10 text-slate-900 dark:text-[var(--text-primary)]">
-                    {titleCase(f.name) || "—"}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-1 line-clamp-1">{f.scheme_amc_name || "Mutual Fund"}</p>
-                  {f.scheme_isin && (
-                    <p className="text-[10px] font-mono text-slate-400 dark:text-[var(--text-secondary)] mt-0.5">{f.scheme_isin}</p>
-                  )}
-                  <FundBadges fund={f} className="mt-2" />
-                  <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] mt-3">
-                    {navLabel(f, navs)}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-1">{navDate(f, navs) || ""}</p>
-                </button>
-              ))}
+              {funds.slice(0, 8).map(railCard)}
             </Rail>
           )}
         </div>
@@ -438,6 +462,21 @@ const ExploreMF = () => {
           </a>
         </aside>
       </div>
+
+      {CURATED.map((c, i) => {
+        const rows = curated[i]?.data?.data?.lists || [];
+        if (!curated[i]?.isLoading && !rows.length) return null;
+        return (
+          <div key={c.collection} className="mb-8">
+            <SectionHead title={c.title} to={`?collection=${c.collection}${c.sort ? `&sort=${c.sort}` : ""}`} />
+            {curated[i].isLoading ? (
+              <div className="h-44 rounded-2xl bg-slate-100 dark:bg-[var(--white-10)] animate-pulse" />
+            ) : (
+              <Rail>{rows.map(railCard)}</Rail>
+            )}
+          </div>
+        );
+      })}
 
       {/* The "Mutual Fund combos" rail was removed on the client's instruction (ticket 9),
           and the /baskets fetch that fed it went with it — it was an authenticated request
@@ -531,7 +570,7 @@ const ExploreMF = () => {
 
       <div id="all-funds" className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-4 scroll-mt-24">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">All Mutual Funds</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Funds Directory</h2>
           {/* Audit #11 — this used to say "Loading catalogue…" whenever nothing matched. */}
           <p className="text-sm text-slate-500 dark:text-[var(--text-secondary)] mt-1">
             {isLoading ? "Loading catalogue…" : `${total.toLocaleString("en-IN")} ${total === 1 ? "scheme" : "schemes"} found`}
@@ -566,7 +605,12 @@ const ExploreMF = () => {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 mb-5">
+      {/* QA I65 — the filters fold away so the directory list starts near the top on a phone. */}
+      <details className="mb-5">
+        <summary className="cursor-pointer select-none mb-3 text-sm font-medium text-slate-700 dark:text-[var(--text-primary)]">
+          Filters{activeFilters ? ` (${activeFilters} active)` : ""}
+        </summary>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {FILTER_GROUPS.map((group) => (
           <fieldset
             key={group.title}
@@ -619,6 +663,7 @@ const ExploreMF = () => {
           </fieldset>
         ))}
       </div>
+      </details>
 
       {/* Kotak Neo ka scheme list: card grid nahi, ek hi container me dense rows
           jo hairline se alag hoti hain. Har row — AMC mark, naam + meta, aur
