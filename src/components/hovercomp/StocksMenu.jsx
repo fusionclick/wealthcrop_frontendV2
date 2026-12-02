@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   ArrowRight,
   TrendingUp,
@@ -12,16 +12,17 @@ import {
 import stockMenu from "../../assets/menu/stockMenu.svg";
 
 import MenuItem from "./MenuItem";
+import { useGatedNavigate } from "./GatedTeaser";
 
 // QA I11 — "Stocks & ETFs", second after Mutual Funds, with the column headings of the
 // client's stocks-etfs-mega-menu mock-up. Only items with a page in the app are listed: the
 // mock-up's Kotak Neo gateway, eCAS equity sync and Equity + MF overlap are not built.
 //
-// One panel for everyone; signed out, a /user/* item lands on the login screen through
-// ProtectRoute, the same as the Explore button always did.
+// One panel for everyone; signed out, a /user/* item opens the "Login to Access" teaser
+// (QA I71, GatedTeaser) instead of a silent bounce to the login screen.
 const StocksMenu = () => {
   const [openMenu, setOpenMenu] = useState(false);
-  const navigate = useNavigate();
+  const { go: navigate, teaser } = useGatedNavigate();
   const location = useLocation();
 
   useEffect(() => {
@@ -175,6 +176,7 @@ const StocksMenu = () => {
           </div>
         </div>
       )}
+      {teaser}
     </div>
   );
 };

@@ -10,13 +10,14 @@ import {
   ShieldCheck,
   FileText,
 } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import moreMenuImg from "../../assets/menu/moreMenu.svg";
 
 import MenuItem from "./MenuItem";
+import { useGatedNavigate } from "./GatedTeaser";
 const MoreMenu = () => {
   const [openMenu, setOpenMenu] = useState(false);
-  const navigate = useNavigate();
+  const { go: navigate, teaser } = useGatedNavigate();
   const location = useLocation();
 
   useEffect(() => {
@@ -206,6 +207,7 @@ const MoreMenu = () => {
           </div>
         </div>
       )}
+      {teaser}
     </div>
   );
 };

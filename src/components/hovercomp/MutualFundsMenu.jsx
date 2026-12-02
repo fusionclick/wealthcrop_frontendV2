@@ -18,6 +18,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import mfMenuImg from "../../assets/menu/fundMenu.svg";
 
 import MenuItem from "./MenuItem";
+import { useGatedNavigate } from "./GatedTeaser";
 import { MF_EXPLORE_PATH } from "../../utils/nodeApi";
 import { MF_CATEGORY_MENU } from "../../utils/mfCollections";
 
@@ -153,7 +154,7 @@ export function SignedInMfSections() {
 
 const MutualFundsMenu = ({ token }) => {
   const [openMenu, setOpenMenu] = useState(false);
-  const navigate = useNavigate();
+  const { go: navigate, teaser } = useGatedNavigate();
   const location = useLocation();
 
   useEffect(() => {
@@ -262,6 +263,7 @@ const MutualFundsMenu = ({ token }) => {
           </div>
         </div>
       )}
+      {teaser}
     </div>
   );
 };
