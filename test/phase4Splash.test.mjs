@@ -37,6 +37,13 @@ test("M1/M5/M6 splash: fixed screen, both taglines, 4.2s rotation that respects 
   assert.match(splash, /prefers-reduced-motion: reduce/);
   assert.match(splash, /pointerIn \|\| focusIn/);
   assert.equal((splash.match(/tagline: "/g) || []).length, 3);
-  assert.match(entry, /className="fixed inset-x-0 top-0 bottom-14 overflow-hidden/);
+  assert.match(entry, /className="fixed inset-0 overflow-hidden/);
   assert.doesNotMatch(entry, /min-h-\[100dvh\]/);
+});
+
+test("report p.33 §1.2: no bottom navigation before login; the action dock mounts only with a token", () => {
+  const app = read("../src/App.jsx");
+  const dock = read("../src/components/BottomHeader.jsx");
+  assert.match(app, /\{token && \(\s*<div className="fixed bottom-0[^"]*">\s*<BottomHeader \/>/);
+  assert.doesNotMatch(dock, /guestTabs|Calculators|Learn|Support/);
 });

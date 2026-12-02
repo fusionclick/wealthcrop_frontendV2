@@ -28,11 +28,11 @@ export default function AppEntry() {
     navigate("/login", { state: { identity: value } });
   };
 
-  // QA M1: one fixed, non-scrolling screen (it stops above the guest bottom nav, 56px, below lg).
+  // QA M1: one fixed, non-scrolling screen, full height (no bottom nav before login, report p.33).
   // Nothing here scrolls the page, so the keyboard cannot shift it; only the compliance footer
   // scrolls inside itself when a short screen has no room for it.
   return (
-    <div className="fixed inset-x-0 top-0 bottom-14 overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white px-4 pt-4 text-blue-950 lg:bottom-0 dark:bg-none dark:bg-[var(--app-bg)] dark:text-gray-100">
+    <div className="fixed inset-0 overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white px-4 pt-4 text-blue-950 dark:bg-none dark:bg-[var(--app-bg)] dark:text-gray-100">
       <div className="mx-auto flex h-full max-w-md flex-col gap-2">
         <header className="flex shrink-0 flex-col items-center text-center">
           <img src={logo} alt="Wealthcrop" className="h-10 w-auto" />

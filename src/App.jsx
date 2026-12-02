@@ -706,12 +706,11 @@ useEffect(() => {
       )}
 
       {/*  BOTTOM SPACER (mobile only, matches BottomHeader height) */}
-      {/* Signed-out visitors get it too (guest tabs), except on the one-viewport onboarding screens. */}
-      {/* /app is a fixed screen that already stops above the nav; a spacer there only adds a page scroll (QA M1). */}
-      {!appEntry && (token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && <div className="h-[72px] lg:hidden" />}
+      {/* Client report p.33 §1.2 — signed-in only: no bottom navigation before login. */}
+      {!appEntry && token && <div className="h-[72px] lg:hidden" />}
 
       {/* ================= FIXED BOTTOM HEADER (MOBILE) ================= */}
-      {(token || !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p))) && (
+      {token && (
         <div className="fixed bottom-0 left-0 w-full z-50 lg:hidden">
           <BottomHeader />
         </div>

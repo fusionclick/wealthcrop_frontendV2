@@ -3,26 +3,13 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { PiChartLineUpFill } from "react-icons/pi";
 import { FaChartPie, FaShoppingBasket } from "react-icons/fa";
 import { MdReceiptLong } from "react-icons/md";
-import { HiUser, HiHome, HiCalculator, HiAcademicCap, HiLifebuoy, HiArrowRightOnRectangle } from "react-icons/hi2";
-import { useSelector } from "react-redux";
+import { HiUser } from "react-icons/hi2";
 
-// Signed-out visitors (the Android app's first screens) only get public pages. Login opens
-// /app, the app's own start screen, rather than the chrome-free /login.
-const guestTabs = [
-  { key: "home", label: "Home", icon: <HiHome size={20} />, path: "/" },
-  { key: "calculators", label: "Calculators", icon: <HiCalculator size={20} />, path: "/calculators" },
-  { key: "learn", label: "Learn", icon: <HiAcademicCap size={20} />, path: "/learning-centre" },
-  { key: "support", label: "Support", icon: <HiLifebuoy size={20} />, path: "/support" },
-  { key: "login", label: "Login", icon: <HiArrowRightOnRectangle size={20} />, path: "/app" },
-];
-
-const isGuestActive = (path, pathname) =>
-  path === "/" ? pathname === "/" : pathname.startsWith(path) || (path === "/calculators" && pathname.startsWith("/calculator/"));
-
+// Client report p.33 §1.2 — the App Action Dock mounts ONLY after sign-in (App.jsx renders this
+// only with a token); signed-out visitors get no bottom navigation at all.
 const BottomHeader = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { token } = useSelector((state) => state.auth);
 
   // ✅ Route-based active detection
   // const isActive = (key) => {
@@ -87,8 +74,8 @@ const BottomHeader = () => {
       "
     >
       <div className="flex justify-around items-center h-full px-1">
-        {(token ? tabs : guestTabs).map((tab) => {
-          const active = token ? isActive(tab.key) : isGuestActive(tab.path, pathname);
+        {tabs.map((tab) => {
+          const active = isActive(tab.key);
 
           return (
             <button
