@@ -2,6 +2,7 @@
 import { FiShare2 } from "react-icons/fi";
 import { AiOutlineStar } from "react-icons/ai";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
 import DonutChart, { sliceColor } from "../../components/DonutChart";
 import MFChart from "../../components/chart/MFChart";
 import MutualFundInvestPage from "./MutualFundInvestPage";
@@ -86,6 +87,8 @@ const FundDetails = () => {
   const code = codeParam || location.state?.code || fundCodeFor(isin) || undefined;
   const option = new URLSearchParams(location.search).get("option") || undefined;
   const navigate = useNavigate();
+  // The mobile tab bar exists only when signed in (report p.33), so the dock sits on it or on the edge.
+  const { token } = useSelector((state) => state.auth);
   const [mode, setMode] = useState("sip");
   const [sipAmt, setSipAmt] = useState(5000);
   const [lumpAmt, setLumpAmt] = useState(10000);
@@ -1253,7 +1256,7 @@ const pctOf = (key) => {
           mobile tab bar), Start SIP in green on the right. Same rules as before: a Direct plan
           gets the reason and no buy action (Compliance #31); SIP only where BSE allows it.
           QA I58 — no Redeem here: redemption starts from the Combined Portfolio. */}
-      <div className="fixed inset-x-0 bottom-[56px] lg:bottom-0 z-40 border-t border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+      <div className={`fixed inset-x-0 ${token ? "bottom-[56px]" : "bottom-0"} lg:bottom-0 z-40 border-t border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]`}>
         <div className="max-w-3xl mx-auto flex items-center justify-end gap-2">
           {direct ? (
             <p className="flex-1 px-3 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">

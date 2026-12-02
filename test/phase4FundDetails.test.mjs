@@ -10,7 +10,8 @@ const fd = readFileSync(new URL("../src/pages/mutual_fund/FundDetails.jsx", impo
   .replace(/^\s*\/\/.*$/gm, "");
 
 test("I57: one fixed bottom dock — Basket, Invest Lumpsum, then a green Start SIP on the right", () => {
-  const start = fd.indexOf('className="fixed inset-x-0 bottom-[56px] lg:bottom-0');
+  // On the tab bar when signed in; on the screen edge before login, which has no tab bar (p.33).
+  const start = fd.indexOf('className={`fixed inset-x-0 ${token ? "bottom-[56px]" : "bottom-0"} lg:bottom-0');
   assert.ok(start > 0, "no fixed dock above the mobile tab bar");
   const dock = fd.slice(start, fd.indexOf("Start SIP", start) + 20);
   const order = ["{DIRECT_NOT_OFFERED}", "<AddToBasket", "Invest Lumpsum", "bg-emerald-600", "Start SIP"].map((s) => dock.indexOf(s));
