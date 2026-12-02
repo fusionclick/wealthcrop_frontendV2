@@ -9,6 +9,7 @@ import MutualFundInvestPage from "./MutualFundInvestPage";
 import Riskometer from "../../components/Riskometer";
 import { DIRECT_NOT_OFFERED, isDirectPlan, TxnBadges } from "../../components/FundBadges";
 import AddToBasket from "../../components/AddToBasket";
+import SmartEvaluation from "../../components/mutual_fund/SmartEvaluation";
 import { getApi, postApi } from "../../api/api";
 import { useQuery } from "@tanstack/react-query";
 import FundDetailsPageSkeleton from "../../components/ui/skeleton/main/FundDetailsPageSkeleton";
@@ -991,6 +992,11 @@ const pctOf = (key) => {
             </table>
           </div>
         )}
+      </Section>
+
+      {/* QA I66 — find similar funds, and check this one against the investor's risk profile. */}
+      <Section title="Smart Evaluation">
+        <SmartEvaluation fund={fundsList} />
       </Section>
 
       <Section title="Peer Comparison & Benchmarks">
