@@ -5,7 +5,7 @@ import { usePlatformSettings } from "../hooks/usePlatformSettings";
 export default function AmcMark({ name, className = "h-11 w-11" }) {
   const [broken, setBroken] = useState(false);
   const { data: settings } = usePlatformSettings();
-  const src = amcLogoUrl(name, settings?.scheme_media);
+  const src = amcLogoUrl(name, settings?.scheme_media, settings?.amc_logos);
   if (!src || broken) {
     return (
       <div

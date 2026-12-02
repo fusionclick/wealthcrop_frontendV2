@@ -140,3 +140,13 @@ test("an index page shows no fund-house logo", () => {
 test("report p.22: the document fallback is the client's SEBI master page", () => {
   assert.equal(SEBI_SID_REGISTER, "https://www.sebi.gov.in/filings/mutual-funds.html");
 });
+
+test("QA B6 — an AMC logo covers every scheme of that AMC; the scheme logo is the fallback", () => {
+  const amcs = [{ amc: "ICICI", logo_url: "https://x.test/icici.png" }, { amc: "ICICI Prudential", logo_url: "https://x.test/ipru.png" }];
+  const media = [{ scheme_name: "HDFC Flexi Cap Fund", logo_url: "https://x.test/scheme.png" }];
+  assert.equal(amcLogoUrl("ICICI Prudential Bluechip Fund", [], amcs), "https://x.test/ipru.png");
+  assert.equal(amcLogoUrl("ICICI Securities Fund", [], amcs), "https://x.test/icici.png");
+  assert.equal(amcLogoUrl("ICICIX Fund", [], amcs), "");
+  assert.equal(amcLogoUrl("HDFC Flexi Cap Fund", media, amcs), "https://x.test/scheme.png");
+  assert.equal(amcLogoUrl("ICICI Fund", [], [{ amc: "ICICI", logo_url: "http://x.test/a.png" }]), "");
+});
