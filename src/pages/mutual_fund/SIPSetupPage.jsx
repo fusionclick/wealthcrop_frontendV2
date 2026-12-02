@@ -136,6 +136,10 @@ const SIPSetupPage = () => {
   const endBeforeStart = Boolean(endDate) && Date.parse(endDate) <= Date.parse(startDate);
 
   const [loading, setLoading] = useState(false);
+  // Step-Up SIP. BSE has no step-up field on sxp_register; it is a top-up on the registered SIP
+  // (Node /topupXsp, the same call Manage SIPs makes), sent right after registration. Blank = off.
+  const [stepUp, setStepUp] = useState("");
+  const [stepUpFreq, setStepUpFreq] = useState("y");
   // Ticket 22: a SIP is a purchase instruction repeated, so it carries the same
   // acknowledgement. The server refuses /xspRegister without it.
   const disc = useDisclaimers();
@@ -240,13 +244,22 @@ const SIPSetupPage = () => {
       const res = await postApiWithToken(url, payload);
       if (res) {
         toastSuccess("SIP registered successfully!");
+        const d = res?.data || {};
+        const regNo = String(d.reg_no ?? d.sxp_id ?? d.lists?.[0]?.reg_no ?? d.items?.[0]?.reg_no ?? "");
+        if (Number(stepUp) > 0) {
+          // The SIP stands either way; a failed step-up is said plainly and can be added later.
+          const top = regNo
+            ? await postApiWithToken(nodeUrl("/topupXsp"), { data: { reg_no: regNo, amount: Number(stepUp), freq: stepUpFreq, acknowledged: disc.acked } })
+            : null;
+          if (top) toastSuccess(`Step-up of ₹${Number(stepUp).toLocaleString("en-IN")} added.`);
+          else toastError("The SIP is registered, but the step-up was not added. Add it from Manage SIPs → Top-Up.");
+        }
         // Paid by the mandate it named — there is nothing left to authorise.
         if (activeMandate && useMandate) {
           navigate("/mutual_fund/manage-sip");
           return;
         }
-        const d = res?.data || {};
-        setRegisteredRegNo(String(d.reg_no ?? d.sxp_id ?? d.lists?.[0]?.reg_no ?? d.items?.[0]?.reg_no ?? ""));
+        setRegisteredRegNo(regNo);
         // The e-NACH mandate used to be fired here, silently, inside an empty catch: a
         // standing bank authorisation created as a side effect of buying, with the limit
         // never shown. §2 row 5 requires an explicit act, so the investor is asked.
@@ -419,6 +432,34 @@ const SIPSetupPage = () => {
               {endBeforeStart && (
                 <p className="text-xs text-red-500 mt-1">The end date has to come after the start date.</p>
               )}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="sip-step-up" className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Step-Up amount (₹, optional)</label>
+              <input
+                id="sip-step-up"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                value={stepUp}
+                placeholder="e.g. 500"
+                onChange={(e) => setStepUp(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]"
+              />
+            </div>
+            <div>
+              <label htmlFor="sip-step-up-freq" className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Step-Up every</label>
+              <select
+                id="sip-step-up-freq"
+                value={stepUpFreq}
+                onChange={(e) => setStepUpFreq(e.target.value)}
+                disabled={!(Number(stepUp) > 0)}
+                className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)] disabled:opacity-50"
+              >
+                <option value="y">Year</option>
+                <option value="h">Six months</option>
+              </select>
             </div>
           </div>
         </div>

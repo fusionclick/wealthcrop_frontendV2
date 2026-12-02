@@ -217,3 +217,16 @@ test("sip-setup with no fund sends you to pick one instead of posting an empty s
   // The per-fund route must still be able to render, so the guard cannot key off state alone.
   assert.doesNotMatch(src, /if \(!location\.state\?\.fund\) navigate\(/);
 });
+
+test("Step-Up SIP on setup: an optional top-up sent to /topupXsp right after registering", () => {
+  const s = fs.readFileSync(new URL("../src/pages/mutual_fund/SIPSetupPage.jsx", import.meta.url), "utf8");
+  assert.match(s, /id="sip-step-up"/);
+  assert.match(s, /<option value="y">Year<\/option>/);
+  const reg = s.slice(s.indexOf("const handleRegister"), s.indexOf("setRegisteredRegNo(regNo)"));
+  // Only when asked for, only with a reg_no, after the registration succeeded, under the same acknowledgement.
+  assert.match(reg, /if \(Number\(stepUp\) > 0\)/);
+  assert.match(reg, /nodeUrl\("\/topupXsp"\), \{ data: \{ reg_no: regNo, amount: Number\(stepUp\), freq: stepUpFreq, acknowledged: disc\.acked \} \}/);
+  assert.ok(reg.indexOf("/topupXsp") > reg.indexOf("SIP registered successfully"), "step-up must follow a successful registration");
+  // A failed step-up never hides that the SIP itself exists.
+  assert.match(reg, /The SIP is registered, but the step-up was not added/);
+});
