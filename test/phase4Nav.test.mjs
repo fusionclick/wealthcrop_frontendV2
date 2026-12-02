@@ -102,3 +102,9 @@ test("I11: Wealth & Protect has FDs/Bonds/SGB, NPS, Insurance and Credit, all be
   }
   assert.doesNotMatch(JSON.stringify(WEALTH_PROTECT), /\d+(\.\d+)?\s*%/, "a yield claim crept in");
 });
+
+test("report p.9/p.14: the menu names the Wealthcrop Asset Navigator, never the old Planner label", () => {
+  const src = readCode("../src/components/hovercomp/MoreMenu.jsx");
+  assert.match(src, /title="Wealthcrop Asset Navigator"/);
+  assert.doesNotMatch(src, /Asset Allocation Planner/);
+});

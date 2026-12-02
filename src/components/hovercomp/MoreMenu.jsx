@@ -102,8 +102,8 @@ const MoreMenu = () => {
 
                   <MenuItem
                     icon={Bot}
-                    title="Asset Allocation Planner"
-                    desc="Rule-based rebalancing across market cycles."
+                    title="Wealthcrop Asset Navigator"
+                    desc="Rule-based portfolio rebalancing to maintain optimal risk-adjusted diversification across market cycles."
                     onClick={() => navigate("/advisor")}
                   />
 
