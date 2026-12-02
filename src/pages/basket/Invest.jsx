@@ -37,7 +37,9 @@ export default function Invest({ baskets }) {
   const [plan, setPlan] = useState(null);
   const [failed, setFailed] = useState(false);
   const [mins, setMins] = useState({});
-  const [amount, setAmount] = useState(5000);
+  // Client report p.25 — no fixed ₹5000 default: the field starts at this basket's own minimum
+  // once the funds' minimums are known (effect below), and is never overwritten after that.
+  const [amount, setAmount] = useState("");
   const [placing, setPlacing] = useState(false);
   const [outcome, setOutcome] = useState(null);
   const [paying, setPaying] = useState(false);
@@ -97,6 +99,9 @@ export default function Invest({ baskets }) {
   const short = legs.filter((l) => l.min > 0 && l.amount < l.min);
   // Client 2026-10-09 — the smallest amount every fund can take its share of (min ÷ weight).
   const minimum = basketMinimum(legs);
+  useEffect(() => {
+    if (minimum > 0) setAmount((a) => (a === "" ? minimum : a));
+  }, [minimum]);
 
   const invest = async () => {
     const ready = validateInvestorReady(investor);
