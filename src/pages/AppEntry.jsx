@@ -6,7 +6,7 @@ import { MdFingerprint } from "react-icons/md";
 import { usePlatformSettings } from "../hooks/usePlatformSettings";
 import { isMobile } from "../utils/FormSchema";
 import { z } from "zod";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo-splash.svg";
 import DistributorIdentity from "../components/DistributorIdentity";
 import AppSplash from "../components/AppSplash";
 import ResetPin from "./ResetPin";
@@ -142,7 +142,7 @@ export default function AppEntry() {
     <div className="fixed inset-0 overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white px-4 pt-4 text-blue-950 dark:bg-none dark:bg-[var(--app-bg)] dark:text-gray-100">
       <div className="mx-auto flex h-full max-w-md flex-col gap-2">
         <header className="flex shrink-0 flex-col items-center text-center">
-          <img src={logo} alt="Wealthcrop" className="h-10 w-auto" />
+          <img src={logo} alt="Wealthcrop" className="h-11 w-auto" />
         </header>
 
         <AppSplash cagr={CAGR} />

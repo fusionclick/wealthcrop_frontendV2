@@ -18,3 +18,11 @@ test("M8: Forgot PIN on the start screen emails an OTP and reuses the ResetPin f
   assert.match(src, /VITE_FORGET_PIN\}`, \{ email: value \}/);
   assert.match(src, /<ResetPin email=\{forgotEmail\}/);
 });
+
+test("M4: the start screen shows the splash logo (white Wealth, sky-to-emerald crop, glowing arrow)", () => {
+  assert.match(src, /import logo from "\.\.\/assets\/logo-splash\.svg";/);
+  const svg = fs.readFileSync(new URL("../src/assets/logo-splash.svg", import.meta.url), "utf8");
+  assert.match(svg, /<tspan fill="#ffffff">Wealth<\/tspan><tspan fill="url\(#crop\)">crop<\/tspan>/);
+  assert.match(svg, /stop-color="#38bdf8"[\s\S]*stop-color="#10b981"/);
+  assert.match(svg, /filter="url\(#glow\)"/);
+});
