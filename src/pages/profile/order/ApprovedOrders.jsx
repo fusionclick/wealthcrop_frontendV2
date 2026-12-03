@@ -164,7 +164,7 @@ export default function ApprovedOrders({ onPlaced }) {
             </div>
           ))}
           {/* One acknowledgement covers the click, the same notices every checkout shows. */}
-          <OrderDisclaimers {...disc} schemes={ready} />
+          <OrderDisclaimers {...disc} orderType={new Set(ready.map((r) => r.kind)).size === 1 ? ready[0].kind : undefined} schemes={ready} />
         </>
       )}
       {recent.map((r) => (

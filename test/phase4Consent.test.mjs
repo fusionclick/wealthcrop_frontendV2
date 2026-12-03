@@ -21,8 +21,6 @@ test("I40: the consent sentence names the order type, single vs basket, and the 
   const checkouts = {
     "src/pages/mutual_fund/MutualFundInvestPage.jsx": "lumpsum",
     "src/pages/mutual_fund/SIPSetupPage.jsx": "sip",
-    "src/pages/mutual_fund/RedeemMF.jsx": "redeem",
-    "src/pages/mutual_fund/SwitchMF.jsx": "switch",
     "src/pages/mutual_fund/SpreadInvest.jsx": "spread",
     "src/pages/basket/Invest.jsx": "lumpsum",
     "src/components/sip/ManageSipPage.jsx": "sip_modify",
@@ -30,7 +28,14 @@ test("I40: the consent sentence names the order type, single vs basket, and the 
   for (const [file, type] of Object.entries(checkouts)) {
     assert.match(read(file), new RegExp(`<OrderDisclaimers[\\s\\S]{0,40}orderType="${type}"`), `${file} does not say it is a ${type}`);
   }
-  assert.match(read("src/pages/profile/order/ApprovedOrders.jsx"), /orderType=\{row\.kind\}/);
+  // A scheduled withdrawal or transfer says SWP / STP, not a one-off redemption or switch.
+  assert.match(read("src/pages/mutual_fund/RedeemMF.jsx"), /<OrderDisclaimers \{\.\.\.disc\} orderType=\{sched\.on \? "swp" : "redeem"\}/);
+  assert.match(read("src/pages/mutual_fund/SwitchMF.jsx"), /<OrderDisclaimers \{\.\.\.disc\} orderType=\{sched\.on \? "stp" : "switch"\}/);
+  // Single-fund pages pass their scheme, so its riskometer (when BSE has one) is named.
+  assert.match(read("src/pages/mutual_fund/MutualFundInvestPage.jsx"), /orderType="lumpsum" schemes=\{fundsList \? \[fundsList\] : \[\]\}/);
+  const approved = read("src/pages/profile/order/ApprovedOrders.jsx");
+  assert.match(approved, /orderType=\{row\.kind\}/);
+  assert.match(approved, /orderType=\{new Set\(ready\.map\(\(r\) => r\.kind\)\)\.size === 1 \? ready\[0\]\.kind : undefined\}/);
 });
 
 test("I41: the ELSS line appears only when an ELSS scheme is in the order", () => {

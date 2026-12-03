@@ -334,7 +334,7 @@ const SwitchMF = () => {
 
             <SxpSchedule {...sched} amount={amount} />
 
-            <OrderDisclaimers {...disc} orderType="switch" schemes={selectedDest ? [selectedDest] : []} />
+            <OrderDisclaimers {...disc} orderType={sched.on ? "stp" : "switch"} schemes={selectedDest ? [selectedDest] : []} />
 
             <div className="flex gap-3">
               <button onClick={() => navigate(-1)} className="flex-1 py-3 rounded-lg border">Cancel</button>

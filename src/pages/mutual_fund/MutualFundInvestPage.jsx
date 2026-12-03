@@ -253,7 +253,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
           </p>
         )}
 
-        <OrderDisclaimers {...disc} orderType="lumpsum" />
+        <OrderDisclaimers {...disc} orderType="lumpsum" schemes={fundsList ? [fundsList] : []} />
 
         <div className="flex gap-3">
           <button
