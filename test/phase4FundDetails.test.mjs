@@ -55,6 +55,8 @@ test("I61: one Performance & Return Calculator card with three tabs", () => {
 
 test("I63: no 'not uploaded' / 'not published' placeholders", () => {
   assert.doesNotMatch(fd, /has not been uploaded|have not been published|Portfolio &amp; Top Holdings/);
+  assert.doesNotMatch(fd, /Not disclosed by the exchange|No IDCW declarations|Source link unavailable|Verification date unavailable/);
+  assert.match(fd, /\{dividends\.length > 0 \? \(/);
   assert.match(fd, /\{factsheet \? \(\s*<Section title="Monthly Factsheet">/);
 });
 

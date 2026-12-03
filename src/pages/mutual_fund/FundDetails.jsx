@@ -1051,7 +1051,8 @@ const pctOf = (key) => {
             <p className="mt-1 mb-3 text-xs text-[var(--text-secondary)]">Expense ratio is inclusive of GST.</p>
             <KeyValues
               rows={[
-                ["Exit load", fmtExitLoad(fundsList?.exitLoad) || "Not disclosed by the exchange."],
+                // QA I63: no "not disclosed" placeholder; the row is simply left out.
+                ...(fmtExitLoad(fundsList?.exitLoad) ? [["Exit load", fmtExitLoad(fundsList?.exitLoad)]] : []),
                 ["Stamp duty", "0.005% (from July 1st, 2020)"],
               ]}
             />
@@ -1198,17 +1199,14 @@ const pctOf = (key) => {
           for any IDCW plan, saying plainly that there is nothing recorded. A growth plan has
           no IDCW by definition and still renders nothing, which is right rather than a gap.
           `payout` is the backend's own field: "IDCW Payout" / "IDCW Reinvestment" / "Growth". */}
-      {dividends.length > 0 || String(fundsList?.payout || "").startsWith("IDCW") ? (
+      {/* QA I63 (client, after 7.12): no empty-state placeholder on the investor page, so the
+          section shows only once declarations exist. */}
+      {dividends.length > 0 ? (
         <Section title="Dividend History">
           <p className="text-xs text-[var(--text-secondary)] mb-4">
             IDCW declared by the AMC. Past distributions are not a promise of future ones.
             If a new disclosure is unavailable, the last recorded declarations remain visible with their verification dates; NAV drops are never treated as dividends.
           </p>
-          {dividends.length === 0 ? (
-            <p className="text-sm text-[var(--text-secondary)]">
-              No IDCW declarations have been recorded for this plan yet.
-            </p>
-          ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
@@ -1232,15 +1230,14 @@ const pctOf = (key) => {
                     </td>
                     <td className="py-2 text-right capitalize text-[var(--text-secondary)]">{d.kind}</td>
                     <td className="py-2 pl-3 text-xs text-[var(--text-secondary)]">
-                      {d.source_url ? <a className="underline" href={d.source_url} target="_blank" rel="noopener noreferrer">AMC declaration</a> : "Source link unavailable"}
-                      <br />{d.confirmed_at ? fmtDate(d.confirmed_at) : "Verification date unavailable"}
+                      {d.source_url ? <a className="underline" href={d.source_url} target="_blank" rel="noopener noreferrer">AMC declaration</a> : null}
+                      {d.confirmed_at && <><br />{fmtDate(d.confirmed_at)}</>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          )}
         </Section>
       ) : null}
 
