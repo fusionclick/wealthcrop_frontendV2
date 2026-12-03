@@ -62,11 +62,14 @@ test("the PAN lock warning follows the server, not pan_verified", () => {
   assert.match(src, /\{panLocked && editing &&/);
 });
 
-test("QA 7.3 — Profile → Bank Account opens the KYC bank step with the saved account", () => {
+test("QA 7.3 / I15 — Profile → Bank Accounts manages the banks; the KYC bank step still opens prefilled", () => {
   const profile = readFileSync("src/pages/Profile.jsx", "utf8");
   const kyc = readFileSync("src/components/kyc/KYC.jsx", "utf8");
-  // Both Profile surfaces (desktop sidebar and mobile list) link to it.
-  assert.equal(profile.match(/\/kyc\?step=bank/g)?.length, 2);
+  // QA I15 replaced the single KYC-step link: both Profile surfaces (desktop sidebar and
+  // mobile list) open the Bank Accounts page, which links back to the KYC step when empty.
+  assert.match(profile, /\{ name: "Bank Accounts", path: "banks" \}/);
+  assert.match(profile, /to: "\/profile\/banks"/);
+  assert.match(readFileSync("src/pages/profile/BankAccounts.jsx", "utf8"), /\/kyc\?step=bank/);
   assert.match(profile, /return res\.data\?\.data;/, "Profile and KYC share the same cached investor object");
   assert.match(kyc, /searchParams\.get\("step"\) === "bank"/);
   // Opened once, before the kyc_steps early return (an investor can have a bank on file with

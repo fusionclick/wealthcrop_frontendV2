@@ -38,6 +38,7 @@ import AccountForm from "./pages/profile/AccountForm";
 import Explore from "./pages/stocks/Explore";
 import Watchlist from "./pages/stocks/Watchlist";
 import NomineeDetails from "./pages/profile/NomineeDetails";
+import BankAccounts from "./pages/profile/BankAccounts";
 import DataRights from "./pages/profile/DataRights";
 import UserOrder from "./pages/profile/order/UserOrder";
 import MutualFundOrder from "./pages/profile/order/MutualFundOrder";
@@ -482,6 +483,7 @@ useEffect(() => {
                   <Route path="change-pin" element={<ChangePin />} />
                   <Route path="report-activity" element={<ReportActivity />} />
                   <Route path="nominee_details" element={<NomineeDetails />} />
+                  <Route path="banks" element={guard(<BankAccounts />)} />
                   {/* SRS "Compliance" — GDPR access, portability and erasure. */}
                   <Route path="data" element={guard(<DataRights />)} />
                   <Route path="account-forms" element={<AccountForm />} />
@@ -503,6 +505,7 @@ useEffect(() => {
                     path="/profile/nominee_details"
                     element={<NomineeDetails />}
                   />
+                  <Route path="/profile/banks" element={guard(<BankAccounts />)} />
                   <Route path="/profile/data" element={guard(<DataRights />)} />
                   <Route
                     path="/profile/account-forms"

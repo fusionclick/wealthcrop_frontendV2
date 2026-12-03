@@ -54,9 +54,8 @@ const Profile = () => {
     { name: "Change Password", path: "change-password" },
     { name: "Change PIN", path: "change-pin" },
     { name: "Nominee Details", path: "nominee_details" },
-    // QA 7.3 — one bank account per investor, edited on the KYC bank step (there is no
-    // delete: BSE's UCC needs a bank on file, so removing the only one would break orders).
-    { name: "Bank Account", path: "/kyc?step=bank" },
+    // QA I15 — several banks: add, edit, delete (never the last one) and set the primary.
+    { name: "Bank Accounts", path: "banks" },
     // SRS "Compliance" — GDPR access, portability and erasure.
     { name: "Your Data & Privacy", path: "data" },
   ];
@@ -369,9 +368,9 @@ const email = current?.email
     label: "Nominee Details",
   },
   {
-    to: "/kyc?step=bank",
+    to: "/profile/banks",
     icon: <Landmark size={18} />,
-    label: "Bank Account",
+    label: "Bank Accounts",
   },
             ].map((item, i) => (
               <Link
