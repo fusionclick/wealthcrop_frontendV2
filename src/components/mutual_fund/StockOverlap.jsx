@@ -59,18 +59,18 @@ export default function StockOverlap({ rows = [], run, onRun }) {
 
       {result && result.checked >= 2 && (
         <div className="mt-4 grid md:grid-cols-2 gap-6 text-sm">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-xs font-semibold text-slate-500 mb-2">Fund pairs, most overlap first</h3>
             <ul className="space-y-1">
               {result.pairs.slice(0, 8).map((p) => (
                 <li key={`${p.a}|${p.b}`} className="flex justify-between gap-3">
-                  <span className="truncate text-[var(--text-primary)]">{p.a} + {p.b}</span>
+                  <span className="min-w-0 text-[var(--text-primary)]">{p.a} + {p.b}</span>
                   <span className={`shrink-0 font-semibold ${p.pct >= 50 ? "text-red-600" : p.pct >= 25 ? "text-amber-600" : "text-emerald-600"}`}>{p.pct}%</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-xs font-semibold text-slate-500 mb-2">Stocks held by more than one fund</h3>
             {result.stocks.length === 0 ? (
               <p className="text-slate-500">None — your funds hold different stocks.</p>
