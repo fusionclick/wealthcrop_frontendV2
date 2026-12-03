@@ -51,7 +51,8 @@ export default function ProfileDocuments({ userData, refetch }) {
 
   // The two the KYC wizard asks for, offered here whenever they are missing. Adding one never
   // changes anything that was verified, so it is allowed after KYC too.
-  const missing = ["pan", "aadhaar"].filter((t) => !rows.some((r) => r.type === t));
+  // QA B17 â€” bank proof and the signed AOF too, so Admin â†’ Investor â†’ Documents has them.
+  const missing = ["pan", "aadhaar", "bank_proof", "aof"].filter((t) => !rows.some((r) => r.type === t));
 
   const control = (type, meta = {}) =>
     type === "aadhaar" ? (

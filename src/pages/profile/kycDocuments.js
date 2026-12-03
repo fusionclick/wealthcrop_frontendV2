@@ -14,6 +14,8 @@ export const DOC_LABELS = {
   driving_licence: "Driving licence",
   selfie: "Selfie video",
   signature: "Signature",
+  bank_proof: "Bank proof (cancelled cheque or statement)",
+  aof: "Signed account opening form (AOF)",
 };
 
 /** The newest row per type + side. */
