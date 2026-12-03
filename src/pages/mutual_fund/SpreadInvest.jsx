@@ -298,6 +298,7 @@ export default function SpreadInvest() {
     const ready = validateInvestorReady(investorData);
     if (ready) return toastError(ready);
     if (errors.length) return toastError(errors[0]);
+    if (!disc.ready) return toastError("Tick the declaration above before placing the orders.");
     if (staggered && !freshLiquid && !source) return toastError("Choose the holding the money should transfer out of.");
     if (staggered && freshLiquid && !liquid) return toastError("Choose the liquid fund to buy first.");
     if (staggered && freshLiquid && Number(total) < (Number(liquid.minLumpsum) || 0)) {
@@ -653,7 +654,7 @@ export default function SpreadInvest() {
 
           <button
             type="button"
-            disabled={submitting || errors.length > 0 || !picked.length}
+            disabled={submitting || !disc.ready || errors.length > 0 || !picked.length}
             onClick={submit}
             className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >

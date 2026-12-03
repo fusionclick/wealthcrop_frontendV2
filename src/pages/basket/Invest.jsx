@@ -220,7 +220,7 @@ export default function Invest({ baskets }) {
           <button
             type="button"
             onClick={sendOtp}
-            disabled={sendingOtp}
+            disabled={sendingOtp || !disc.ready}
             className="px-4 py-2 rounded-lg border border-blue-600 text-blue-700 dark:text-blue-400 text-sm font-medium disabled:opacity-50"
           >
             {sendingOtp ? "Sending…" : otpSent ? "Resend OTP" : "Send OTP"}
