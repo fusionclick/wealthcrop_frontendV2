@@ -77,7 +77,7 @@ test("I11: Stocks & ETFs has the mock-up's columns and no F&O", () => {
 test("I11: Markets & Insights appears once, with the mock-up's four columns", () => {
   const src = readCode("../src/components/hovercomp/MoreMenu.jsx");
   const headings = [...src.matchAll(/<h3[^>]*>\s*([^<]+?)\s*<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(headings, ["Research Tools", "Market Pulse", "Academy &amp; Blogs", "Investor Support"]);
+  assert.deepEqual(headings, ["Analysis Tools", "Market Pulse", "Academy &amp; Blogs", "Investor Support"]);
   // No FD, NPS, loan or insurance product in this menu — they live under Wealth & Protect.
   assert.doesNotMatch(src, /fd-calculator|nps|insurance|loan/i);
 });

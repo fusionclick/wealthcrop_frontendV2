@@ -74,7 +74,7 @@ const MoreMenu = () => {
 
                 <p className="text-sm leading-relaxed mb-4
                               text-slate-600 dark:text-gray-400">
-                  Market news, research tools, investor education and
+                  Market news, analysis tools, investor education and
                   support in one place.
                 </p>
 
@@ -95,11 +95,11 @@ const MoreMenu = () => {
               {/* ========= RIGHT MENU GRID ========= */}
               <div className="grid grid-cols-4 gap-6 text-sm">
 
-                {/* Research Tools */}
+                {/* Analysis Tools */}
                 <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
                   <div>
                     <h3 className="font-semibold text-blue-950 dark:text-gray-100">
-                      Research Tools
+                      Analysis Tools
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-gray-400">Asset Allocation &amp; Tax Analytics</p>
                   </div>
