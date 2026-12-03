@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { postApiWithToken } from "../../api/api";
 import { casHoldingPayload, markCasDuplicates, nameDiffers, nodeUrl } from "../../utils/nodeApi";
+import { titleCase } from "../../utils/schemeName";
 
 const CAS_URL = () => nodeUrl(import.meta.env.VITE_CAS_IMPORT || "/cas/import");
 const MAX_MB = 20;
@@ -230,7 +231,7 @@ const CasImport = ({ open, onClose, existing = [], onSave, onDone }) => {
                 className="mt-1 shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{row.matched_name || row.scheme_name}</p>
+                <p className="text-sm font-medium truncate">{titleCase(row.matched_name || row.scheme_name)}</p>
                 <p className="text-xs text-slate-500 dark:text-[var(--text-secondary)]">
                   {row.units} units
                   {Number(row.nav) > 0 ? ` · NAV ₹${Number(row.nav).toFixed(2)}` : " · NAV —"}

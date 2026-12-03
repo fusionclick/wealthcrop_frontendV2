@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { History, RefreshCw } from "lucide-react";
 import { postApiWithToken } from "../../api/api";
 import { isSell, nodeUrl, orderIsFinal, orderTypeLabel, orderTypeTone } from "../../utils/nodeApi";
+import { titleCase } from "../../utils/schemeName";
 
 /**
  * Every order this UCC has placed, whatever happened to it.
@@ -200,7 +201,7 @@ const OrdersMF = () => {
                 <p className="font-medium text-sm leading-snug line-clamp-2 text-slate-900 dark:text-[var(--text-primary)]">
                   {/* Audit #1 — a missing name falls back to the ISIN, never the BSE code
                       (the server fills a nameless row's scheme_name with the code itself). */}
-                  {(o.scheme_name !== o.scheme_bse_code && o.scheme_name) || o.scheme_isin || "Unnamed scheme"}
+                  {titleCase((o.scheme_name !== o.scheme_bse_code && o.scheme_name) || "") || o.scheme_isin || "Unnamed scheme"}
                 </p>
                 {/* QA 3.7 — the type was printed raw here, so BSE's "R" sat in grey 11px
                     text next to a plain rupee figure and a redemption read like a purchase.

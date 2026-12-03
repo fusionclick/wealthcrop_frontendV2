@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import { nodeUrl, mapXspToSip, xspItems, holdingMatchesScheme, navLooksPlausible } from "../../utils/nodeApi";
 import { useNavMap, liveNav } from "../../utils/navSocket";
 import { sipXirr } from "../../utils/xirr";
+import { titleCase } from "../../utils/schemeName";
 
 const SIPs = () => {
   const navigate = useNavigate();
@@ -112,7 +113,7 @@ const SIPs = () => {
                   key={sip.id}
                   className="rounded-xl border border-slate-200 dark:border-[var(--border-color)] p-5 bg-white dark:bg-[var(--card-bg)]"
                 >
-                  <h3 className="font-semibold text-sm dark:text-[var(--text-primary)]">{sip.schemeName}</h3>
+                  <h3 className="font-semibold text-sm dark:text-[var(--text-primary)]">{titleCase(sip.schemeName)}</h3>
                   <p className="text-xs text-slate-500 dark:text-[var(--text-secondary)] mt-1">{sip.category}</p>
                   <div className="mt-3 flex justify-between text-sm">
                     <span>₹{sip.sipAmount.toLocaleString()} / {sip.frequency}</span>

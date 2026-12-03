@@ -6,6 +6,7 @@ import { toastError, toastSuccess } from "../../utils/notifyCustom";
 import { nodeUrl, mapXspToSip, xspItems } from "../../utils/nodeApi";
 import { ordinal } from "../../utils/sipDates";
 import { SXP_LABEL } from "../../utils/sxp";
+import { titleCase } from "../../utils/schemeName";
 
 /**
  * Tickets 17 and 18 — see and stop a running SWP or STP.
@@ -168,7 +169,7 @@ const ManageSxpPage = ({ type = "swp" }) => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium text-gray-800 dark:text-[var(--text-primary)] text-sm truncate">
-                      {row.schemeName}
+                      {titleCase(row.schemeName)}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-[var(--text-secondary)] mt-1">
                       ₹{row.sipAmount.toLocaleString("en-IN")} · {row.frequency} · {ordinal(row.sipDay)} · next{" "}

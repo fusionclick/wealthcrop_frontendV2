@@ -4,7 +4,7 @@ import { toastError, toastSuccess } from "../../utils/notifyCustom";
 import { useSelector } from "react-redux";
 import { nodeUrl, mapXspToSip, xspItems, holdingMatchesScheme } from "../../utils/nodeApi";
 import { allowedDays, FALLBACK_SIP_DAYS, nextOccurrence, ordinal, smartDefaultDay } from "../../utils/sipDates";
-import { fmtExitLoad } from "../../utils/schemeName";
+import { fmtExitLoad, titleCase } from "../../utils/schemeName";
 import OrderDisclaimers, { useDisclaimers } from "../mutual_fund/OrderDisclaimers";
 
 const SIP_HISTORY_PLACEHOLDER = [];
@@ -443,7 +443,7 @@ const ManageSipPage = () => {
                 {/* Left: Scheme Info */}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] truncate">
-                    {sip.schemeName}
+                    {titleCase(sip.schemeName)}
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5">
                     {sip.category}
@@ -609,7 +609,7 @@ const ManageSipPage = () => {
                     <td className="px-4 py-2">{row.date}</td>
                     <td className="px-4 py-2">
                       <span className="text-[11px] text-slate-900 dark:text-[var(--text-primary)]">
-                        {row.schemeName}
+                        {titleCase(row.schemeName)}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-right">
@@ -785,7 +785,7 @@ const CancelSipModal = ({ sip, onClose, onConfirm }) => {
         <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mb-3">
           Once cancelled, future installments for{" "}
           <span className="font-medium text-slate-800 dark:text-[var(--text-primary)]">
-            {sip.schemeName}
+            {titleCase(sip.schemeName)}
           </span>{" "}
           will not be deducted. You can always start a new SIP later.
         </p>
@@ -901,7 +901,7 @@ const TopUpSipModal = ({ sip, onClose, onConfirm }) => {
       <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-[var(--card-bg)] rounded-2xl shadow-lg p-5">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] mb-1">Top up this SIP</h2>
         <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mb-3">
-          Increase what you invest in <span className="font-medium text-slate-800 dark:text-[var(--text-primary)]">{sip.schemeName}</span> over
+          Increase what you invest in <span className="font-medium text-slate-800 dark:text-[var(--text-primary)]">{titleCase(sip.schemeName)}</span> over
           time. Your current SIP of ₹{sip.sipAmount.toLocaleString("en-IN")} stays as it is; the top-up is
           added on top of it.
         </p>
@@ -1033,7 +1033,7 @@ const ModifySipPage = ({ sip, onBack, onSave }) => {
         <div className="bg-white dark:bg-[var(--card-bg)] rounded-2xl shadow-sm border border-slate-200 dark:border-[var(--border-color)] p-4 mb-4">
           <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mb-1">Modifying SIP in</p>
           <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">
-            {sip.schemeName}
+            {titleCase(sip.schemeName)}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-1">{sip.category}</p>
         </div>
