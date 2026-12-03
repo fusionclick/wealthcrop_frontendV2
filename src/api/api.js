@@ -104,10 +104,10 @@ export const getApi = async (url) => {
   }
 };
 
-export const getApiWithToken = async (url) => {
+export const getApiWithToken = async (url, { silent } = {}) => {
   const headers = authHeaders();
   if (!headers) {
-    toastError("User not authenticated");
+    if (!silent) toastError("User not authenticated");
     return null;
   }
 
@@ -115,7 +115,7 @@ export const getApiWithToken = async (url) => {
     const response = await api.get(url, { headers });
     return response;
   } catch (error) {
-    toastError(error.response?.data?.message || "API Error");
+    if (!silent) toastError(error.response?.data?.message || "API Error");
     return null;
   }
 };

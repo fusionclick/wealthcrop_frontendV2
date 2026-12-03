@@ -91,6 +91,8 @@ export const toggleMfWatchlist = (item) => {
   const idx = list.findIndex((f) => f.isin === item.isin && String(f.code) === String(item.code));
   const next = idx >= 0 ? list.filter((_, i) => i !== idx) : [...list, item];
   localStorage.setItem(MF_WATCHLIST_KEY, JSON.stringify(next));
+  // QA I36 — the same change on the server's copy, so it reaches the investor's other devices.
+  import("./mfWatchlistSync.js").then((m) => m.syncHeart(item, idx < 0)).catch(() => {});
   return idx < 0;
 };
 
