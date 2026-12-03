@@ -195,13 +195,6 @@ const WatchlistMF = () => {
                         <button type="button" className="px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-sm" onClick={() => navigate(fundPath(item.isin, item.code))}>
                           Buy
                         </button>
-                        <button
-                          type="button"
-                          className="px-3 py-1.5 rounded-lg bg-orange-500 text-white text-sm"
-                          onClick={() => navigate("/mutual_fund/redeem", { state: { isin: item.isin, code: item.code, scheme_bse_code: item.code } })}
-                        >
-                          Sell
-                        </button>
                         {doc.lists.length > 1 && (
                           <select
                             value=""

@@ -161,17 +161,8 @@ export default function HoldingSheet({
           >
             Invest more
           </button>
-          {isInternal ? (
-            <button
-              type="button"
-              onClick={() =>
-                navigate("/mutual_fund/redeem", { state: { scheme_bse_code: code, code, isin } })
-              }
-              className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium"
-            >
-              Redeem
-            </button>
-          ) : (
+          {/* QA I58: Redeem lives only on the Combined Portfolio tab. */}
+          {!isInternal && (
             onRemove && (
               <button
                 type="button"

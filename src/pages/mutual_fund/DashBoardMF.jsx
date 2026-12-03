@@ -405,6 +405,7 @@ const DashBoardMF = () => {
                         they opened an empty picker for a fund the investor had already
                         chosen. Each carries the scheme and folio, so the target page opens
                         filled in. */}
+                    {/* QA I58: Redeem lives only on the Combined Portfolio tab. */}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -415,18 +416,6 @@ const DashBoardMF = () => {
                         }}
                       >
                         Invest more
-                      </button>
-                      <button
-                        type="button"
-                        className="text-[11px] px-3 py-1 rounded-md border border-red-600 text-red-600 dark:text-red-400 font-medium hover:bg-red-50 dark:hover:bg-red-500/10"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate("/mutual_fund/redeem", {
-                            state: { scheme_bse_code: fund.scheme_bse_code, code: fund.scheme_bse_code },
-                          });
-                        }}
-                      >
-                        Redeem
                       </button>
                       <button
                         type="button"

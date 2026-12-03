@@ -46,15 +46,17 @@ test("the investments page offers history, not three buttons that go backwards",
   assert.match(dash, /Order history/);
 });
 
-test("redeem and switch stay reachable, on the fund they act on", () => {
+test("switch stays on the fund it acts on; redeem only on Combined Portfolio (QA I58)", () => {
   const dash = read("src/pages/mutual_fund/DashBoardMF.jsx");
   const sheet = read("src/components/mutual_fund/HoldingSheet.jsx");
 
   // Both carry the scheme so the target page opens filled in, never blank.
   assert.match(dash, /navigate\("\/mutual_fund\/switch", \{\s*state: \{/);
   assert.match(sheet, /navigate\("\/mutual_fund\/switch", \{/);
-  assert.match(dash, /navigate\("\/mutual_fund\/redeem", \{/);
-  assert.match(sheet, /navigate\("\/mutual_fund\/redeem", \{/);
+  assert.match(read("src/pages/mutual_fund/CombinedMF.jsx"), /navigate\("\/mutual_fund\/redeem", \{\s*state: \{ scheme_bse_code/);
+  for (const f of [dash, sheet, read("src/pages/mutual_fund/WatchlistMF.jsx")]) {
+    assert.doesNotMatch(f, /navigate\("\/mutual_fund\/redeem"/);
+  }
 
   // Switch is internal-only: an externally bought holding has no BSE folio to switch out of.
   assert.match(sheet, /isInternal && \(/);
