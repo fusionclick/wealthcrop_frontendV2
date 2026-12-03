@@ -30,3 +30,13 @@ test("QA I52: the Orders page asks the server for one filtered page and pages by
   assert.match(page, /type="date" value=\{filters\.to\}/);
   assert.match(page, /setFilter\("q", search\.trim\(\)\)/);
 });
+
+test("QA I52: All Orders (where checkout lands) also asks Laravel for one filtered page", () => {
+  const page = readFileSync("src/pages/profile/order/MutualFundOrder.jsx", "utf8");
+  assert.match(page, /new URLSearchParams\(\{ per_page: PAGE_SIZE, page, \.\.\.Object\.fromEntries/);
+  assert.match(page, /setTotal\(Number\(res\?\.data\?\.meta\?\.total \?\? items\.length\)\)/);
+  assert.match(page, /\}, \[reloadKey, filters, page\]\);/);
+  assert.match(page, /const setFilter = \(key, value\) => \{\s*setPage\(1\);/);
+  for (const status of ["pending", "completed", "rejected", "cancelled"]) assert.match(page, new RegExp(`\\["${status}", `));
+  assert.match(page, /setFilter\("q", search\.trim\(\)\)/);
+});

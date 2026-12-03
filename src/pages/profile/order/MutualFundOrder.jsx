@@ -35,8 +35,23 @@ export const orderState = (status) => {
  * react-query key. The Orders tab (OrdersMF.jsx) now keys ["mfOrderHistory", ucc, filters,
  * page], so the two no longer share one cache entry; the cancel below still refreshes both.
  */
+// QA I52 — Laravel filters and pages this list (BseOrderController::getOrder with per_page).
+const PAGE_SIZE = 20;
+const STATUSES = [["", "All statuses"], ["pending", "Pending"], ["completed", "Completed"], ["rejected", "Rejected"], ["cancelled", "Cancelled"]];
+const NO_FILTERS = { status: "", from: "", to: "", q: "" };
+const FIELD = "px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] text-xs text-slate-700 dark:text-[var(--text-primary)]";
+
 const MutualFundOrder = () => {
   const [funds, setFunds] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [page, setPage] = useState(1);
+  const setFilter = (key, value) => {
+    setPage(1);
+    setFilters((f) => ({ ...f, [key]: value }));
+  };
+  const filtered = Object.values(filters).some(Boolean);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { data: investorData } = useSelector((state) => state.investorData);
@@ -55,10 +70,13 @@ const MutualFundOrder = () => {
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const url = laravelUrl(import.meta.env.VITE_GET_FUNDLIST);
-        const res = await getApiWithToken(url);
+        const qs = new URLSearchParams({ per_page: PAGE_SIZE, page, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) });
+        const res = await getApiWithToken(`${laravelUrl(import.meta.env.VITE_GET_FUNDLIST)}?${qs}`);
         const items = res?.data?.data;
-        if (Array.isArray(items)) setFunds(items);
+        if (Array.isArray(items)) {
+          setFunds(items);
+          setTotal(Number(res?.data?.meta?.total ?? items.length));
+        }
       } catch (_) {
         /* silent */
       } finally {
@@ -66,7 +84,7 @@ const MutualFundOrder = () => {
       }
     };
     fetchOrders();
-  }, [reloadKey]);
+  }, [reloadKey, filters, page]);
 
   // BSE unreachable leaves `liveOrders` empty, and then the stored status stands rather
   // than every row blanking out.
@@ -104,7 +122,33 @@ const MutualFundOrder = () => {
   return (
     <div className="bg-white min-h-[400px] rounded-xl shadow-sm p-6 dark:bg-[var(--card-bg)]">
       <ApprovedOrders onPlaced={() => setReloadKey((k) => k + 1)} />
-      {rows.length === 0 ? (
+      {(filtered || total > PAGE_SIZE) && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFilter("q", search.trim());
+          }}
+          className="flex flex-wrap items-center gap-2 mb-4"
+        >
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search scheme" aria-label="Search by scheme" className={`${FIELD} flex-1 min-w-[160px]`} />
+          <select value={filters.status} onChange={(e) => setFilter("status", e.target.value)} aria-label="Status" className={FIELD}>
+            {STATUSES.map(([v, label]) => (
+              <option key={v} value={v}>{label}</option>
+            ))}
+          </select>
+          <input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilter("from", e.target.value)} aria-label="From date" className={FIELD} />
+          <input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilter("to", e.target.value)} aria-label="To date" className={FIELD} />
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium">Search</button>
+          {filtered && (
+            <button type="button" onClick={() => { setSearch(""); setPage(1); setFilters(NO_FILTERS); }} className="text-xs font-medium text-slate-600 dark:text-[var(--text-secondary)] hover:underline">
+              Clear
+            </button>
+          )}
+        </form>
+      )}
+      {rows.length === 0 && filtered ? (
+        <p className="py-10 text-center text-sm text-gray-500 dark:text-[var(--text-secondary)]">No orders match these filters.</p>
+      ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[350px] text-center px-6 dark:bg-[var(--card-bg)]">
           <img src={emptymutual} alt="No Mutual Funds" className="w-56 md:w-64 lg:w-80 mb-4 object-contain" />
           <h2 className="text-2xl font-semibold text-blue-950 dark:text-[var(--text-primary)]">No Mutual Fund Orders</h2>
@@ -177,6 +221,16 @@ const MutualFundOrder = () => {
               ))}
             </tbody>
           </table>
+          {total > PAGE_SIZE && (
+            <div className="flex items-center justify-between gap-3 mt-4 text-xs text-slate-500 dark:text-[var(--text-secondary)]">
+              <span>{(page - 1) * PAGE_SIZE + 1}–{Math.min(total, page * PAGE_SIZE)} of {total} orders</span>
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[var(--border-color)] disabled:opacity-40">Previous</button>
+                <span>Page {page} of {Math.ceil(total / PAGE_SIZE)}</span>
+                <button type="button" disabled={page >= Math.ceil(total / PAGE_SIZE)} onClick={() => setPage((p) => p + 1)} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[var(--border-color)] disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
