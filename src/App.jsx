@@ -28,6 +28,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import Dashboard from "./components/DashBoard";
 import OldHeader from "./components/OldHeader";
 import ProtectRoute from "./components/ProtectRoute";
+import { LoginTeaser } from "./components/hovercomp/LoginTeaser";
 import MFDashboard from "./components/MFDashboard";
 import { useDispatch, useSelector } from "react-redux";
 import BasicDetails from "./pages/profile/BasicDetails";
@@ -302,7 +303,8 @@ const StockDetails = lazy(() => import("./components/StockDetails"));
   //
   // Deliberately a function returning an element, not a component: a component declared in
   // this scope is a new type on every render, which would remount the whole page under it.
-  const guard = (element) => (token ? element : <Navigate to="/login" replace />);
+  // QA I71 — a guest gets the teaser page; its "Login to Access" goes to /login.
+  const guard = (element) => (token ? element : <LoginTeaser />);
   // QA I76 — sign-in, sign-up and the investor area always run on the app host. A guarded page
   // opened on the marketing host has no session there, so guard() sends it to /login, and this
   // sends /login across.

@@ -7,8 +7,10 @@ const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("gated menu items open a blurred teaser with Login to Access for guests", async () => {
   const t = read("../src/components/hovercomp/GatedTeaser.jsx");
-  assert.match(t, />\s*Login to Access\s*</);
-  assert.match(t, /blur-sm/);
+  const panel = read("../src/components/hovercomp/LoginTeaser.jsx");
+  assert.match(panel, />\s*Login to Access\s*</);
+  assert.match(panel, /blur-sm/);
+  assert.match(t, /<TeaserPanel/);
   assert.match(t, /if \(!token && GATED\.test\(p\)\) return setPath\(p\);/);
   // GATED matches exactly what App.jsx protects.
   const GATED = /^\/(user\/|reports$|advisor$)/;
@@ -22,4 +24,14 @@ test("gated menu items open a blurred teaser with Login to Access for guests", a
     assert.match(s, /const \{ go: navigate, teaser \} = useGatedNavigate\(\);/, m);
     assert.match(s, /\{teaser\}/, m);
   }
+});
+
+test("I71: every other way into a signed-in page shows the same teaser page, not a bounce to /login", () => {
+  const app = read("../src/App.jsx");
+  assert.match(app, /const guard = \(element\) => \(token \? element : <LoginTeaser \/>\);/);
+  const protect = read("../src/components/ProtectRoute.jsx");
+  assert.match(protect, /redirect === "\/login" \? <LoginTeaser \/> : <Navigate to=\{redirect\} \/>/);
+  const t = read("../src/components/hovercomp/LoginTeaser.jsx");
+  assert.match(t, /export function LoginTeaser\(\)[\s\S]*<TeaserPanel onLogin=\{\(\) => navigate\("\/login"\)\} \/>/);
+  assert.match(t, /onClick=\{onLogin\}/);
 });

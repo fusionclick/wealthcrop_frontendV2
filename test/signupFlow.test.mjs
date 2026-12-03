@@ -112,7 +112,8 @@ test("signup asks for no phone number", async () => {
 // so a logged-out visitor got the page and only the API refused.
 test("investor-data routes are gated at the route, not just by the API", () => {
   const app = read("src/App.jsx");
-  assert.match(app, /const guard = \(element\) => \(token \? element : <Navigate to="\/login" replace \/>\)/);
+  // A guest gets the "Login to Access" teaser page (QA I71), never the page itself.
+  assert.match(app, /const guard = \(element\) => \(token \? element : <LoginTeaser \/>\)/);
   for (const path of ["/kyc", "/portfolio", "/goals", "/reports", "/advisor", "/user/approvals", "/risk"]) {
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     assert.match(app, new RegExp(esc(`path="${path}" element={guard(`)), `${path} must be guarded`);
