@@ -125,6 +125,10 @@ const Support = () => {
             Existing investors: <a className="font-medium text-blue-700 dark:text-blue-400" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             {" · "}New investors: <a className="font-medium text-blue-700 dark:text-blue-400" href={`mailto:${INVEST_EMAIL}`}>{INVEST_EMAIL}</a>
           </p>
+          {/* QA I32 — the support page links to the community. */}
+          <p className="text-gray-600 text-sm dark:text-[var(--text-secondary)]">
+            Or ask other investors in the <Link to="/community" className="font-medium text-blue-700 dark:text-blue-400">Community</Link>.
+          </p>
         </div>
       </div>
 
