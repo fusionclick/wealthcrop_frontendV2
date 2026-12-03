@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { HiOutlineLockClosed, HiOutlineMail } from "react-icons/hi";
 import { usePlatformSettings } from "../hooks/usePlatformSettings";
 import { isMobile } from "../utils/FormSchema";
@@ -8,6 +8,8 @@ import { z } from "zod";
 import logo from "../assets/logo.png";
 import DistributorIdentity from "../components/DistributorIdentity";
 import AppSplash from "../components/AppSplash";
+import { postApi } from "../api/api";
+import { login } from "../redux/authenticationSlice";
 
 // The Android app opens here (NativeAndroid MainActivity). Login/signup first; after that the
 // investor is in the same web screens as everyone else, so this page only routes.
@@ -20,6 +22,12 @@ export default function AppEntry() {
   const [mobile, setMobile] = useState("");
   const [useEmail, setUseEmail] = useState(false);
   const [error, setError] = useState("");
+  // QA M8 — PAN + the 4-digit app PIN set after the first login (the client spec calls it M-PIN).
+  const [panMode, setPanMode] = useState(false);
+  const [pan, setPan] = useState("");
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const dispatch = useDispatch();
   // Report p.34 §1.5 — mobile (+91) first, but only once the server can send the SMS; until
   // MSG91 is configured the screen stays on email, which works today.
   const { data: settings } = usePlatformSettings();
@@ -28,8 +36,24 @@ export default function AppEntry() {
   if (token) return <Navigate to="/user/mutual_fund" replace />;
 
   // ponytail: hands off to the existing OTP login (it takes an email or a verified mobile).
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (panMode) {
+      if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return setError("Enter your 10-character PAN, e.g. ABCDE1234F");
+      if (!/^\d{4}$/.test(pin)) return setError("Enter your 4-digit PIN");
+      setBusy(true);
+      const res = await postApi(`${import.meta.env.VITE_URL}/login-pan`, { pan, pin });
+      setBusy(false);
+      if (!res?.status || !res?.token) return setPin("");
+      // Same session the OTP login leaves; the PIN was just entered, so the app lock is satisfied.
+      localStorage.setItem("username", res.data?.name ?? "");
+      localStorage.setItem("email", res.data?.email ?? "");
+      localStorage.setItem("Kstatus", res.data?.kyc_status ?? "");
+      localStorage.setItem("pin_set", "true");
+      localStorage.setItem("pin_expiry", Date.now() + 30 * 60 * 1000);
+      dispatch(login(res.token));
+      return navigate("/user/mutual_fund", { replace: true });
+    }
     if (mobileMode) {
       if (!isMobile(mobile)) return setError("Enter your 10-digit mobile number");
       return navigate("/login", { state: { identity: mobile } });
@@ -40,6 +64,11 @@ export default function AppEntry() {
   };
   const switchMode = () => {
     setUseEmail((v) => !v);
+    setError("");
+  };
+  const togglePan = () => {
+    setPanMode((v) => !v);
+    setPin("");
     setError("");
   };
 
@@ -59,7 +88,46 @@ export default function AppEntry() {
           <h1 className="sr-only">Get started</h1>
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-2">
-            {mobileMode ? (
+            {panMode ? (
+            <>
+            <label htmlFor="app-pan" className="text-sm font-medium text-slate-700 dark:text-gray-300">
+              PAN
+            </label>
+            <input
+              id="app-pan"
+              value={pan}
+              onChange={(e) => {
+                setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10));
+                setError("");
+              }}
+              autoComplete="off"
+              autoCapitalize="characters"
+              placeholder="ABCDE1234F"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "app-email-error" : undefined}
+              className="no-glass w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base uppercase tracking-wider text-blue-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-100 placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+            />
+            <label htmlFor="app-pin" className="text-sm font-medium text-slate-700 dark:text-gray-300">
+              PIN
+            </label>
+            <input
+              id="app-pin"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+              value={pin}
+              onChange={(e) => {
+                setPin(e.target.value.replace(/\D/g, "").slice(0, 4));
+                setError("");
+              }}
+              placeholder="4-digit PIN"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "app-email-error" : undefined}
+              className="no-glass w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base tracking-[0.5em] text-blue-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-100 placeholder:tracking-normal placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+            />
+            </>
+            ) : mobileMode ? (
             <>
             <label htmlFor="app-mobile" className="text-sm font-medium text-slate-700 dark:text-gray-300">
               Mobile number
@@ -117,14 +185,18 @@ export default function AppEntry() {
             )}
             <button
               type="submit"
-              className="mt-2 rounded-2xl bg-blue-700 py-3 text-base font-semibold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,0.6)] transition hover:bg-blue-800 active:scale-[0.98]"
+              disabled={busy}
+              className="mt-2 rounded-2xl bg-blue-700 py-3 text-base font-semibold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,0.6)] transition hover:bg-blue-800 active:scale-[0.98] disabled:opacity-60"
             >
-              Login with OTP
+              {panMode ? (busy ? "Signing in…" : "Login with PIN") : "Login with OTP"}
             </button>
           </form>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-medium">
-            {settings?.sms_otp_enabled === true && (
+            <button type="button" onClick={togglePan} className="text-blue-700 hover:underline dark:text-blue-400">
+              {panMode ? "Login with OTP" : "PAN & PIN"}
+            </button>
+            {!panMode && settings?.sms_otp_enabled === true && (
               <button type="button" onClick={switchMode} className="text-blue-700 hover:underline dark:text-blue-400">
                 {useEmail ? "Use mobile number" : "Continue with Email"}
               </button>
