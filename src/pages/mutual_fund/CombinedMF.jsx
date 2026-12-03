@@ -8,6 +8,7 @@ import { laravelUrl, nodeUrl, mergePortfolio, combinePortfolio, fundBuyPath } fr
 import { useNavMap, liveNav } from "../../utils/navSocket";
 import { ensureExternalNav } from "../../utils/externalNav";
 import FundDashboardSkeleton from "../../components/ui/skeleton/main/FundDashboardSkeleton";
+import { titleCase } from "../../utils/schemeName"; // QA I31
 
 const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#6366f1"];
 const money = (n) => n == null ? "—" : `₹${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -223,7 +224,7 @@ const CombinedMF = () => {
               const body = (
                 <>
                   <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">{r.name}</p>
+                    <p className="font-medium text-sm truncate">{titleCase(r.name)}</p>
                     <div className="flex flex-wrap items-center gap-1 mt-1">
                       {r.sources.map((s) => (
                         <SourceTag key={s} source={s} />
