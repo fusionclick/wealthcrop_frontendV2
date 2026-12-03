@@ -368,7 +368,8 @@ export default function Advisor() {
               Wealthcrop Asset Navigator
             </h1>
             <p className="text-xs text-slate-500 dark:text-[#94a3b8]">
-              A few questions, then a plan you can change.
+              {/* QA B28 — the PR doc's MFD-compliant module name, under the client's 2026-10-09 title. */}
+              Goal-Based Asset Allocation Engine. A few questions, then a plan you can change.
             </p>
           </div>
           {Object.keys(answers).length > 0 && (
