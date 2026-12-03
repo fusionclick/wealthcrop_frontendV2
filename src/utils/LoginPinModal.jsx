@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import { logout } from "../redux/authenticationSlice";
 import { clearPushToken } from "../api/notifications";
 import ResetPin from "../pages/ResetPin";
+import { biometricEnabled, unlockBiometric } from "./biometric";
 
 // PIN gate: jiska PIN nahi hai usay pehle set karwao, warna verify karo.
 const PIN_IS_SET = () => localStorage.getItem("pin_set") === "true";
@@ -98,6 +99,18 @@ function LoginPinModal({ onSuccess }) {
     }
   };
 
+  // ================= FINGERPRINT (QA M8, Android app) =================
+  // The app keeps the PIN of the account that turned fingerprint login on; it only fills
+  // the PIN in for that same account.
+  const handleFingerprint = async () => {
+    const saved = await unlockBiometric();
+    if (!saved) return;
+    if (String(saved.email).toLowerCase() !== String(email).toLowerCase()) {
+      return setError("Fingerprint login is set up for another account. Enter your PIN.");
+    }
+    handleVerifyPin(String(saved.pin).split(""));
+  };
+
   // ================= FORGOT PIN =================
   const handleSendOtp = async () => {
     const url = `${import.meta.env.VITE_URL}${import.meta.env.VITE_FORGET_PIN}`;
@@ -180,6 +193,16 @@ function LoginPinModal({ onSuccess }) {
 
             {error && (
               <p className="text-red-500 text-center mb-3">{error}</p>
+            )}
+
+            {biometricEnabled() && (
+              <button
+                type="button"
+                onClick={handleFingerprint}
+                className="w-full mb-3 rounded-lg border border-blue-700 py-2 text-sm font-medium text-blue-700 dark:border-blue-400 dark:text-blue-400"
+              >
+                Use fingerprint
+              </button>
             )}
 
             <button

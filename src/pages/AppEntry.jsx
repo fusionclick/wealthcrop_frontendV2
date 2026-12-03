@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { HiOutlineLockClosed, HiOutlineMail } from "react-icons/hi";
+import { MdFingerprint } from "react-icons/md";
 import { usePlatformSettings } from "../hooks/usePlatformSettings";
 import { isMobile } from "../utils/FormSchema";
 import { z } from "zod";
@@ -9,8 +10,10 @@ import logo from "../assets/logo.png";
 import DistributorIdentity from "../components/DistributorIdentity";
 import AppSplash from "../components/AppSplash";
 import ResetPin from "./ResetPin";
-import { toastSuccess } from "../utils/notifyCustom";
+import { toastError, toastSuccess } from "../utils/notifyCustom";
+import axios from "axios";
 import { postApi } from "../api/api";
+import { biometricAvailable, biometricEnabled, clearBiometric, enableBiometric, unlockBiometric } from "../utils/biometric";
 import { saveSession } from "../utils/session";
 
 // The Android app opens here (NativeAndroid MainActivity). Login/signup first; after that the
@@ -40,23 +43,61 @@ export default function AppEntry() {
 
   if (token) return <Navigate to="/user/mutual_fund" replace />;
 
+  // PAN + PIN login, typed or read back by the fingerprint (QA M8).
+  const loginWithPan = async (pan, pin, viaFingerprint = false) => {
+    setBusy(true);
+    // axios directly (not postApi): a 401 has to be told apart from a lockout or no network.
+    const res = await axios
+      .post(`${import.meta.env.VITE_URL}/login-pan`, { pan, pin })
+      .then((r) => r.data)
+      .catch((err) => {
+        toastError(err.response?.data?.message || "Something went wrong");
+        return { failed: err.response?.status };
+      });
+    setBusy(false);
+    if (!res?.status || !res?.token) {
+      setPin("");
+      // The saved PIN was refused, so it was reset since: stop offering the fingerprint.
+      if (viaFingerprint && res?.failed === 401) {
+        clearBiometric();
+        setPan(pan);
+        setPanMode(true);
+        setError("Your PIN has changed. Log in with PAN & PIN to turn fingerprint login on again.");
+      }
+      return;
+    }
+    // Android app: after a typed PIN works, offer the fingerprint once (a cancel is remembered).
+    if (!viaFingerprint && biometricAvailable() && !biometricEnabled() && !localStorage.getItem("biometric_declined")) {
+      const on = await enableBiometric({ pan, pin, email: res.data?.email ?? "" });
+      if (!on) localStorage.setItem("biometric_declined", "1");
+    }
+    localStorage.setItem("username", res.data?.name ?? "");
+    localStorage.setItem("email", res.data?.email ?? "");
+    localStorage.setItem("Kstatus", res.data?.kyc_status ?? "");
+    // The session every other login leaves (account list, current account for the PIN lock);
+    // res.pin_set is true and the PIN was just entered, so the app lock is satisfied.
+    saveSession(res, dispatch);
+    navigate("/user/mutual_fund", { replace: true });
+  };
+  const fingerprintLogin = async () => {
+    setError("");
+    const saved = await unlockBiometric();
+    if (saved) return loginWithPan(saved.pan, saved.pin, true);
+    // A newly added fingerprint turns it off (the app clears the saved PIN).
+    if (!biometricEnabled()) {
+      setPanMode(true);
+      setError("Fingerprint login is off. Log in with PAN & PIN to turn it on again.");
+    }
+  };
+  const fingerprintOn = biometricEnabled();
+
   // ponytail: hands off to the existing OTP login (it takes an email or a verified mobile).
   const submit = async (e) => {
     e.preventDefault();
     if (panMode) {
       if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return setError("Enter your 10-character PAN, e.g. ABCDE1234F");
       if (!/^\d{4}$/.test(pin)) return setError("Enter your 4-digit PIN");
-      setBusy(true);
-      const res = await postApi(`${import.meta.env.VITE_URL}/login-pan`, { pan, pin });
-      setBusy(false);
-      if (!res?.status || !res?.token) return setPin("");
-      localStorage.setItem("username", res.data?.name ?? "");
-      localStorage.setItem("email", res.data?.email ?? "");
-      localStorage.setItem("Kstatus", res.data?.kyc_status ?? "");
-      // The session every other login leaves (account list, current account for the PIN lock);
-      // res.pin_set is true and the PIN was just entered, so the app lock is satisfied.
-      saveSession(res, dispatch);
-      return navigate("/user/mutual_fund", { replace: true });
+      return loginWithPan(pan, pin);
     }
     if (mobileMode) {
       if (!isMobile(mobile)) return setError("Enter your 10-digit mobile number");
@@ -212,6 +253,17 @@ export default function AppEntry() {
             >
               {panMode ? (busy ? "Signing in…" : "Login with PIN") : "Login with OTP"}
             </button>
+            {fingerprintOn && (
+              <button
+                type="button"
+                onClick={fingerprintLogin}
+                disabled={busy}
+                className="flex items-center justify-center gap-2 rounded-2xl border border-blue-700 py-3 text-base font-semibold text-blue-700 disabled:opacity-60 dark:border-blue-400 dark:text-blue-400"
+              >
+                <MdFingerprint className="text-2xl" aria-hidden="true" />
+                Login with fingerprint
+              </button>
+            )}
           </form>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-medium">
