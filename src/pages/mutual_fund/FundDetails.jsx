@@ -16,6 +16,7 @@ import FundDetailsPageSkeleton from "../../components/ui/skeleton/main/FundDetai
 import { fundCodeFor, fundPath, fundSipPath, isMfSaved, nodeUrl, toggleMfWatchlist } from "../../utils/nodeApi";
 import { toastSuccess } from "../../utils/notifyCustom";
 import { titleCase, fmtAge, fmtDate, fmtRatio, fmtExitLoad } from "../../utils/schemeName";
+import AmcMark from "../../components/AmcMark";
 
 const fmtPct = (v) => (v == null || Number.isNaN(Number(v)) ? "—" : `${Number(v).toFixed(2)}%`);
 const inr = (v) => (v == null || Number.isNaN(Number(v)) ? "—" : `₹${Number(v).toLocaleString("en-IN")}`);
@@ -441,9 +442,8 @@ const pctOf = (key) => {
 
     {/* LOGO + TITLE */}
     <div className="flex items-start gap-4 flex-1 min-w-0">
-      <div className="w-16 h-16 rounded-xl shadow bg-emerald-600 text-white flex items-center justify-center text-2xl font-bold">
-        {(fundsList?.logoText || fundsList?.name || "F").charAt(0).toUpperCase()}
-      </div>
+      {/* QA B6: the AMC's logo, set once per AMC in admin, as on Explore. */}
+      <AmcMark name={fundsList?.name} className="w-16 h-16" />
 
       <div className="flex-1 min-w-0">
 

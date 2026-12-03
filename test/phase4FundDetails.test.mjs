@@ -67,3 +67,8 @@ test("I64 + I23: Peer Comparison has Trailing Returns and Expense & Ratios, and 
   assert.match(fd, /topPeers/);
   assert.doesNotMatch(fd, /sharpe|sortino|alpha|\bbeta\b|volatility|standard deviation|std\.? ?dev/i);
 });
+
+test("B6: the fund page header shows the per-AMC logo, not a letter avatar", () => {
+  assert.match(fd, /<AmcMark name=\{fundsList\?\.name\}/);
+  assert.doesNotMatch(fd, /logoText \|\| fundsList\?\.name \|\| "F"/);
+});
