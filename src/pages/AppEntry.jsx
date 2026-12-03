@@ -95,7 +95,7 @@ export default function AppEntry() {
                 id="app-email"
                 type="email"
                 inputMode="email"
-                autoComplete="email"
+                autoComplete="off"
                 autoCapitalize="none"
                 value={email}
                 onChange={(e) => {
