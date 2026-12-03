@@ -106,6 +106,13 @@ export default function Goals() {
     enabled: !!ucc,
   });
 
+  // QA I21 — the curated goal-based baskets a goal can be invested through.
+  const { data: goalBaskets = [] } = useQuery({
+    queryKey: ["goalBaskets"],
+    queryFn: () => getApiWithToken(api("/baskets")),
+    select: (res) => (Array.isArray(res?.data?.data) ? res.data.data : []).filter((b) => b.is_curated && b.kind === "goal_based"),
+  });
+
   const holdings = useMemo(() => mergePortfolio(laravelOrders || [], bseHoldings || []), [laravelOrders, bseHoldings]);
 
   const load = useCallback(async () => {
@@ -440,6 +447,7 @@ export default function Goals() {
                 goal={g}
                 holdings={holdings}
                 sips={sips}
+                baskets={goalBaskets}
                 otherLinks={goals.filter((o) => o.id !== g.id).flatMap((o) => (o.links || []).map((l) => ({ ...l, goal: o.name })))}
                 suggested={split?.rows.find((r) => r.id === g.id)}
                 onContribute={contribute}
@@ -455,7 +463,7 @@ export default function Goals() {
   );
 }
 
-function GoalCard({ goal, holdings, sips, otherLinks, suggested, onContribute, onLink, onEdit, onRemove }) {
+function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, onContribute, onLink, onEdit, onRemove }) {
   const [amount, setAmount] = useState("");
   const [picking, setPicking] = useState(null); // the links being chosen, or null
   const pct = Number(goal.progress_pct || 0);
@@ -472,6 +480,28 @@ function GoalCard({ goal, holdings, sips, otherLinks, suggested, onContribute, o
     const code = links[0]?.scheme_bse_code;
     navigate(`${code ? fundSipPath("", code) : "/mutual_fund/sip-setup"}?amount=${shortfall}`);
   };
+
+  // QA I21 — the goal's basket. ponytail: remembered per browser like the budget above;
+  // a goals.basket_id column if it has to follow the investor across devices.
+  const basketKey = `wc_goal_basket_${goal.id}`;
+  const [basketId, setBasketId] = useState(() => {
+    try {
+      return localStorage.getItem(basketKey) || "";
+    } catch {
+      return "";
+    }
+  });
+  const chosenBasket = baskets.find((b) => String(b.id) === String(basketId)) || baskets[0];
+  const pickBasket = (id) => {
+    setBasketId(id);
+    try {
+      localStorage.setItem(basketKey, id);
+    } catch {
+      /* private mode: not remembered */
+    }
+  };
+  const monthlyNeed = Math.round(Number(goal.required_monthly || 0));
+  const investBasket = () => navigate(`/invest/${chosenBasket.id}${monthlyNeed > 0 ? `?amount=${monthlyNeed}` : ""}`);
 
   // What can be linked: every holding (scheme + folio) and every active SIP (its scheme).
   const candidates = useMemo(
@@ -535,6 +565,22 @@ function GoalCard({ goal, holdings, sips, otherLinks, suggested, onContribute, o
             title={links.length ? "Start a SIP for the gap in this goal's linked fund" : "Link a fund to this goal, or pick one to start the SIP"}
           >
             Top-up / Step-Up SIP
+          </button>
+        </div>
+      )}
+
+      {goal.status !== "achieved" && chosenBasket && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+          <label className="text-slate-500 dark:text-[#94a3b8]">
+            Goal basket{" "}
+            <select value={chosenBasket.id} onChange={(e) => pickBasket(e.target.value)} className="ml-1 border border-slate-200 rounded px-1 py-0.5 bg-white dark:bg-[var(--white-10)] dark:border-[var(--border-color)] dark:text-[var(--text-primary)]">
+              {baskets.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={investBasket} className="font-semibold px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white">
+            Invest{monthlyNeed > 0 ? ` ${money(monthlyNeed)}` : ""}
           </button>
         </div>
       )}

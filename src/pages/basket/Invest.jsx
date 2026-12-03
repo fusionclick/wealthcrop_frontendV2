@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { FaArrowLeft } from "react-icons/fa";
 import { getApiWithToken, postApi, postApiWithToken } from "../../api/api";
@@ -39,7 +39,9 @@ export default function Invest({ baskets }) {
   const [mins, setMins] = useState({});
   // Client report p.25 — no fixed ₹5000 default: the field starts at this basket's own minimum
   // once the funds' minimums are known (effect below), and is never overwritten after that.
-  const [amount, setAmount] = useState("");
+  // QA I21 — a goal's "Invest" opens this page with ?amount= (that goal's monthly need) filled in.
+  const [searchParams] = useSearchParams();
+  const [amount, setAmount] = useState(() => (Number(searchParams.get("amount")) > 0 ? Number(searchParams.get("amount")) : ""));
   const [placing, setPlacing] = useState(false);
   const [outcome, setOutcome] = useState(null);
   const [paying, setPaying] = useState(false);
