@@ -225,9 +225,15 @@ export function CasBanner() {
             Upload your Consolidated Account Statement to see funds held anywhere — overlap, allocation and returns in one view.
           </p>
         </div>
-        <Link to={localStorage.getItem("token") ? "/user/mutual_fund/external?cas=1" : "/track"} className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-blue-950 dark:bg-blue-500 dark:text-white text-sm font-semibold">
-          <FileUp size={16} /> Upload CAS
-        </Link>
+        <div className="shrink-0 flex flex-wrap gap-3">
+          <Link to={localStorage.getItem("token") ? "/user/mutual_fund/external?cas=1" : "/track"} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-blue-950 dark:bg-blue-500 dark:text-white text-sm font-semibold">
+            <FileUp size={16} /> Upload CAS
+          </Link>
+          {/* QA I24 — the health-check's Check Stock Overlap tool. */}
+          <Link to={localStorage.getItem("token") ? "/user/mutual_fund/external?overlap=1" : "/track"} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-white/70 text-white text-sm font-semibold">
+            Check Stock Overlap
+          </Link>
+        </div>
       </div>
     </section>
   );

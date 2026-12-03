@@ -37,3 +37,33 @@ export function holdingsOverlap(a = [], b = []) {
   const pct = common.reduce((s, c) => s + c.shared, 0);
   return { pct: Math.round(pct * 100) / 100, common };
 }
+
+/**
+ * QA I24 — "Check Stock Overlap" across an investor's funds (e.g. a CAS import).
+ * funds: [{ name, holdings }]. Returns every pair's overlap (highest first) and the stocks held
+ * by two or more of the funds, with each fund's weight in it.
+ */
+export function stockOverlap(funds = []) {
+  const withData = funds.filter((f) => f.holdings?.length);
+  const pairs = [];
+  for (let i = 0; i < withData.length; i++) {
+    for (let j = i + 1; j < withData.length; j++) {
+      pairs.push({ a: withData[i].name, b: withData[j].name, pct: holdingsOverlap(withData[i].holdings, withData[j].holdings).pct });
+    }
+  }
+  pairs.sort((p, q) => q.pct - p.pct);
+
+  const byStock = new Map();
+  for (const f of withData) {
+    for (const [k, w] of weights(f.holdings)) {
+      const s = byStock.get(k) || { name: w.name, funds: [] };
+      s.funds.push({ fund: f.name, pct: w.pct });
+      byStock.set(k, s);
+    }
+  }
+  const stocks = [...byStock.values()]
+    .filter((s) => s.funds.length > 1)
+    .sort((p, q) => q.funds.length - p.funds.length || q.funds.reduce((t, x) => t + x.pct, 0) - p.funds.reduce((t, x) => t + x.pct, 0));
+
+  return { checked: withData.length, pairs, stocks };
+}

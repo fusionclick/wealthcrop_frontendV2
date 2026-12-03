@@ -10,6 +10,7 @@ import Combo from "../../components/ui/Combo";
 import FundDashboardSkeleton from "../../components/ui/skeleton/main/FundDashboardSkeleton";
 import HoldingSheet from "../../components/mutual_fund/HoldingSheet";
 import CasImport from "../../components/mutual_fund/CasImport";
+import StockOverlap from "../../components/mutual_fund/StockOverlap";
 import usePortfolios, { holdingKey } from "../../hooks/usePortfolios";
 import { titleCase } from "../../utils/schemeName";
 
@@ -31,6 +32,8 @@ const ExternalMF = () => {
   useEffect(() => {
     if (params.get("cas") === "1") setShowCas(true);
   }, [params]);
+  // QA I24 — the home page's "Check Stock Overlap" lands here with ?overlap=1.
+  const [overlapRun, setOverlapRun] = useState(params.get("overlap") === "1");
   const [schemeText, setSchemeText] = useState("");
   const [schemeQuery, setSchemeQuery] = useState("");
   const [error, setError] = useState("");
@@ -392,6 +395,8 @@ const ExternalMF = () => {
           })}
         </div>
       )}
+
+      <StockOverlap rows={rows} run={overlapRun} onRun={() => setOverlapRun(true)} />
 
       <HoldingSheet
         holding={openHolding}
