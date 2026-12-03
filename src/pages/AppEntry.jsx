@@ -11,7 +11,7 @@ import AppSplash from "../components/AppSplash";
 import ResetPin from "./ResetPin";
 import { toastSuccess } from "../utils/notifyCustom";
 import { postApi } from "../api/api";
-import { login } from "../redux/authenticationSlice";
+import { saveSession } from "../utils/session";
 
 // The Android app opens here (NativeAndroid MainActivity). Login/signup first; after that the
 // investor is in the same web screens as everyone else, so this page only routes.
@@ -50,13 +50,12 @@ export default function AppEntry() {
       const res = await postApi(`${import.meta.env.VITE_URL}/login-pan`, { pan, pin });
       setBusy(false);
       if (!res?.status || !res?.token) return setPin("");
-      // Same session the OTP login leaves; the PIN was just entered, so the app lock is satisfied.
       localStorage.setItem("username", res.data?.name ?? "");
       localStorage.setItem("email", res.data?.email ?? "");
       localStorage.setItem("Kstatus", res.data?.kyc_status ?? "");
-      localStorage.setItem("pin_set", "true");
-      localStorage.setItem("pin_expiry", Date.now() + 30 * 60 * 1000);
-      dispatch(login(res.token));
+      // The session every other login leaves (account list, current account for the PIN lock);
+      // res.pin_set is true and the PIN was just entered, so the app lock is satisfied.
+      saveSession(res, dispatch);
       return navigate("/user/mutual_fund", { replace: true });
     }
     if (mobileMode) {
