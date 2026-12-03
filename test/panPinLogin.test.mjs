@@ -12,3 +12,9 @@ test("M8: the start screen offers PAN & PIN and posts both to /login-pan", () =>
   // the old ways in stay
   for (const link of ["Login with Password", "Create account", "Continue as Guest", "Login with OTP"]) assert.ok(src.includes(link), link);
 });
+
+test("M8: Forgot PIN on the start screen emails an OTP and reuses the ResetPin form", () => {
+  assert.match(src, /Forgot PIN\?/);
+  assert.match(src, /VITE_FORGET_PIN\}`, \{ email: value \}/);
+  assert.match(src, /<ResetPin email=\{forgotEmail\}/);
+});

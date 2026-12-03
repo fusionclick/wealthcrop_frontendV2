@@ -8,6 +8,8 @@ import { z } from "zod";
 import logo from "../assets/logo.png";
 import DistributorIdentity from "../components/DistributorIdentity";
 import AppSplash from "../components/AppSplash";
+import ResetPin from "./ResetPin";
+import { toastSuccess } from "../utils/notifyCustom";
 import { postApi } from "../api/api";
 import { login } from "../redux/authenticationSlice";
 
@@ -27,6 +29,9 @@ export default function AppEntry() {
   const [pan, setPan] = useState("");
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
+  // Forgot PIN: null, "email" (ask where to send the OTP) or "reset" (the OTP + new PIN form).
+  const [forgot, setForgot] = useState(null);
+  const [forgotEmail, setForgotEmail] = useState("");
   const dispatch = useDispatch();
   // Report p.34 §1.5 — mobile (+91) first, but only once the server can send the SMS; until
   // MSG91 is configured the screen stays on email, which works today.
@@ -65,6 +70,24 @@ export default function AppEntry() {
   const switchMode = () => {
     setUseEmail((v) => !v);
     setError("");
+  };
+  const sendPinOtp = async (e) => {
+    e.preventDefault();
+    const value = forgotEmail.trim().toLowerCase();
+    if (!z.string().email().safeParse(value).success) return setError("Enter the email on your account");
+    setBusy(true);
+    const res = await postApi(`${import.meta.env.VITE_URL}${import.meta.env.VITE_FORGET_PIN}`, { email: value });
+    setBusy(false);
+    if (!res?.status) return;
+    setError("");
+    if (res.auto_reset) {
+      // Local dev server only: it resets the PIN on the spot instead of emailing an OTP.
+      toastSuccess(`New PIN: ${res.pin}`);
+      return setForgot(null);
+    }
+    toastSuccess(res.message || "OTP sent to your email");
+    setForgotEmail(value);
+    setForgot("reset");
   };
   const togglePan = () => {
     setPanMode((v) => !v);
@@ -196,6 +219,11 @@ export default function AppEntry() {
             <button type="button" onClick={togglePan} className="text-blue-700 hover:underline dark:text-blue-400">
               {panMode ? "Login with OTP" : "PAN & PIN"}
             </button>
+            {panMode && (
+              <button type="button" onClick={() => { setForgot("email"); setError(""); }} className="text-blue-700 hover:underline dark:text-blue-400">
+                Forgot PIN?
+              </button>
+            )}
             {!panMode && settings?.sms_otp_enabled === true && (
               <button type="button" onClick={switchMode} className="text-blue-700 hover:underline dark:text-blue-400">
                 {useEmail ? "Use mobile number" : "Continue with Email"}
@@ -227,6 +255,40 @@ export default function AppEntry() {
           </p>
         </footer>
       </div>
+
+      {forgot && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Reset PIN">
+          <div className="relative w-[90%] max-w-sm rounded-2xl bg-white p-6 dark:bg-[#020617]">
+            {forgot === "reset" ? (
+              <ResetPin email={forgotEmail} onBack={() => setForgot(null)} />
+            ) : (
+              <form onSubmit={sendPinOtp} noValidate className="flex flex-col gap-2">
+                <h2 className="text-center text-xl font-semibold">Forgot PIN</h2>
+                <label htmlFor="forgot-email" className="text-sm text-slate-700 dark:text-gray-300">
+                  Email on your Wealthcrop account
+                </label>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  value={forgotEmail}
+                  onChange={(e) => { setForgotEmail(e.target.value); setError(""); }}
+                  placeholder="you@example.com"
+                  className="w-full rounded-lg border px-4 py-2 dark:border-white/10 dark:bg-white/5"
+                />
+                {error && <p className="text-sm text-red-600">{error}</p>}
+                <button type="submit" disabled={busy} className="mt-2 rounded-lg bg-blue-950 py-2 text-white disabled:opacity-60 dark:bg-blue-600">
+                  {busy ? "Sending…" : "Email me an OTP"}
+                </button>
+                <button type="button" onClick={() => { setForgot(null); setError(""); }} className="text-sm text-blue-600 underline">
+                  Cancel
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
