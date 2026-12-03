@@ -3,7 +3,7 @@ import { useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import { getApi } from "../../api/api";
 import { nodeUrl } from "../../utils/nodeApi";
-import { schemeDocsFor, selectedSchemeDocuments } from "../../utils/schemeDocs";
+import { schemeDocsFor, selectedSchemeDocuments, SEBI_SID_REGISTER } from "../../utils/schemeDocs";
 import { usePlatformSettings } from "../../hooks/usePlatformSettings";
 import { EXEC_KEY, RM_KEY, isAcknowledged, wireAcks } from "../../utils/disclaimerAcks";
 
@@ -149,7 +149,7 @@ function ConsentExtra({ consentKey, commissionUrl, commissionPublished, schemeNa
       <span key={doc.code || doc.isin || i} className="block mt-1">
         {doc.name || "Selected scheme"}: {doc.available ? ["sid", "sai", "kim"].map((kind) => (
           <a key={kind} href={doc[kind]} target="_blank" rel="noopener noreferrer" className={`${linkClass} mr-2`}>{kind.toUpperCase()}</a>
-        )) : <span>Direct SID/SAI/KIM links are not published for this scheme yet. <a href={schemeDocsFor(doc.name).url} target="_blank" rel="noopener noreferrer" className={linkClass}>Fund house documents</a></span>}
+        )) : <span>{/* QA I42 — a missing link goes to SEBI's register, never "not published". */}SID/SAI/KIM: <a href={SEBI_SID_REGISTER} target="_blank" rel="noopener noreferrer" className={linkClass}>SEBI scheme documents</a> · <a href={schemeDocsFor(doc.name).url} target="_blank" rel="noopener noreferrer" className={linkClass}>Fund house documents</a></span>}
       </span>
     ));
     const { amc, url } = schemeDocsFor(schemeName);
