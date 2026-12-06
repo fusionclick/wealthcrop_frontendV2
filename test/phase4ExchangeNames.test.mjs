@@ -24,6 +24,8 @@ const ALLOWED = {
   // Acronyms kept upper-case inside AMC scheme names ("… BSE Sensex Index Fund") — the fund's
   // own legal name, not our copy.
   "utils/schemeName.js": [/"BSE", "NSE",/g],
+  // Client 2026-12-06 overrides I44 for the home trust strip only: that one exact line.
+  "components/home/HomeSections.jsx": [/"Exchange-Integrated: BSE StAR MF & NSE Invest"/g],
   // The I44 safety net's own pattern (hideExchangeName).
   "utils/nodeApi.js": [/\/\\bBSE StAR MF\\b\|\\bBSE StarMF\\b\|\\b\(\?:BSE\|NSE\)\\b\/g/g],
 };

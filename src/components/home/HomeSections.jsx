@@ -15,12 +15,15 @@ const h2 = "text-2xl md:text-3xl font-bold text-blue-950 dark:text-gray-100";
 const sub = "mt-2 text-sm text-slate-600 dark:text-gray-400";
 
 /** AMFI registration from the server (never bundled — see DistributorIdentity). */
+// Client 2026-12-06 — the trust strip's own wording (both exchanges, at the client's request),
+// and the one place the exchanges are named.
 export function TrustStrip() {
   const info = useDistributorIdentity();
   const items = [
-    info?.arn ? `AMFI-registered Mutual Fund Distributor · ${info.arn}` : null,
-    "Units allotted in your own name by the fund house",
-    "Regular plans only",
+    info?.arn ? `AMFI-Registered Mutual Fund Distributor • ${info.arn}` : null,
+    "Exchange-Integrated: BSE StAR MF & NSE Invest",
+    "Direct AMC Folio Allotment • No Demat Required",
+    "₹0 Platform Fees • Assisted Regular Plans",
   ].filter(Boolean);
   return (
     <section className="border-y border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#020617] px-6 py-4">
