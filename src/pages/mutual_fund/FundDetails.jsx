@@ -188,6 +188,7 @@ const FundDetails = () => {
       categoryLabel: extra.categoryLabel || null,
       // QA I64 — the category's best 3Y peers and the benchmark's own trailing returns.
       topPeers: extra.topPeers || [],
+      selfRisk: extra.selfRisk || null,
       benchmarkReturns: extra.benchmarkReturns || null,
       advancedRatios: schemeInfo?.advancedRatios || extra.advancedRatios,
       // Everything BSE does not publish, filled in by the backend's enrichment layer, plus
@@ -370,8 +371,9 @@ const LIMIT_TABS = {
   STP: [...sxpRows(tx.stpOut, "Out · "), ...sxpRows(tx.stpIn, "In · ")],
 };
 
-// QA I64 — Peer Comparison rows. QA I23 wins over the mock-up: no Alpha, Sharpe, Beta or
-// standard deviation anywhere on this page, so "Expense & Ratios" is plain published facts.
+// QA I64 — Peer Comparison rows. I23 still keeps Beta, volatility and the rest off this page;
+// the client (2026-12-06) brought back Sharpe and Alpha for this table ONLY, every row on the
+// same trailing 3 years (backend peerRiskRatios).
 const peerLink = (p) => (
   <button
     type="button"
@@ -382,7 +384,7 @@ const peerLink = (p) => (
   </button>
 );
 const fundRows = [
-  { key: "self", label: "This fund", returns: fundsList?.returns, expense: fundsList?.expense, aum: fundsList?.aum },
+  { key: "self", label: "This fund", returns: fundsList?.returns, expense: fundsList?.expense, aum: fundsList?.aum, ...fundsList?.selfRisk },
   ...(fundsList?.topPeers || []).map((p) => ({ ...p, key: p.scheme_isin || p.name, label: peerLink(p) })),
 ];
 const trailingRows = [
@@ -1033,6 +1035,8 @@ const pctOf = (key) => {
                     <th className="py-2 pr-2 font-medium">Fund</th>
                     <th className="py-2 px-2 font-medium text-right">Expense ratio</th>
                     <th className="py-2 px-2 font-medium text-right">Fund size</th>
+                    <th className="py-2 px-2 font-medium text-right">Sharpe (3Y)</th>
+                    <th className="py-2 px-2 font-medium text-right">Alpha (3Y)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1043,12 +1047,18 @@ const pctOf = (key) => {
                       <td className="py-2 px-2 text-right text-[var(--text-primary)]">
                         {r.aum > 0 ? `₹${Number(r.aum).toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr` : "—"}
                       </td>
+                      <td className="py-2 px-2 text-right text-[var(--text-primary)]">{r.sharpe == null ? "—" : Number(r.sharpe).toFixed(2)}</td>
+                      <td className="py-2 px-2 text-right text-[var(--text-primary)]">{fmtPct(r.alpha)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="mt-1 mb-3 text-xs text-[var(--text-secondary)]">Expense ratio is inclusive of GST.</p>
+            <p className="mt-1 mb-3 text-xs text-[var(--text-secondary)]">
+              Expense ratio is inclusive of GST. Sharpe and Alpha are measured over the last 3 years of NAV
+              {fundsList?.benchmarkReturns ? `; Alpha is against ${fundsList.benchmarkReturns.name}` : ""}. Past performance
+              does not guarantee future returns.
+            </p>
             <KeyValues
               rows={[
                 // QA I63: no "not disclosed" placeholder; the row is simply left out.

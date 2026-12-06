@@ -65,7 +65,14 @@ test("I64 + I23: Peer Comparison has Trailing Returns and Expense & Ratios, and 
   assert.match(fd, /tabs=\{\["Trailing Returns", "Expense & Ratios"\]\}/);
   assert.match(fd, /fundsList\.benchmarkReturns/);
   assert.match(fd, /topPeers/);
-  assert.doesNotMatch(fd, /sharpe|sortino|alpha|\bbeta\b|volatility|standard deviation|std\.? ?dev/i);
+  // Client 2026-12-06: Sharpe and Alpha are back in the Peer Comparison table and nowhere else.
+  const start = fd.indexOf('<Section title="Peer Comparison & Benchmarks">');
+  const peer = fd.slice(start, fd.indexOf("</Section>", start));
+  assert.match(peer, /Sharpe \(3Y\)/);
+  assert.match(peer, /Alpha \(3Y\)/);
+  assert.doesNotMatch(peer, /sortino|\bbeta\b|volatility|standard deviation|std\.? ?dev/i);
+  const rest = fd.replace(peer, "").replace(/\.\.\.fundsList\?\.selfRisk|selfRisk: extra\.selfRisk \|\| null/g, "");
+  assert.doesNotMatch(rest.replace(/\/\/.*$/gm, ""), /sharpe|sortino|alpha|\bbeta\b|volatility|standard deviation|std\.? ?dev/i);
 });
 
 test("B6: the fund page header shows the per-AMC logo, not a letter avatar", () => {
