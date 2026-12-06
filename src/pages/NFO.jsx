@@ -3,16 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Clock, Rocket } from "lucide-react";
 import { getApi } from "../api/api";
-import { fundPath } from "../utils/nodeApi";
+import { fundPath, nodeUrl } from "../utils/nodeApi";
 import { titleCase } from "../utils/schemeName";
-import { daysToClose, groupNfos } from "../utils/nfo";
+import { daysToClose, groupNfos, mergeNfos } from "../utils/nfo";
 
-// Client 2026-10-09 — "the New Fund Offer section does not show anything". It never could:
-// no NFO feed exists. NFOs are now entered by operations in Admin → New Fund Offers (Regular
-// plans only) and read here, sorted into Open Now / Upcoming / Recently Closed by their dates.
+// Client 2026-12-06 — NFOs fed from BSE's scheme master (Node /nfos), with the ones operations
+// enter in Admin → New Fund Offers as the backup; mergeNfos lets the admin's row win. Either
+// source failing leaves the other one on screen.
+// getApi hands back the response body: { status, data: [...] }.
+const listOf = (url) => getApi(url).then((body) => (Array.isArray(body?.data) ? body.data : []));
 export const fetchNfos = () =>
-  // getApi hands back the response body: { status, data: [...] }.
-  getApi(`${import.meta.env.VITE_URL}/nfos`).then((body) => (Array.isArray(body?.data) ? body.data : []));
+  Promise.allSettled([listOf(`${import.meta.env.VITE_URL}/nfos`), listOf(nodeUrl("/nfos"))]).then(([manual, bse]) => {
+    // Both down is an outage, not "no NFOs": let the page say so.
+    if (manual.status === "rejected" && bse.status === "rejected") throw manual.reason;
+    return mergeNfos(manual.value || [], bse.value || []);
+  });
 
 const TABS = [
   ["open", "Open Now"],

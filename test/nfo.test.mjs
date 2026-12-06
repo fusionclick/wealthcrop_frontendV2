@@ -1,7 +1,7 @@
 // Client 2026-10-09 — the NFO page's Open / Upcoming / Recently Closed tabs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { daysToClose, groupNfos, nfoStatus } from "../src/utils/nfo.js";
+import { daysToClose, groupNfos, mergeNfos, nfoStatus } from "../src/utils/nfo.js";
 
 const NOW = Date.parse("2026-10-09T06:00:00Z"); // 11:30 IST, 9 Oct 2026
 
@@ -30,4 +30,16 @@ test("open NFOs closing soonest come first", () => {
   );
   assert.deepEqual(g.open.map((n) => n.id), [2, 1]);
   assert.deepEqual(g.upcoming.map((n) => n.id), [3]);
+});
+
+test("client 2026-12-06: BSE NFOs join the manual ones, and the admin's row wins a tie", () => {
+  const manual = [{ id: 1, scheme_isin: "INF000A01", close_date: "2026-12-20" }];
+  const bse = [
+    { id: "bse:X1", scheme_isin: "inf000a01", close_date: "2026-12-18" },
+    { id: "bse:X2", scheme_isin: "INF000B02" },
+    { id: "bse:X3", scheme_bse_code: "X3" },
+  ];
+  assert.deepEqual(mergeNfos(manual, bse).map((n) => n.id), [1, "bse:X2", "bse:X3"]);
+  assert.deepEqual(mergeNfos([], bse).length, 3, "no manual entries: BSE alone");
+  assert.deepEqual(mergeNfos(manual, []).map((n) => n.id), [1], "BSE down: the manual backup alone");
 });

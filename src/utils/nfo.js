@@ -20,6 +20,17 @@ export function nfoStatus(nfo, now = Date.now()) {
 export const daysToClose = (nfo, now = Date.now()) =>
   Math.round((Date.parse(day(nfo?.close_date)) - Date.parse(istToday(now))) / DAY);
 
+/**
+ * Client 2026-12-06 — NFOs come from BSE automatically, with the admin's manual list as the
+ * backup. A scheme in both is the admin's row: that is how operations correct a BSE date or add
+ * the SID link. Matched on ISIN, then BSE code.
+ */
+export function mergeNfos(manual = [], bse = []) {
+  const key = (n) => String(n?.scheme_isin || n?.scheme_bse_code || "").trim().toUpperCase();
+  const taken = new Set(manual.map(key).filter(Boolean));
+  return [...manual, ...bse.filter((n) => !taken.has(key(n)))];
+}
+
 export function groupNfos(list = [], now = Date.now()) {
   const out = { open: [], upcoming: [], closed: [] };
   for (const n of list) {
