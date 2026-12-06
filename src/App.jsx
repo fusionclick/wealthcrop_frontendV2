@@ -713,16 +713,16 @@ useEffect(() => {
           deliberately drop the whole footer to stay in one viewport, so they get the line on
           its own rather than an exemption — signup and KYC are exactly where an investor is
           deciding who they are dealing with. */}
-      {/* Client report p.35 — on a phone, no full footer: a compact one on the home pages
-          (the ticker's home pages, showsTicker) and the identity line everywhere else. */}
+      {/* Client 2026-12-06 — the full regulatory footer on every public page; the compact
+          compliance footer inside the signed-in portal (a token means the investor area: the
+          marketing pages live on their own host, QA I76) and, per report p.35, on the phone's
+          home page. */}
       {appEntry ? null : CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p)) ? (
         <DistributorIdentity className="px-4 pb-6 text-center" />
-      ) : isLg ? (
-        <Footer />
-      ) : showsTicker(pathname) ? (
+      ) : token || (!isLg && showsTicker(pathname)) ? (
         <CompactFooter />
       ) : (
-        <DistributorIdentity className="px-4 pb-6 text-center" />
+        <Footer />
       )}
 
       {/*  BOTTOM SPACER (mobile only, matches BottomHeader height) */}
