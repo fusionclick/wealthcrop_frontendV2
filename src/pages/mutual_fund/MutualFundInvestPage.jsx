@@ -75,7 +75,9 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
     }, 10000);
   };
 
-  const sendOrderDetails = async (bse_order_id, mem_ord_ref_id, orderType = "purchase") => {
+  // QA B3 — `exchange` is set only when the primary exchange was down and Node placed the
+  // order on the fallback one; it is stored as the order's terminal. Unset = primary.
+  const sendOrderDetails = async (bse_order_id, mem_ord_ref_id, orderType = "purchase", exchange = null) => {
     const url = laravelUrl(import.meta.env.VITE_SEND_FUND_ORDER_DETAILS);
     try {
       await postApiWithToken(url, {
@@ -88,13 +90,14 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
         ret_percentage: fundsList?.returns?.["1Y"] ?? 0,
         order_type: orderType,
         scheme_category: fundsList?.category,
+        ...(exchange ? { terminal: exchange } : {}),
       });
     } catch { /* persistence is best-effort */ }
   };
 
   // Returns the BSE exchange payment link so the caller can send the browser straight
   // there. Order + payment are one step for the investor: an unpaid order allots nothing.
-  const startPayment = async (orderId) => {
+  const startPayment = async (orderId, exchange = null) => {
     setLinkLoading(true);
     const url = nodeUrl(import.meta.env.VITE_GET_PAYMENT_LINK || "/get-payment-link");
     try {
@@ -102,6 +105,10 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
         data: {
           investor: { ucc: investor?.kyc?.ucc_code },
           order_ids: [orderId],
+          // A fallback-exchange order is paid there; Node answers with the same
+          // exch_pg_page_link field. Sent only then: the primary exchange rejects any field it
+          // does not know, so its payload stays exactly as it was.
+          ...(exchange ? { exchange } : {}),
           requested_method: "exch_pg_page",
           // ponytail: mandate tab tak nahi jab tak NACH/UPI-autopay register na ho —
           // warna BSE page par "Select Mandate → No data available" khali khara rehta hai.
@@ -174,11 +181,12 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
       if (res?.status === 200 || res?.status === true || res?.status === "success") {
         const orderId = res.data?.items?.[0]?.id;
         const memberRefId = res.data?.items?.[0]?.mem_ord_ref_id || memRef;
+        const exchange = res.exchange || null;
         if (orderId) {
-          sendOrderDetails(orderId, memberRefId, "purchase");
+          sendOrderDetails(orderId, memberRefId, "purchase", exchange);
           // Seedha payment par — koi "order placed" screen nahi. Link na bane to hi
           // fallback modal, warna investor ek bina paise wale order par phansa reh jata hai.
-          const link = await startPayment(orderId);
+          const link = await startPayment(orderId, exchange);
           if (link) {
             toastSuccess("Taking you to payment…");
             window.location.assign(link);
