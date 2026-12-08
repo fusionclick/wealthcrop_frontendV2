@@ -82,7 +82,7 @@ export default function DistributorIdentity({ className = "" }) {
     <div className={`text-gray-700 dark:text-gray-300 ${className}`} style={{ fontSize: 16, lineHeight: 1.5 }}>
       {/* §1.A.1 — legal entity | AMFI-registered Mutual Fund Distributor | ARN */}
       <p className="font-semibold">{info.line}</p>
-      {info.validFrom && info.validUntil ? <p>validity: {info.validFrom} to {info.validUntil}</p> : null}
+      {info.validFrom && info.validUntil ? <p>Validity: {info.validFrom} to {info.validUntil}</p> : null}
       {/* §1.A.2 — the Regular Plan and trail commission disclosure. */}
       {regular ? (
         <p className="mt-1">

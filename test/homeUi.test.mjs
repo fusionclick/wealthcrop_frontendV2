@@ -169,7 +169,9 @@ test("sipForGoal ab sipSeries par chalta hai magar natija wahi hai", () => {
 
 test("home chart mein legend hai aur x-axis par saal", () => {
   const chart = read("../src/components/home/HomeChart.jsx");
-  assert.match(chart, /<Legend \/>/);
+  // Client 2026-12-08 mockup: the legend sits in the bar above the chart, not under it.
+  assert.match(chart, /Amount Invested\s*<\/span>/);
+  assert.match(chart, /Portfolio Growth\s*<\/span>/);
   // dataKey ke baghair recharts index (0,1,2…) chhapta tha.
   assert.match(chart, /<XAxis dataKey="year"/);
   // Dono lakeeron ke naam hon warna legend "value"/"invested" dikhati hai.
