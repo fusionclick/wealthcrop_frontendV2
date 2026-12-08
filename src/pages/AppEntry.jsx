@@ -7,7 +7,7 @@ import { usePlatformSettings } from "../hooks/usePlatformSettings";
 import { isMobile } from "../utils/FormSchema";
 import { z } from "zod";
 import BrandLogo from "../components/BrandLogo";
-import DistributorIdentity from "../components/DistributorIdentity";
+import { FooterLines } from "../components/CompactFooter";
 import AppSplash from "../components/AppSplash";
 import ThemeToggle from "../utils/ThemeToggle";
 import ResetPin from "./ResetPin";
@@ -299,15 +299,7 @@ export default function AppEntry() {
         </section>
 
         <footer className="flex min-h-12 flex-1 flex-col gap-2 overflow-y-auto pb-3 text-center text-xs leading-relaxed text-slate-600 dark:text-gray-400">
-          <DistributorIdentity short />
-          <p>
-            {/* Client 2026-12-08 wording; the illustration note sits in the carousel card. */}
-            By continuing, you agree to our{" "}
-            <Link to="/terms" className="text-blue-700 underline dark:text-blue-400">Terms &amp; Conditions</Link>,{" "}
-            <Link to="/privacy" className="text-blue-700 underline dark:text-blue-400">Privacy Policy</Link> &{" "}
-            <Link to="/commission-structure" className="text-blue-700 underline dark:text-blue-400">Disclosures</Link>.
-          </p>
-          <p>Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
+          <FooterLines />
         </footer>
       </div>
 

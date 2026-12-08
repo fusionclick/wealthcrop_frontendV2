@@ -8,9 +8,11 @@ test("client 2026-12-06: full footer on public pages, compact in the portal and 
   const app = read("../src/App.jsx");
   assert.match(app, /\) : token \|\| \(!isLg && showsTicker\(pathname\)\) \? \(\s*<CompactFooter \/>\s*\) : \(\s*<Footer \/>\s*\)\}/);
   const compact = read("../src/components/CompactFooter.jsx");
-  // AMFI §1.A line stays (16px rule lives in DistributorIdentity), plus the mock-up's lines.
-  assert.match(compact, /<DistributorIdentity \/>/);
-  assert.match(compact, /Mutual Fund investments are subject to market risks/);
-  assert.match(compact, /Commission Structure/);
-  assert.match(compact, /Legal Disclosures/);
+  // Client 2026-12-08: the same lines as the app's sign-in footer, from one component.
+  // AMFI §1.A line stays (16px rule lives in DistributorIdentity).
+  assert.match(compact, /<DistributorIdentity short \/>/);
+  assert.match(compact, /Mutual fund investments are subject to market risks/);
+  assert.match(compact, /to="\/commission-structure"/);
+  assert.match(compact, /to="\/terms"/);
+  assert.match(read("../src/pages/AppEntry.jsx"), /<FooterLines \/>/);
 });
