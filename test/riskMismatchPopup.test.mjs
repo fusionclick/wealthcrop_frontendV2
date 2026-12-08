@@ -1,0 +1,23 @@
+// Client 2026-12-08 — a fund above a completed risk profile opens the risk popup on SIP and
+// lumpsum; "Skip & Continue" resends the same order with risk_mismatch_ack (Node records it).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+test("SIP and lumpsum open the risk popup on the server's mismatch refusal and resend with the ack", () => {
+  const modal = read("src/components/mutual_fund/RiskMismatchModal.jsx");
+  assert.match(modal, /new Set\(\["risk_level_unsuitable", "risk_category_unsuitable"\]\)/, "a missing profile never opens it");
+  for (const t of ["Risk Assessment Recommended", "Take 30 Sec Assessment", "Skip &amp; Continue Investing"]) assert.ok(modal.includes(t), t);
+
+  for (const [file, submit] of [["src/pages/mutual_fund/SIPSetupPage.jsx", "handleRegister"], ["src/pages/mutual_fund/MutualFundInvestPage.jsx", "handleInvest"]]) {
+    const src = read(file);
+    assert.match(src, /if \(isRiskMismatch\((err|error)\)\)/, `${file} opens the popup on a mismatch`);
+    assert.match(src, new RegExp(String.raw`setRiskPopup\(null\);\s*` + submit + String.raw`\(true\);`), `${file} resends on Skip`);
+    assert.match(src, /\.\.\.\(riskAck \? \{ risk_mismatch_ack: true \} : \{\}\)/, `${file} sends the ack only after Skip`);
+    assert.match(src, /onAssess=\{\(\) => navigate\("\/risk"\)\}/);
+  }
+  // The step-up is its own order through the same gate, so it carries the ack too.
+  assert.match(read("src/pages/mutual_fund/SIPSetupPage.jsx"), /freq: stepUpFreq, acknowledged: disc\.acked, \.\.\.\(riskAck \?/);
+});

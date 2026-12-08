@@ -13,6 +13,7 @@ import SipCalendar from "../../components/sip/SipCalendar";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import Combo from "../../components/ui/Combo";
 import OrderHeader from "../../components/mutual_fund/OrderHeader";
+import RiskMismatchModal, { isRiskMismatch } from "../../components/mutual_fund/RiskMismatchModal";
 
 // The ceiling the server enforces (MANDATE_MAX_LIMIT). Shown, not chosen: the screen must
 // display the same number the backend will accept, or the investor authorises one thing and
@@ -217,7 +218,10 @@ const SIPSetupPage = () => {
 
   // The BSE reference id is generated server-side with the rest of the payload now.
 
-  const handleRegister = async () => {
+  // Client 2026-12-08 — the fund's risk while the "above your profile" popup is open.
+  const [riskPopup, setRiskPopup] = useState(null);
+
+  const handleRegister = async (riskAck = false) => {
     if (!fund.scheme_bse_code) {
       toastError("Choose a fund before registering the SIP.");
       return;
@@ -244,13 +248,14 @@ const SIPSetupPage = () => {
         start_date: startDate,
         ...(endOn ? { end_date: endDate } : { ninstallments: installments }),
         acknowledged: disc.acked,
+        ...(riskAck ? { risk_mismatch_ack: true } : {}),
         ...(activeMandate && useMandate ? { exch_mandate_id: Number(activeMandate.exch_mandate_id) } : {}),
       },
     };
 
     try {
       const url = nodeUrl(import.meta.env.VITE_XSP_REGISTER || "/xspRegister");
-      const res = await postApiWithToken(url, payload);
+      const res = await postApiWithToken(url, payload, { silent: true, throwOnError: true });
       if (res) {
         toastSuccess("SIP registered successfully!");
         const d = res?.data || {};
@@ -258,7 +263,7 @@ const SIPSetupPage = () => {
         if (Number(stepUp) > 0) {
           // The SIP stands either way; a failed step-up is said plainly and can be added later.
           const top = regNo
-            ? await postApiWithToken(nodeUrl("/topupXsp"), { data: { reg_no: regNo, amount: Number(stepUp), freq: stepUpFreq, acknowledged: disc.acked } })
+            ? await postApiWithToken(nodeUrl("/topupXsp"), { data: { reg_no: regNo, amount: Number(stepUp), freq: stepUpFreq, acknowledged: disc.acked, ...(riskAck ? { risk_mismatch_ack: true } : {}) } })
             : null;
           if (top) toastSuccess(`Step-up of ₹${Number(stepUp).toLocaleString("en-IN")} added.`);
           else toastError("The SIP is registered, but the step-up was not added. Add it from Manage SIPs → Top-Up.");
@@ -275,7 +280,8 @@ const SIPSetupPage = () => {
         setShowEnach(true);
       }
     } catch (err) {
-      toastError(err?.message || "SIP registration failed. Please try again.");
+      if (isRiskMismatch(err)) setRiskPopup(err.response.data.risk || fund.risk || "");
+      else toastError(apiErrorMessage(err, "SIP registration failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -527,7 +533,7 @@ const SIPSetupPage = () => {
             Cancel
           </button>
           <button
-            onClick={handleRegister}
+            onClick={() => handleRegister()}
             disabled={
               loading || !fund.scheme_bse_code || Number(amount) < minSip || !installments || startDayInvalid || !disc.ready
             }
@@ -537,6 +543,17 @@ const SIPSetupPage = () => {
           </button>
         </div>
       </div>
+      {riskPopup !== null && (
+        <RiskMismatchModal
+          risk={riskPopup}
+          onAssess={() => navigate("/risk")}
+          onSkip={() => {
+            setRiskPopup(null);
+            handleRegister(true);
+          }}
+          onClose={() => setRiskPopup(null)}
+        />
+      )}
     </div>
   );
 };

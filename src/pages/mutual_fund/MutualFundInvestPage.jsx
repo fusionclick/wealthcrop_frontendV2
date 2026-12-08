@@ -9,6 +9,7 @@ import { apiErrorMessage, nodeUrl, laravelUrl, orderErrorMessage, orderRefId, va
 import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import OrderHeader from "../../components/mutual_fund/OrderHeader";
+import RiskMismatchModal, { isRiskMismatch } from "../../components/mutual_fund/RiskMismatchModal";
 
 const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
   const { isin, code } = useParams();
@@ -128,13 +129,15 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
     }
   };
 
-  const handleInvest = async () => {
+  // Client 2026-12-08 — the fund's risk while the "above your profile" popup is open.
+  const [riskPopup, setRiskPopup] = useState(null);
+
+  const handleInvest = async (riskAck = false) => {
     clearToasts();
     setOrderError("");
-    const err = validateInvestorReady(investor, minLumpsum, amount, {
-      risk: fundsList?.risk,
-      category: fundsList?.category || fundsList?.subType,
-    });
+    // No fund-vs-profile check here any more: the server judges it (admin-set ceilings) and a
+    // mismatch opens the risk popup below instead of a dead-end toast.
+    const err = validateInvestorReady(investor, minLumpsum, amount);
     if (err) {
       toastError(err);
       return;
@@ -170,6 +173,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
           },
         ],
         acknowledged: disc.acked,
+        ...(riskAck ? { risk_mismatch_ack: true } : {}),
       },
     };
 
@@ -202,6 +206,10 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
         toastError(message);
       }
     } catch (error) {
+      if (isRiskMismatch(error)) {
+        setRiskPopup(error.response.data.risk || fundsList?.risk || "");
+        return;
+      }
       const message = apiErrorMessage(error, "Order placement failed. Please try again.");
       setOrderError(message);
       toastError(message);
@@ -269,7 +277,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
             Cancel
           </button>
           <button
-            onClick={handleInvest}
+            onClick={() => handleInvest()}
             disabled={dematBlocked || !disc.ready}
             className="flex-1 py-3 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-50 dark:bg-blue-500"
           >
@@ -278,6 +286,17 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
         </div>
       </div>
 
+      {riskPopup !== null && (
+        <RiskMismatchModal
+          risk={riskPopup}
+          onAssess={() => navigate("/risk")}
+          onSkip={() => {
+            setRiskPopup(null);
+            handleInvest(true);
+          }}
+          onClose={() => setRiskPopup(null)}
+        />
+      )}
       <PaymentPromptModal
         open={showPaymentPopup}
         onClose={() => setShowPaymentPopup(false)}

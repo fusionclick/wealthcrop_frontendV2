@@ -225,7 +225,7 @@ test("Step-Up SIP on setup: an optional top-up sent to /topupXsp right after reg
   const reg = s.slice(s.indexOf("const handleRegister"), s.indexOf("setRegisteredRegNo(regNo)"));
   // Only when asked for, only with a reg_no, after the registration succeeded, under the same acknowledgement.
   assert.match(reg, /if \(Number\(stepUp\) > 0\)/);
-  assert.match(reg, /nodeUrl\("\/topupXsp"\), \{ data: \{ reg_no: regNo, amount: Number\(stepUp\), freq: stepUpFreq, acknowledged: disc\.acked \} \}/);
+  assert.match(reg, /nodeUrl\("\/topupXsp"\), \{ data: \{ reg_no: regNo, amount: Number\(stepUp\), freq: stepUpFreq, acknowledged: disc\.acked, \.\.\.\(riskAck \? \{ risk_mismatch_ack: true \} : \{\}\) \} \}/);
   assert.ok(reg.indexOf("/topupXsp") > reg.indexOf("SIP registered successfully"), "step-up must follow a successful registration");
   // A failed step-up never hides that the SIP itself exists.
   assert.match(reg, /The SIP is registered, but the step-up was not added/);
