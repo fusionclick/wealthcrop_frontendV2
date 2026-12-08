@@ -22,6 +22,7 @@ import {
   Settings,
   Sun,
   ChevronRight,
+  ChevronDown,
 } from "lucide-react";
 import {
   FileSearch,
@@ -58,6 +59,7 @@ import { isKycVerified } from "../utils/kycVerdict";
 
 // The drawer's headings, in the order ACCOUNT_LINKS first uses them.
 const DRAWER_GROUPS = [...new Set(ACCOUNT_LINKS.map((l) => l.group))];
+const DRAWER_HEADING = "flex items-center justify-between px-4 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 hover:text-[var(--accent)]";
 
 const drawerRow = ({ to, label, Icon, title }) => (
   <Link
@@ -65,7 +67,7 @@ const drawerRow = ({ to, label, Icon, title }) => (
     to={to}
     title={title}
     className="
-      flex items-center justify-between px-4 py-2
+      flex items-center justify-between px-4 py-1.5
       text-gray-800 dark:text-gray-200
       hover:bg-gray-50 dark:hover:bg-gray-800
       transition dark:bg-white/5"
@@ -342,7 +344,7 @@ const kycVerified = isKycVerified(investor?.kyc?.kyc_status) || isKycVerified(in
         <div className="border-b border-gray-100 dark:border-gray-700">
   <p className="px-4 py-2 text-xs text-gray-500">Switch Account</p>
 
-<div className="h-26 overflow-y-auto">
+<div className="max-h-26 overflow-y-auto">
 
  
   {visibleAcounts.map((acc) => (
@@ -392,20 +394,29 @@ const kycVerified = isKycVerified(investor?.kyc?.kyc_status) || isKycVerified(in
       Everything in ACCOUNT_LINKS is reachable ONLY from here once you are signed in: the
       Stocks and Markets hover panels are guest-only (N16). */}
   <div className="py-2 space-y-1 flex-1 min-h-0 overflow-y-auto">
+    {/* Client 2026-12-08: headings collapse, click to open, so the drawer fits without scrolling.
+        ponytail: native <details>; `name` makes it one-open-at-a-time where supported, the
+        overflow-y-auto above is only the fallback for short screens. */}
     {DRAWER_GROUPS.map((g, i) => (
-      <div key={g}>
-        <p className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g}</p>
+      <details key={g} name="drawer-groups" className="group/sec">
+        <summary className={DRAWER_HEADING}>
+          {g}
+          <ChevronDown size={16} className="transition-transform group-open/sec:rotate-180" />
+        </summary>
         {i === 0 && drawerRow({ to: "/user/order/mutual-funds", label: "All Orders", Icon: FileText })}
         {ACCOUNT_LINKS.map((l) => l.group === g && drawerRow(l))}
         {i === DRAWER_GROUPS.length - 1 && drawerRow({ to: "/support", label: "24 × 7 Customer Support", Icon: Headphones })}
-      </div>
+      </details>
     ))}
 
     {/* The mock-up's "Partner Demat Gateway": trade on Kotak Neo if the PAN is mapped, else open an account. */}
-    <div className="px-4 pt-3 pb-2">
-      <p className="pb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Partner Demat Gateway</p>
-      <KotakNeoButton />
-    </div>
+    <details name="drawer-groups" className="group/sec">
+      <summary className={DRAWER_HEADING}>
+        Partner Demat Gateway
+        <ChevronDown size={16} className="transition-transform group-open/sec:rotate-180" />
+      </summary>
+      <div className="px-4 pb-2"><KotakNeoButton /></div>
+    </details>
   </div>
 
   <p className="shrink-0 px-4 py-2 text-[11px] text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700">
