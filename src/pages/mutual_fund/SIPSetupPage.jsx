@@ -546,11 +546,13 @@ const SIPSetupPage = () => {
       {riskPopup !== null && (
         <RiskMismatchModal
           risk={riskPopup}
+          profile={(investorData?.riskProfile || investorData?.risk_profile)?.profile || ""}
           onAssess={() => navigate("/risk")}
-          onSkip={() => {
+          onConfirm={() => {
             setRiskPopup(null);
             handleRegister(true);
           }}
+          onChooseAnother={() => navigate("/user/mutual_fund/explore")}
           onClose={() => setRiskPopup(null)}
         />
       )}

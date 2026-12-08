@@ -289,11 +289,13 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
       {riskPopup !== null && (
         <RiskMismatchModal
           risk={riskPopup}
+          profile={(investor?.riskProfile || investor?.risk_profile)?.profile || ""}
           onAssess={() => navigate("/risk")}
-          onSkip={() => {
+          onConfirm={() => {
             setRiskPopup(null);
             handleInvest(true);
           }}
+          onChooseAnother={() => navigate("/user/mutual_fund/explore")}
           onClose={() => setRiskPopup(null)}
         />
       )}

@@ -9,7 +9,10 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 test("SIP and lumpsum open the risk popup on the server's mismatch refusal and resend with the ack", () => {
   const modal = read("src/components/mutual_fund/RiskMismatchModal.jsx");
   assert.match(modal, /new Set\(\["risk_level_unsuitable", "risk_category_unsuitable"\]\)/, "a missing profile never opens it");
-  for (const t of ["Risk Assessment Recommended", "Take 30 Sec Assessment", "Skip &amp; Continue Investing"]) assert.ok(modal.includes(t), t);
+  for (const t of ["Risk Assessment Recommended", "Take 30 Sec Assessment", "Skip &amp; Continue Investing", "Higher Risk Alert", "Confirm &amp; Place Order", "Choose Another Fund", "on the SEBI Risk-o-meter"]) assert.ok(modal.includes(t), t);
+  // Skip only moves to the Higher Risk Alert; the order is resent from Confirm alone.
+  assert.match(modal, /onClick=\{\(\) => setAlert\(true\)\}[^>]*>Skip/);
+  assert.match(modal, /onClick=\{onConfirm\}[^>]*>Confirm &amp; Place Order/);
 
   for (const [file, submit] of [["src/pages/mutual_fund/SIPSetupPage.jsx", "handleRegister"], ["src/pages/mutual_fund/MutualFundInvestPage.jsx", "handleInvest"]]) {
     const src = read(file);
