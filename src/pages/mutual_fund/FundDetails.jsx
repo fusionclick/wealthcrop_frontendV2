@@ -578,31 +578,31 @@ const pctOf = (key) => {
   {/* RIGHT MINI PANEL */}
  <aside
   className="
-    bg-[var(--white-10)]
-    backdrop-blur-sm
-    dark:border border-[var(--border-color)]
-    rounded-2xl p-3 shadow-md
+    border border-[var(--border-color)]
+    rounded-2xl shadow-md overflow-hidden
   "
 >
-  <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+  {/* ponytail: 1px gaps over a border-coloured row draw the dividers; flex-1 lets the last
+      row's tiles stretch, so no empty grey cell shows however the tiles wrap. */}
+  <div className="flex flex-wrap gap-px bg-[var(--border-color)]">
 
     {fundsList?.expense ? (
-    <div className="bg-[var(--white-5)] p-3 rounded-lg dark:border border-[var(--border-color)]">
+    <div className="flex-1 basis-[150px] bg-[var(--card-bg)] px-4 py-3">
       <p className="text-xs text-[var(--text-secondary)]">
         Expense Ratio
       </p>
-      <p className="text-lg font-semibold text-[var(--text-primary)]">
+      <p className="text-sm font-semibold text-[var(--text-primary)] mt-1">
         {fmtRatio(fundsList.expense)}
       </p>
     </div>
     ) : null}
 
     {fundsList?.week52Low != null && fundsList?.week52High != null ? (
-    <div className="bg-[var(--white-5)] p-3 rounded-lg dark:border border-[var(--border-color)]">
+    <div className="flex-1 basis-[150px] bg-[var(--card-bg)] px-4 py-3">
       <p className="text-xs text-[var(--text-secondary)]">
         52W Range
       </p>
-      <p className="text-sm font-semibold text-[var(--text-primary)]">
+      <p className="text-sm font-semibold text-[var(--text-primary)] mt-1">
         ₹{fundsList.week52Low} - ₹{fundsList.week52High}
       </p>
     </div>
@@ -634,9 +634,9 @@ const pctOf = (key) => {
       ],
       ["Rating", fundsList?.fundRating ? `${fundsList.fundRating} / 5` : null, null],
     ].map(([label, value, hint]) => (
-        <div key={label} className="bg-[var(--white-5)] p-3 rounded-lg dark:border border-[var(--border-color)]" title={hint || undefined}>
+        <div key={label} className="flex-1 basis-[150px] bg-[var(--card-bg)] px-4 py-3" title={hint || undefined}>
           <p className="text-xs text-[var(--text-secondary)]">{label}</p>
-          <p className="font-semibold text-sm text-[var(--text-primary)]">
+          <p className="font-semibold text-sm text-[var(--text-primary)] mt-1">
             {value || "N/A"}
           </p>
         </div>
