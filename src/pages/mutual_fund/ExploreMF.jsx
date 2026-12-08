@@ -348,6 +348,9 @@ const ExploreMF = () => {
 
   const setFilter = (key, value) => {
     setPage(0);
+    // Owner 2026-12-08 — picking a return period ranks by it (highest first), % box or not;
+    // it lands in the Sort select, so it shows and can be changed.
+    if (key === "returnPeriod") setSort(`returns_${String(value).toLowerCase()}:desc`);
     setFilters((f) => {
       const next = { ...f, [key]: value };
       // A sub-category that does not exist under the new category would match nothing.
