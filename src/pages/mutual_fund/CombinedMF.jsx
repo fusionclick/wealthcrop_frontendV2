@@ -164,6 +164,8 @@ const CombinedMF = () => {
   const viewValue = t.current;
   const yourXirr = useMemo(() => rateOf(viewFlows, viewValue), [viewFlows, viewValue]);
   const missingDates = undated(viewFlows);
+  // mergePortfolio leaves unsettled orders out; say so rather than let them vanish.
+  const pendingOrders = filter === "external" ? 0 : laravelOrders.filter((o) => !SETTLED.test(String(o?.status || "")) && !/reject|fail|cancel/i.test(String(o?.status || ""))).length;
 
   // Composite benchmark of the view (Node /portfolio-metrics), Nifty 50 when no fund has one.
   const holdings = useMemo(() => toHoldings(inView), [inView]);
@@ -273,6 +275,11 @@ const CombinedMF = () => {
                     </span>
                   </div>
                   <p className="text-3xl font-semibold mt-1 text-slate-900 dark:text-[var(--text-primary)]">{money(t.current)}</p>
+                  {pendingOrders > 0 && (
+                    <button type="button" onClick={() => navigate("/user/mutual_fund/orders")} className="block text-[11px] text-[var(--accent)] mt-1 hover:underline">
+                      {pendingOrders} order{pendingOrders === 1 ? "" : "s"} awaiting allotment — not counted until units are allotted. View orders →
+                    </button>
+                  )}
                   {combined.unpriced > 0 && (
                     <p className="text-[11px] text-amber-600 mt-1">{combined.unpriced} holding(s) ki valuation unavailable hai — total aur P&amp;L unavailable.</p>
                   )}

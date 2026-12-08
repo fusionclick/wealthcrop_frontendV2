@@ -37,9 +37,17 @@ test("the two sources are chosen between, never added together", () => {
 });
 
 test("a scheme only Laravel knows about still shows up", () => {
-  const merged = mergePortfolio([{ scheme_bse_code: "X1-GR", scheme_name: "X", inv_amo: 900 }], []);
+  const merged = mergePortfolio([{ scheme_bse_code: "X1-GR", scheme_name: "X", inv_amo: 900, status: "allotted" }], []);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].inv_amo, 900);
+});
+
+// Client 2026-12-09 — pending and rejected orders own no units; counted as holdings they had no
+// valuation and blanked the portfolio's totals.
+test("a Laravel order is a holding only once it settled", () => {
+  const order = (status) => ({ scheme_bse_code: `S-${status}`, scheme_name: status, inv_amo: 1000, status });
+  const merged = mergePortfolio(["pending", "rejected", "allotted", "paid", ""].map(order), []);
+  assert.deepEqual(merged.map((f) => f.status), ["allotted", "paid"]);
 });
 
 /**

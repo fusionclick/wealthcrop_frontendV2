@@ -1,4 +1,5 @@
 import { fundValue, fundPortfolioValue } from "./portfolioAnalytics.js";
+import { SETTLED } from "./xirr.js";
 
 /** Build Node BSE proxy URLs — production: same-origin HTTPS `/api/bse` (nginx → Node). */
 export const nodeUrl = (path = "") => {
@@ -297,7 +298,10 @@ export const mergePortfolio = (laravelOrders = [], bseHoldings = []) => {
     return acc;
   };
 
-  const fromLaravel = sumBySource(laravelOrders);
+  // Client 2026-12-09 — /bse/get-order sends every order, pending and rejected too. Only a settled
+  // one (xirr.js SETTLED, the same word list XIRR and getClientPortfolio's HELD set use) owns units;
+  // the rest showed up as holdings with no valuation and blanked every total on the page.
+  const fromLaravel = sumBySource(laravelOrders.filter((o) => SETTLED.test(String(o?.status || ""))));
   const fromBse = sumBySource(bseHoldings);
 
   // BSE is the book of record; Laravel only fills in a scheme BSE did not return at all.
