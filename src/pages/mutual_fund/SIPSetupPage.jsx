@@ -133,8 +133,15 @@ const SIPSetupPage = () => {
   // "only the 5th and the 15th" — so an unsupported day is caught here and blocks submit.
   const startDay = Number(String(startDate).slice(8, 10));
   const startDayInvalid = !sipDays.includes(startDay);
+  // 2026-12-08 client: no end date unless the investor asks for one. Without one the SIP runs
+  // until stopped — registered for the most installments the exchange publishes for this
+  // scheme and frequency (9999 on every scheme checked), the same count a "perpetual" SIP gets.
+  const [endOn, setEndOn] = useState(false);
+  const sipRow = (sipTxn?.frequencies || []).find((f) => String(f.frequency || "").trim().toLowerCase().startsWith(frequency));
+  // ponytail: 9999 when the scheme published nothing; BSE's own error says so if it is too many.
+  const maxInstallments = Number(sipRow?.maxInstallments) || 9999;
   // `min` keeps the picker honest, but a date can still be typed straight into the field.
-  const endBeforeStart = Boolean(endDate) && Date.parse(endDate) <= Date.parse(startDate);
+  const endBeforeStart = endOn && Boolean(endDate) && Date.parse(endDate) <= Date.parse(startDate);
 
   const [loading, setLoading] = useState(false);
   // Step-Up SIP. BSE has no step-up field on sxp_register; it is a top-up on the registered SIP
@@ -201,11 +208,12 @@ const SIPSetupPage = () => {
   }, [minSip]);
 
   const installments = useMemo(() => {
+    if (!endOn) return maxInstallments;
     const perYear = PER_YEAR[frequency];
     const years = (Date.parse(endDate) - Date.parse(startDate)) / (365.25 * 24 * 3600 * 1000);
     if (!perYear || !Number.isFinite(years) || years <= 0) return 0;
     return Math.max(1, Math.round(years * perYear));
-  }, [frequency, startDate, endDate]);
+  }, [frequency, startDate, endDate, endOn, maxInstallments]);
 
   // The BSE reference id is generated server-side with the rest of the payload now.
 
@@ -234,7 +242,7 @@ const SIPSetupPage = () => {
         freq: frequency,
         txn_date: Number(sipDay),
         start_date: startDate,
-        end_date: endDate,
+        ...(endOn ? { end_date: endDate } : { ninstallments: installments }),
         acknowledged: disc.acked,
         ...(activeMandate && useMandate ? { exch_mandate_id: Number(activeMandate.exch_mandate_id) } : {}),
       },
@@ -400,6 +408,19 @@ const SIPSetupPage = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">End Date</label>
+              {!endOn ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setEndOn(true)}
+                    className="w-full border border-dashed rounded-lg px-3 py-2 text-sm font-medium text-green-600 dark:text-green-400 dark:border-[var(--border-color)] hover:border-green-600"
+                  >
+                    + Set end date
+                  </button>
+                  <p className="text-xs text-gray-400 mt-1">Optional. Runs until you stop it.</p>
+                </>
+              ) : (
+              <>
               <input
                 type="date"
                 value={endDate}
@@ -413,6 +434,11 @@ const SIPSetupPage = () => {
               />
               {endBeforeStart && (
                 <p className="text-xs text-red-500 mt-1">The end date has to come after the start date.</p>
+              )}
+              <button type="button" onClick={() => setEndOn(false)} className="text-xs text-slate-500 underline mt-1">
+                Remove end date
+              </button>
+              </>
               )}
             </div>
           </div>
@@ -450,16 +476,25 @@ const SIPSetupPage = () => {
             will actually be sent, so the dates above are not a black box. */}
         {fund.scheme_bse_code && installments > 0 && (
           <div className="rounded-lg bg-slate-50 dark:bg-[var(--white-5)] p-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-[var(--text-secondary)]">Installments</span>
-              <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">{installments}</span>
-            </div>
-            <div className="flex justify-between mt-1">
-              <span className="text-slate-500 dark:text-[var(--text-secondary)]">Total invested if it runs in full</span>
-              <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">
-                {money(Number(amount) * installments)}
-              </span>
-            </div>
+            {endOn ? (
+              <>
+              <div className="flex justify-between">
+                <span className="text-slate-500 dark:text-[var(--text-secondary)]">Installments</span>
+                <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">{installments}</span>
+              </div>
+              <div className="flex justify-between mt-1">
+                <span className="text-slate-500 dark:text-[var(--text-secondary)]">Total invested if it runs in full</span>
+                <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">
+                  {money(Number(amount) * installments)}
+                </span>
+              </div>
+              </>
+            ) : (
+              <div className="flex justify-between">
+                <span className="text-slate-500 dark:text-[var(--text-secondary)]">Runs</span>
+                <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">Until you stop it</span>
+              </div>
+            )}
             <p className="text-[11px] text-slate-400 mt-2">
               A projection of what you would pay in, not a return estimate. You can stop a SIP any time.
             </p>

@@ -116,7 +116,7 @@ export function approvalRequest(approval, { acknowledged, investor, today = isoT
         freq: it.freq || "m",
         start_date: start,
         txn_date: Number(start.slice(8, 10)),
-        ...(stale && count ? { ninstallments: count } : it.end_date ? { end_date: it.end_date } : {}),
+        ...(stale && count ? { ninstallments: count } : it.end_date ? { end_date: it.end_date } : it.ninstallments ? { ninstallments: Number(it.ninstallments) } : {}),
         ...base,
       },
     },

@@ -178,6 +178,14 @@ test("#49: an approved SIP whose start date passed starts on the next same day, 
   );
   assert.equal(fresh.body.data.start_date, "2026-11-10");
   assert.equal(fresh.body.data.end_date, "2027-11-10");
+
+  // 2026-12-08: a SIP with no end date is held by count; the replay must keep it.
+  const open = approvalRequest(
+    { id: 9, kind: "sip", intent: { scheme: "X", amount: 5000, freq: "m", start_date: "2026-11-10", end_date: null, ninstallments: 9999 } },
+    { acknowledged: [], investor: INVESTOR, today: "2026-10-02" }
+  );
+  assert.equal(open.body.data.ninstallments, 9999);
+  assert.equal(open.body.data.end_date, undefined);
 });
 
 test("#49: orders read in one state model, and a pending purchase can be cancelled", () => {
