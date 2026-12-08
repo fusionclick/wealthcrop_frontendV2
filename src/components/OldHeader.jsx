@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { HiMenu, HiX, HiBell, HiUserCircle } from "react-icons/hi";
-import logo from "../assets/logo.png";
+import BrandLogo from "./BrandLogo";
 import { useDispatch, useSelector } from "react-redux";
 import SearchPopup from "./SearchPopup";
 import { login, logout } from "../redux/authenticationSlice";
@@ -213,11 +213,7 @@ const kycVerified = isKycVerified(investor?.kyc?.kyc_status) || isKycVerified(in
     {/* Logo */}
     <div className="flex items-center space-x-2">
       <Link to="/" className="mb-1">
-        <img
-          className="w-28 md:w-32 h-auto"
-          src={logo}
-          alt="Wealthcrop Logo"
-        />
+        <BrandLogo className="w-28 md:w-32 h-auto" alt="Wealthcrop Logo" />
       </Link>
     </div>
 

@@ -19,10 +19,10 @@ test("M8: Forgot PIN on the start screen emails an OTP and reuses the ResetPin f
   assert.match(src, /<ResetPin email=\{forgotEmail\}/);
 });
 
-test("M4: the start screen shows the splash logo (white Wealth, sky-to-emerald crop, glowing arrow)", () => {
-  assert.match(src, /import logo from "\.\.\/assets\/logo-splash\.svg";/);
-  const svg = fs.readFileSync(new URL("../src/assets/logo-splash.svg", import.meta.url), "utf8");
-  assert.match(svg, /<tspan fill="#ffffff">Wealth<\/tspan><tspan fill="url\(#crop\)">crop<\/tspan>/);
-  assert.match(svg, /stop-color="#38bdf8"[\s\S]*stop-color="#34d399"/); // MA4 — client p.34: #38bdf8 to #34d399
-  assert.match(svg, /filter="url\(#glow\)"/);
+test("M4: the start screen shows the brand logo (client 2026-12-08 logo replaced the M4 splash SVG)", () => {
+  assert.match(src, /<BrandLogo className="h-11 w-auto" \/>/);
+  const brand = fs.readFileSync(new URL("../src/components/BrandLogo.jsx", import.meta.url), "utf8");
+  // Dark theme needs the white-"Wealth" art; the navy one vanishes on it.
+  assert.match(brand, /logoDark[\s\S]*hidden dark:block/);
+  for (const f of ["logo.png", "logo-dark.png"]) assert.ok(fs.existsSync(new URL(`../src/assets/${f}`, import.meta.url)), f);
 });

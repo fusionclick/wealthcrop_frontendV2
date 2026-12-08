@@ -7,7 +7,7 @@
 import { Link } from "react-router-dom";
 import { Info, ChevronDown, ArrowRight } from "lucide-react";
 import { FaAndroid, FaApple, FaLinkedinIn, FaXTwitter, FaYoutube, FaFacebookF } from "react-icons/fa6";
-import logo from "../assets/logo.png";
+import BrandLogo from "./BrandLogo";
 import { useDistributorIdentity } from "./DistributorIdentity";
 import { TOP_AMCS, exploreUrl } from "../utils/mfCollections";
 import { useAppLinks } from "../hooks/useAppLinks";
@@ -128,7 +128,7 @@ const Footer = () => {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-3">
             <Link to="/" className="inline-block">
-              <img className="w-36 md:w-44" src={logo} alt="Wealthcrop" />
+              <BrandLogo className="w-36 md:w-44" />
             </Link>
             {/* AMFI §1.A.1 — entity, AMFI-registered MFD, ARN: 16px, never smaller. */}
             <div style={{ fontSize: 16, lineHeight: 1.5 }} className="space-y-2">
