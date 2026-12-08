@@ -18,6 +18,7 @@ import { DEFAULT_RISK_POLICY, allowedRiskLevels, canonicalRisk, serverSuitabilit
 import FaqList from "../../components/FaqList";
 import { fetchNfos, NfoCard } from "../NFO";
 import { groupNfos } from "../../utils/nfo";
+import { Rocket, X } from "lucide-react";
 
 const PAGE_SIZE = 20;
 // Collections are quick filters on the list below (the server's `category` slug). The set
@@ -486,7 +487,7 @@ const ExploreMF = () => {
 
         {/* Neo ke side panels flat hote hain — gradient hata diya, hairline hi separator hai. */}
         {!hasTransacted && <aside className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-6 flex flex-col items-center justify-center text-center">
-          <div className="text-5xl mb-3">🚀</div>
+          <div className="mb-3 flex justify-center text-blue-600 dark:text-blue-400" aria-hidden="true"><Rocket size={48} /></div>
           <p className="font-semibold text-slate-900 dark:text-[var(--text-primary)]">Don&apos;t know where to start?</p>
           {/* Was a link straight to /mutual_fund/sip-setup, which passes no fund — so the
               setup page sent BSE an empty src_scheme and every SIP registration failed.
@@ -875,7 +876,7 @@ const ExploreMF = () => {
                 title="Remove from comparison"
                 className="text-xs px-2 py-1 rounded-full bg-slate-100 dark:bg-[var(--white-10)] text-slate-700 dark:text-[var(--text-secondary)] max-w-[220px] truncate"
               >
-                {titleCase(c.name)} ✕
+                {titleCase(c.name)} <X className="inline-block align-[-0.15em]" size="1em" aria-hidden="true" />
               </button>
             ))}
             <div className="ml-auto flex gap-2">

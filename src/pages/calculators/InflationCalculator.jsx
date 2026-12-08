@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const InflationCalculator = () => {
   const [currentPrice, setCurrentPrice] = useState("");
@@ -59,9 +60,7 @@ const InflationCalculator = () => {
       dark:from-gray-900 dark:to-gray-800
     "
   >
-    <h1 className="text-4xl font-extrabold text-orange-600 dark:text-orange-400 drop-shadow">
-      Inflation Calculator 📈💸
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Inflation <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Estimate the future cost of goods and services based on inflation.
@@ -84,7 +83,7 @@ const InflationCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-yellow-50 to-white
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
@@ -154,7 +153,7 @@ const InflationCalculator = () => {
             onClick={calculateInflation}
             className="
               mt-2 w-full py-2 rounded-lg font-bold text-sm transition
-              bg-orange-600 hover:bg-orange-700
+              bg-indigo-600 hover:bg-indigo-700
               dark:bg-orange-700 dark:hover:bg-orange-800
               text-white
             "
@@ -168,12 +167,12 @@ const InflationCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-orange-600 to-red-600
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 Inflation Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Inflation Summary</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md">
@@ -189,7 +188,7 @@ const InflationCalculator = () => {
         )}
 
         <div className="mt-8 text-sm opacity-90">
-          💡 Inflation compounds yearly and increases future prices.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Inflation compounds yearly and increases future prices.
         </div>
       </div>
     </div>
@@ -242,21 +241,21 @@ const InflationCalculator = () => {
 
       <button
         onClick={() => navigate("/calculator/fd-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         FD Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/nps-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         NPS Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/hra-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         HRA Calculator
       </button>

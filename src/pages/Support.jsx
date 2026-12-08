@@ -106,7 +106,7 @@ const Support = () => {
       "
     >
       <div className="flex items-center gap-3 mb-4">
-        <div className="bg-purple-100 text-purple-600 p-3 rounded-full dark:bg-purple-500/15 dark:text-purple-400">
+        <div className="bg-indigo-100 text-indigo-600 p-3 rounded-full dark:bg-indigo-500/15 dark:text-indigo-400">
           <Mail size={24} />
         </div>
         <div>
@@ -158,7 +158,7 @@ const Support = () => {
           <textarea required rows={4} maxLength={4000} value={form.message} onChange={set("message")} className={field} />
         </label>
         <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={sending} className="bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+          <button type="submit" disabled={sending} className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
             {sending ? "Sending…" : "Send"}
           </button>
           <span className="text-xs text-gray-500 dark:text-[var(--text-secondary)]">Goes to {form.who === "new" ? INVEST_EMAIL : SUPPORT_EMAIL} as “[{form.category || "Category"}] …”.</span>

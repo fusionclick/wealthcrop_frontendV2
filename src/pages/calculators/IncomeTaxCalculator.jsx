@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { compareRegimes } from "../../utils/calculators";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn } from "lucide-react";
 
 const money = (n) => `₹${inr(n || 0)}`;
 
@@ -25,8 +26,8 @@ const Input = ({ label, value, onChange, placeholder, hint }) => (
       placeholder={placeholder}
       className="
         w-full border p-2 rounded-lg outline-none
-        border-purple-300 bg-white/80
-        focus:ring-2 focus:ring-purple-500
+        border-indigo-300 bg-white/80
+        focus:ring-2 focus:ring-indigo-500
         dark:bg-slate-800 dark:border-slate-600 dark:text-white
       "
     />
@@ -78,9 +79,7 @@ const IncomeTaxCalculator = () => {
     >
       {/* HEADER */}
       <div className="py-14 px-6 text-center">
-        <h1 className="text-4xl font-extrabold text-purple-700 drop-shadow dark:text-purple-400">
-          Income Tax Calculator 🧾
-        </h1>
+        <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Income Tax <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
         <p className="max-w-3xl mx-auto mt-4 text-gray-700 text-lg dark:text-slate-300">
           FY 2025-26 (AY 2026-27) — New vs Old Regime ka seedha muqabla.
         </p>
@@ -99,11 +98,11 @@ const IncomeTaxCalculator = () => {
           {/* LEFT INPUTS */}
           <div
             className="
-              p-8 bg-linear-to-br from-purple-50 to-indigo-100
+              p-8 bg-linear-to-br from-blue-50 to-emerald-50
               dark:from-slate-800 dark:to-slate-900
             "
           >
-            <h2 className="text-2xl font-bold text-purple-700 mb-6 dark:text-purple-400">
+            <h2 className="text-2xl font-bold text-indigo-700 mb-6 dark:text-indigo-400">
               Enter Details
             </h2>
 
@@ -120,12 +119,12 @@ const IncomeTaxCalculator = () => {
                   type="checkbox"
                   checked={salaried}
                   onChange={(e) => setSalaried(e.target.checked)}
-                  className="accent-purple-600"
+                  className="accent-indigo-600"
                 />
                 Salaried hoon (standard deduction milega)
               </label>
 
-              <p className="text-xs font-semibold text-purple-700 dark:text-purple-400 pt-2">
+              <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 pt-2">
                 Old Regime deductions — New Regime par inka koi asar nahi
               </p>
 
@@ -134,7 +133,7 @@ const IncomeTaxCalculator = () => {
               <Input label="HRA exemption" value={hra} onChange={setHra} placeholder="Ex: 120000" hint="HRA Calculator se nikal lein" />
               <Input label="Home loan interest (24b)" value={homeLoan} onChange={setHomeLoan} placeholder="Ex: 200000" hint="Max ₹2,00,000" />
 
-              <div className="text-sm font-semibold text-purple-700 dark:text-purple-400 pt-1">
+              <div className="text-sm font-semibold text-indigo-700 dark:text-indigo-400 pt-1">
                 Total deductions: {money(deductions)}
               </div>
             </div>
@@ -143,12 +142,12 @@ const IncomeTaxCalculator = () => {
           {/* RIGHT RESULT */}
           <div
             className="
-              p-8 bg-linear-to-br from-purple-500 to-indigo-500
+              p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
               text-white flex flex-col justify-center
               dark:from-gray-800 dark:to-gray-800
             "
           >
-            <h3 className="text-xl font-bold mb-4">📊 Tax Summary</h3>
+            <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Tax Summary</h3>
 
             {result ? (
               <>
@@ -239,13 +238,13 @@ const IncomeTaxCalculator = () => {
           <button onClick={() => navigate("/calculator/hra-calculator")} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow">
             HRA Calculator
           </button>
-          <button onClick={() => navigate("/calculator/eightyC-calculator")} className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow">
+          <button onClick={() => navigate("/calculator/eightyC-calculator")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow">
             80C Tracker
           </button>
-          <button onClick={() => navigate("/calculator/elss-calculator")} className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow">
+          <button onClick={() => navigate("/calculator/elss-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
             ELSS Calculator
           </button>
-          <button onClick={() => navigate("/calculator/ltcg-calculator")} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow">
+          <button onClick={() => navigate("/calculator/ltcg-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
             LTCG Calculator
           </button>
         </div>

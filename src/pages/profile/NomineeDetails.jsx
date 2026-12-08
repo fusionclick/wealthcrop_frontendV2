@@ -137,11 +137,11 @@ const { data: nominees, error, isLoading, refetch } = useQuery({
       {/* <div className="absolute -top-16 -left-16 w-40 h-40 bg-blue-200 rounded-full mix-blend-multiply opacity-50"></div>
       <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-red-200 rounded-full mix-blend-multiply opacity-40"></div>
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-24 h-24 bg-emerald-200 rounded-full mix-blend-multiply opacity-30"></div>
-<div className="absolute -top-20 right-10 w-32 h-32 bg-purple-200 rounded-full mix-blend-multiply opacity-40"></div>
+<div className="absolute -top-20 right-10 w-32 h-32 bg-indigo-200 rounded-full mix-blend-multiply opacity-40"></div>
 
 <div className="absolute top-80 left-40 w-28 h-28 bg-yellow-200 rounded-full mix-blend-multiply opacity-30"></div>
 
-<div className="absolute top-1/2 right-12 -translate-y-1/2 w-36 h-36 bg-pink-200 rounded-full mix-blend-multiply opacity-30"></div>
+<div className="absolute top-1/2 right-12 -translate-y-1/2 w-36 h-36 bg-indigo-200 rounded-full mix-blend-multiply opacity-30"></div>
 
 <div className="absolute bottom-35 left-12 w-30 h-30 bg-indigo-200 rounded-full mix-blend-multiply opacity-35"></div>
 

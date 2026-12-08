@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { clampNum, num, annuityFactor, finiteOr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 // QA 10.3 — the loop below is bounded by a typed field. Without a ceiling, "999999999"
 // years is a billion iterations and the tab dies before anything can be rendered.
@@ -73,9 +74,7 @@ const PpfCalculator = () => {
       dark:from-gray-900 dark:to-gray-800
     "
   >
-    <h1 className="text-4xl font-extrabold text-green-800 dark:text-green-400 drop-shadow">
-      PPF Calculator 🧾
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">PPF <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg">
       Calculate your PPF maturity amount, interest earned and total deposit.
     </p>
@@ -96,7 +95,7 @@ const PpfCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-green-50 to-blue-50
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
@@ -172,7 +171,7 @@ const PpfCalculator = () => {
             onClick={calculatePPF}
             className="
               mt-2 w-full py-2 rounded-lg font-bold text-sm transition
-              bg-green-600 hover:bg-green-700
+              bg-emerald-600 hover:bg-emerald-700
               dark:bg-green-700 dark:hover:bg-green-800
               text-white
             "
@@ -186,12 +185,12 @@ const PpfCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-green-600 to-blue-600
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 PPF Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />PPF Summary</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-sm">
@@ -215,7 +214,7 @@ const PpfCalculator = () => {
         )}
 
         <p className="mt-6 text-sm opacity-90">
-          💡 PPF is one of the safest tax-free long-term investments.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />PPF is one of the safest tax-free long-term investments.
         </p>
       </div>
     </div>
@@ -262,13 +261,13 @@ const PpfCalculator = () => {
       <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow">
         CAGR Calculator
       </button>
-      <button onClick={() => navigate("/calculator/nps-calculator")} className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/nps-calculator")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow">
         NPS Calculator
       </button>
-      <button onClick={() => navigate("/calculator/apy-calculator")} className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/apy-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         APY Calculator
       </button>
-      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         FD Calculator
       </button>
     </div>

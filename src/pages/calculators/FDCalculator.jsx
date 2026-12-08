@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { blank, inr } from "../../utils/calcSafe";
 import { fdMaturity } from "../../utils/calculators";
 import { useNavigate } from "react-router-dom";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 // Audit #69 — banks quote the compounding with the rate; quarterly is the Indian default.
 const COMPOUNDING = [
@@ -74,9 +75,7 @@ const FDCalculator = () => {
       py-8 px-6 text-center
     "
   >
-    <h1 className="text-4xl font-extrabold text-blue-700 dark:text-blue-400 drop-shadow">
-      Fixed Deposit Calculator
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Fixed Deposit <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       A Fixed Deposit (FD) is one of the safest and most popular investment
@@ -102,7 +101,7 @@ const FDCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-blue-50 to-white
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
@@ -203,13 +202,13 @@ const FDCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-blue-600 to-indigo-600
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white
           flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 FD Result Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />FD Result Summary</h3>
 
         {result ? (
           <div className="bg-white/20 rounded-xl p-4 shadow-lg backdrop-blur-md dark:bg-[var(--card-bg)] break-words">
@@ -227,7 +226,7 @@ const FDCalculator = () => {
         )}
 
         <div className="mt-8 text-sm opacity-90">
-          💡 Interest is compounded {compounding} — quarterly is what most Indian banks use. Tax
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Interest is compounded {compounding} — quarterly is what most Indian banks use. Tax
           on the interest is not deducted here.
         </div>
       </div>
@@ -283,7 +282,7 @@ const FDCalculator = () => {
           is liye ye button har click par 404 par utaar deta tha. */}
       <button
         onClick={() => handleRedirect("/calculator/retirement-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Retirement Calculator
       </button>
@@ -297,14 +296,14 @@ const FDCalculator = () => {
 
       <button
         onClick={() => handleRedirect("/calculator/sip-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         SIP Calculator
       </button>
 
       <button
         onClick={() => handleRedirect("/calculator/sip-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Gratuity Calculator
       </button>

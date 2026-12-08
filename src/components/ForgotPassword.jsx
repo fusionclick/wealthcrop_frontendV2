@@ -10,6 +10,7 @@ import { login } from "../redux/authenticationSlice";
 import { postApi } from "../api/api";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import LoginPinModal from "../utils/LoginPinModal";
+import { KeyRound } from "lucide-react";
 
 function ForgotPassword({ onBack }) {
 
@@ -46,7 +47,7 @@ function ForgotPassword({ onBack }) {
     }
 } catch (error) {
     console.error("OTP Send Error:", error);
-    toastError(error.response?.data?.message || "Server error while sending OTP ❌");
+    toastError(error.response?.data?.message || "Server error while sending OTP");
     }
 
 };
@@ -59,7 +60,7 @@ function ForgotPassword({ onBack }) {
        {/* Header */}
     <div className="text-center mb-6">
       <h1 className="text-2xl font-semibold text-blue-950 dark:text-gray-100">
-       Forgot Password 🔑
+       Forgot Password <KeyRound className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
       </h1>
       {/* Audit #40 — a verified secondary email recovers the account too. */}
       <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">

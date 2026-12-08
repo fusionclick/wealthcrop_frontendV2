@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Check, TrendingUp } from "lucide-react";
 
 export function SIPInvestmentPage() {
   const sipFaqs = [
@@ -32,11 +33,11 @@ export function SIPInvestmentPage() {
       <div
         className="
           w-20 h-20 rounded-xl flex items-center justify-center text-3xl shadow-lg
-          bg-gradient-to-br from-blue-300 to-blue-500
-          dark:from-blue-600 dark:to-blue-800
+          bg-gradient-to-br from-blue-500 via-indigo-500 to-emerald-500 text-white
+          dark:from-blue-600 dark:to-emerald-700
         "
       >
-        📈
+        <TrendingUp size={36} aria-hidden="true" />
       </div>
 
       <div>
@@ -81,11 +82,11 @@ export function SIPInvestmentPage() {
         text-gray-700
         dark:text-slate-300
       ">
-        <li>✔ Encourages consistent financial discipline.</li>
-        <li>✔ Helps average out market ups and downs.</li>
-        <li>✔ Suitable for beginners & experienced investors.</li>
-        <li>✔ Ideal for long-term wealth creation & financial goals.</li>
-        <li>✔ Can be automated — set once and continue worry-free.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Encourages consistent financial discipline.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Helps average out market ups and downs.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Suitable for beginners & experienced investors.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Ideal for long-term wealth creation & financial goals.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Can be automated — set once and continue worry-free.</li>
       </ul>
     </div>
 

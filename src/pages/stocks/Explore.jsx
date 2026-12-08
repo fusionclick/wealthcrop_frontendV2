@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { FaAngleRight } from "react-icons/fa6";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { CandlestickChart, Bookmark } from "lucide-react";
 import { FaBookmark, FaRegBookmark } from "react-icons/fa";
 import axios from "axios";
@@ -1295,7 +1295,7 @@ const MarketTable = ({ data = [], activeTab }) => {
             dark:hover:text-[var(--text-primary)]
           "
         >
-          ✕
+          <X size={18} aria-hidden="true" />
         </button>
 
         <h2 className="text-lg font-semibold text-blue-900 mb-2 dark:text-[var(--text-primary)]">

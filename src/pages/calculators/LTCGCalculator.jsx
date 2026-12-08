@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { inr } from "../../utils/calcSafe";
+import { TrendingUp } from "lucide-react";
 
 const LTCGCalculator = () => {
   const navigate = useNavigate();
@@ -80,9 +81,7 @@ const LTCGCalculator = () => {
 >
   {/* HEADER */}
   <div className="py-14 px-6 text-center">
-    <h1 className="text-4xl font-extrabold text-purple-700 drop-shadow dark:text-purple-400">
-      LTCG Calculator 📊
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">LTCG <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 text-lg dark:text-slate-300">
       Calculate capital gains tax for equity & debt investments.
     </p>
@@ -101,11 +100,11 @@ const LTCGCalculator = () => {
       {/* LEFT INPUTS */}
       <div
         className="
-          p-8 bg-linear-to-br from-purple-50 to-indigo-100
+          p-8 bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-slate-800 dark:to-slate-900
         "
       >
-        <h2 className="text-2xl font-bold text-purple-700 mb-6 dark:text-purple-400">
+        <h2 className="text-2xl font-bold text-indigo-700 mb-6 dark:text-indigo-400">
           Enter Details
         </h2>
 
@@ -117,7 +116,7 @@ const LTCGCalculator = () => {
             <select
               className="
                 w-full p-2 rounded-lg border outline-none
-                border-purple-300 bg-white
+                border-indigo-300 bg-white
                 dark:bg-slate-800 dark:border-slate-600 dark:text-white
               "
               value={type}
@@ -139,8 +138,8 @@ const LTCGCalculator = () => {
               placeholder="Ex: 250.50"
               className="
                 w-full border p-2 rounded-lg outline-none
-                border-purple-300 bg-white/80
-                focus:ring-2 focus:ring-purple-500
+                border-indigo-300 bg-white/80
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-slate-800 dark:border-slate-600 dark:text-white
               "
             />
@@ -157,8 +156,8 @@ const LTCGCalculator = () => {
               placeholder="Ex: 320.75"
               className="
                 w-full border p-2 rounded-lg outline-none
-                border-purple-300 bg-white/80
-                focus:ring-2 focus:ring-purple-500
+                border-indigo-300 bg-white/80
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-slate-800 dark:border-slate-600 dark:text-white
               "
             />
@@ -175,8 +174,8 @@ const LTCGCalculator = () => {
               placeholder="Ex: 100"
               className="
                 w-full border p-2 rounded-lg outline-none
-                border-purple-300 bg-white/80
-                focus:ring-2 focus:ring-purple-500
+                border-indigo-300 bg-white/80
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-slate-800 dark:border-slate-600 dark:text-white
               "
             />
@@ -193,8 +192,8 @@ const LTCGCalculator = () => {
               placeholder="Ex: 18"
               className="
                 w-full border p-2 rounded-lg outline-none
-                border-purple-300 bg-white/80
-                focus:ring-2 focus:ring-purple-500
+                border-indigo-300 bg-white/80
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-slate-800 dark:border-slate-600 dark:text-white
               "
             />
@@ -203,9 +202,9 @@ const LTCGCalculator = () => {
           <button
             onClick={calculateLTCG}
             className="
-              mt-2 w-full bg-purple-600 hover:bg-purple-700
+              mt-2 w-full bg-indigo-600 hover:bg-indigo-700
               text-white py-2 rounded-lg font-bold
-              dark:bg-purple-800 dark:hover:bg-purple-900
+              dark:bg-indigo-800 dark:hover:bg-indigo-900
             "
           >
             Calculate
@@ -216,12 +215,12 @@ const LTCGCalculator = () => {
       {/* RIGHT RESULT */}
       <div
         className="
-          p-8 bg-linear-to-br from-purple-500 to-indigo-500
+          p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           text-white flex flex-col justify-center
           dark:from-gray-800 dark:to-gray-800
         "
       >
-        <h3 className="text-xl font-bold mb-4">📈 Capital Gain Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><TrendingUp className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Capital Gain Summary</h3>
 
         {result ? (
           <div className="bg-white/20 rounded-xl p-4 shadow-lg backdrop-blur-sm dark:bg-[var(--card-bg)]">
@@ -289,13 +288,13 @@ const LTCGCalculator = () => {
       <button onClick={() => navigate("/calculator/emi-calculator")} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow">
         EMI Calculator
       </button>
-      <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow">
         SIP Calculator
       </button>
-      <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         CAGR Calculator
       </button>
-      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         FD Calculator
       </button>
     </div>

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { sipSeries } from "../../utils/calculators";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const NPSCalculator = () => {
   const [monthlyContribution, setMonthlyContribution] = useState("");
@@ -66,9 +67,7 @@ const NPSCalculator = () => {
 >
   {/* HEADER */}
   <div className="py-14 px-6 text-center">
-    <h1 className="text-4xl font-extrabold text-indigo-600 dark:text-indigo-400 drop-shadow">
-      NPS Calculator 🏦🔥
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">NPS <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Estimate your National Pension Scheme wealth at retirement based on
@@ -91,7 +90,7 @@ const NPSCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-red-50 to-white
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
@@ -175,12 +174,12 @@ const NPSCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-indigo-500 to-blue-400
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 NPS Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />NPS Summary</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md">
@@ -206,7 +205,7 @@ const NPSCalculator = () => {
         )}
 
         <div className="mt-8 text-sm opacity-90">
-          💡 Calculation assumes monthly compounding (standard NPS Tier 1).
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Calculation assumes monthly compounding (standard NPS Tier 1).
         </div>
       </div>
     </div>
@@ -259,21 +258,21 @@ const NPSCalculator = () => {
 
       <button
         onClick={() => navigate("/calculator/fd-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         FD Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/retirement-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Retirement Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/hra-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         HRA Calculator
       </button>

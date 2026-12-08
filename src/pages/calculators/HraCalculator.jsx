@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const HraCalculator = () => {
   const [basicSalary, setBasicSalary] = useState("");
@@ -58,9 +59,7 @@ const HraCalculator = () => {
       dark:from-gray-900 dark:to-gray-800
     "
   >
-    <h1 className="text-4xl font-extrabold text-cyan-700 dark:text-cyan-400 drop-shadow">
-      HRA Calculator 🏠💼
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">HRA <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Calculate how much HRA is exempt and taxable based on your salary,
@@ -97,7 +96,7 @@ const HraCalculator = () => {
               className="
                 w-full p-2 rounded-lg outline-none
                 border border-gray-300
-                focus:ring-2 focus:ring-cyan-400
+                focus:ring-2 focus:ring-indigo-400
                 bg-white
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
@@ -117,7 +116,7 @@ const HraCalculator = () => {
               className="
                 w-full p-2 rounded-lg outline-none
                 border border-gray-300
-                focus:ring-2 focus:ring-cyan-400
+                focus:ring-2 focus:ring-indigo-400
                 bg-white
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
@@ -137,7 +136,7 @@ const HraCalculator = () => {
               className="
                 w-full p-2 rounded-lg outline-none
                 border border-gray-300
-                focus:ring-2 focus:ring-cyan-400
+                focus:ring-2 focus:ring-indigo-400
                 bg-white
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
@@ -155,7 +154,7 @@ const HraCalculator = () => {
               className="
                 w-full p-2 rounded-lg outline-none
                 border border-gray-300
-                focus:ring-2 focus:ring-cyan-400
+                focus:ring-2 focus:ring-indigo-400
                 bg-white
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
@@ -171,7 +170,7 @@ const HraCalculator = () => {
             onClick={calculateHRA}
             className="
               mt-2 w-full py-2 rounded-lg font-bold text-sm transition
-              bg-cyan-600 hover:bg-cyan-700
+              bg-indigo-600 hover:bg-indigo-700
               text-white
             "
           >
@@ -184,12 +183,12 @@ const HraCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-cyan-600 to-blue-700
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
         dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 HRA Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />HRA Summary</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md space-y-2">
@@ -216,7 +215,7 @@ const HraCalculator = () => {
         )}
 
         <div className="mt-6 text-sm opacity-80">
-          💡 HRA exemption = least of the 3 rule values.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />HRA exemption = least of the 3 rule values.
         </div>
       </div>
     </div>
@@ -275,14 +274,14 @@ const HraCalculator = () => {
 
       <button
         onClick={() => navigate("/calculator/fd-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         FD Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/retirement-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Retirement Calculator
       </button>

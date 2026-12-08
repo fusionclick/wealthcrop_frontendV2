@@ -22,7 +22,7 @@ const Field = ({ label, value, onChange, min, max, step, suffix }) => (
       step={step}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full mt-1 accent-red-600"
+      className="w-full mt-1 accent-blue-600"
       aria-label={label}
     />
   </label>
@@ -53,7 +53,7 @@ const HeroSection = () => {
         <div>
           <h1 className="text-4xl md:text-5xl font-bold mb-4">
             Grow Your Wealth with{" "}
-            <span className="text-red-600 dark:text-red-500">Wealthcrop</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Wealthcrop</span>
           </h1>
           <p className="text-lg text-blue-900 dark:text-gray-300 mb-8">
             Invest in mutual funds through a simple distribution platform: Goal-based SIPs, Curated Mutual Fund Baskets and a
@@ -62,13 +62,13 @@ const HeroSection = () => {
           <div className="flex flex-wrap gap-4">
             <Link
               to="/signup"
-              className="bg-red-600 dark:bg-red-500 text-white font-semibold px-6 py-3 rounded-lg shadow hover:bg-red-700 dark:hover:bg-red-600 transition"
+              className="bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 text-white font-semibold px-6 py-3 rounded-lg shadow hover:brightness-110 transition"
             >
               Get Started
             </Link>
             <Link
               to="/user/mutual_fund/explore"
-              className="border border-red-600 dark:border-red-500 text-red-600 dark:text-red-400 px-6 py-3 rounded-lg hover:bg-red-600 hover:text-white dark:hover:bg-red-500 transition"
+              className="border border-blue-600 dark:border-blue-400 text-blue-700 dark:text-blue-300 px-6 py-3 rounded-lg hover:bg-blue-600 hover:text-white dark:hover:bg-blue-500 transition"
             >
               Explore Funds
             </Link>

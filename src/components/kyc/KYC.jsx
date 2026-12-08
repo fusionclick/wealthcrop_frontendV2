@@ -11,7 +11,7 @@ import {
   FileText,
   Video,
   ShieldCheck,
-  Lock,
+  Lock, Check
 } from "lucide-react";
 import { BarChart3, Loader2 } from "lucide-react";
 import { deleteApiWithToken, getApiWithToken, postApiWithToken } from "../../api/api";
@@ -939,7 +939,7 @@ useEffect(() => {
 }`}
                 >
                   {/* {i < step ? "✓" : i + 1} */}
-                  {completedSteps[i] ? "✓" : i + 1}
+                  {completedSteps[i] ? <Check size={16} aria-hidden="true" /> : i + 1}
                 </div>
                 <span
                   className={`text-sm ${
@@ -1018,7 +1018,7 @@ useEffect(() => {
               {step === 1 && editBank && userData?.bank_accounts?.[0] && (
                 <p className="mt-4 text-sm text-slate-600 dark:text-[var(--text-secondary)]" role="status">
                   {Number(userData.bank_accounts[0].is_verified) ? (
-                    <span className="font-medium text-emerald-700 dark:text-emerald-400">✓ Verified by Wealthcrop</span>
+                    <span className="font-medium text-emerald-700 dark:text-emerald-400"><Check className="inline-block align-[-0.15em]" size="1em" aria-hidden="true" /> Verified by Wealthcrop</span>
                   ) : (
                     <><span className="font-medium text-amber-700 dark:text-amber-400">Verification pending</span> — our team will confirm this account. Changing these details resets verification.</>
                   )}

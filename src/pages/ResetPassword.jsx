@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resetPasswordSchema } from "../utils/FormSchema";
+import { KeyRound } from "lucide-react";
 
 function ResetPassword() {
   const [newPassword, setNewPassword] = useState("");
@@ -99,7 +100,7 @@ function ResetPassword() {
       <div className="w-full max-w-md bg-white dark:bg-[#020617] rounded-2xl shadow-sm p-8 border border-gray-100 dark:border-white/10">
 
         <h2 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-4 text-center">
-          Reset your password 🔑
+          Reset your password <KeyRound className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
         </h2>
 
         {/* Audit #40 — a link can now arrive at a shared, verified secondary mailbox, one per

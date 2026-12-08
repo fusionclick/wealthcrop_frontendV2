@@ -22,13 +22,13 @@ export default function CalcShell({ title, blurb, fields, values, onChange, resu
   return (
     <div className="min-h-screen bg-linear-to-r from-blue-100 to-green-100 dark:from-gray-900 dark:to-gray-800">
       <div className="py-8 px-6 text-center">
-        <h1 className="text-4xl font-extrabold text-blue-700 dark:text-blue-400 drop-shadow">{title}</h1>
+        <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">{title.split(" ").slice(0, -1).join(" ")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">{title.split(" ").at(-1)}</span></h1>
         <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">{blurb}</p>
       </div>
 
       <div className="flex justify-center items-center p-4">
         <div className="w-full max-w-4xl bg-white dark:bg-[#020617] rounded-3xl shadow-xl overflow-hidden grid md:grid-cols-2 border border-gray-200 dark:border-white/10">
-          <div className="p-8 bg-linear-to-br from-blue-50 to-white dark:from-gray-800 dark:to-gray-900">
+          <div className="p-8 bg-linear-to-br from-blue-50 to-emerald-50 dark:from-gray-800 dark:to-gray-900">
             <h2 className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-6">Enter your details</h2>
             <div className="space-y-4">
               {fields.map((f) => (
@@ -66,7 +66,7 @@ export default function CalcShell({ title, blurb, fields, values, onChange, resu
             </div>
           </div>
 
-          <div className="p-8 bg-linear-to-br from-blue-600 to-indigo-600 dark:from-gray-800 dark:to-gray-800 text-white flex flex-col justify-center">
+          <div className="p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800 dark:from-gray-800 dark:to-gray-800 text-white flex flex-col justify-center">
             <h3 className="text-xl font-bold mb-4">Result</h3>
             <dl className="bg-white/20 rounded-xl p-4 shadow-lg backdrop-blur-md space-y-2 dark:bg-[var(--card-bg)]">
               {/* A cap on the inputs cannot bound the OUTPUT: a legal rate compounded over a

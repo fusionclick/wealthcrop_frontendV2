@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Compass, Frown } from "lucide-react";
 
 // `notFound` sirf router ke catch-all route se aata hai — dead link "crash" jaisa
 // na lage, is liye wahan 404 wording dikhti hai. Baaki har jagah purana error text.
@@ -23,7 +24,7 @@ const ErrorPage = ({ message, notFound }) => {
       border border-blue-100 dark:border-white/10
     "
   >
-    <div className="text-6xl mb-4">{notFound ? "🧭" : "😕"}</div>
+    <div className="mb-4 flex justify-center text-blue-600 dark:text-blue-400" aria-hidden="true">{notFound ? <Compass size={60} /> : <Frown size={60} />}</div>
 
     <h1 className="text-3xl font-semibold text-blue-700 dark:text-blue-400 mb-2">
       {notFound ? "Page not found" : "Something went wrong"}

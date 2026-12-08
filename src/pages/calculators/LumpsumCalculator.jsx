@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const LumpsumCalculator = () => {
   const [amount, setAmount] = useState("");
@@ -54,9 +55,7 @@ const LumpsumCalculator = () => {
       
       {/* HEADER */}
       <div className="bg-linear-to-r from-blue-100 to-green-100 dark:from-gray-900 dark:to-gray-800 py-14 px-6 text-center">
-        <h1 className="text-4xl font-extrabold text-teal-400 drop-shadow">
-          Lumpsum Investment Calculator 💼📈
-        </h1>
+        <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Lumpsum Investment <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
         <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
           Calculate the future value of a one-time investment based on expected
@@ -69,7 +68,7 @@ const LumpsumCalculator = () => {
         <div className="w-full max-w-4xl bg-white dark:bg-gray-900 rounded-3xl shadow-xl overflow-hidden grid md:grid-cols-2 border border-gray-200 dark:border-white/10">
           
           {/* LEFT SIDE INPUTS */}
-          <div className="p-8 bg-linear-to-br from-blue-50 to-white dark:from-gray-800 dark:to-gray-900">
+          <div className="p-8 bg-linear-to-br from-blue-50 to-emerald-50 dark:from-gray-800 dark:to-gray-900">
             <h2 className="text-2xl font-bold text-teal-600 dark:text-teal-400 mb-6">
               Enter Investment Details
             </h2>
@@ -127,8 +126,8 @@ const LumpsumCalculator = () => {
           </div>
 
           {/* RIGHT SIDE RESULT */}
-          <div className="p-8 bg-linear-to-br from-emerald-500 to-teal-400 dark:from-gray-800 dark:to-gray-800 text-white flex flex-col justify-center">
-            <h3 className="text-xl font-bold mb-4">📊 Lumpsum Summary</h3>
+          <div className="p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800 dark:from-gray-800 dark:to-gray-800 text-white flex flex-col justify-center">
+            <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Lumpsum Summary</h3>
 
             {result ? (
               <div className="bg-white/20 rounded-xl p-4 shadow-lg backdrop-blur-md dark:bg-[var(--card-bg)]">
@@ -154,7 +153,7 @@ const LumpsumCalculator = () => {
             )}
 
             <div className="mt-8 text-sm opacity-90">
-              💡 Long-term investments (7+ years) give better compounding benefits.
+              <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Long-term investments (7+ years) give better compounding benefits.
             </div>
           </div>
         </div>
@@ -195,21 +194,21 @@ const LumpsumCalculator = () => {
 
           <button
             onClick={() => navigate("/calculator/fd-calculator")}
-            className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+            className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
           >
             FD Calculator
           </button>
 
           <button
             onClick={() => navigate("/calculator/nps-calculator")}
-            className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+            className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
           >
             NPS Calculator
           </button>
 
           <button
             onClick={() => navigate("/calculator/hra-calculator")}
-            className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+            className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
           >
             HRA Calculator
           </button>

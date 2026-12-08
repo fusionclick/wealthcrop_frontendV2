@@ -19,7 +19,7 @@ const AboutSection = () => {
     viewport={{ once: false }}
     className="text-4xl font-bold text-blue-950 dark:text-gray-100 mb-4"
   >
-    About <span className="text-red-600 dark:text-red-500">Wealthcrop</span>
+    About <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Wealthcrop</span>
   </motion.h2>
 
   <motion.p
@@ -70,7 +70,7 @@ const AboutSection = () => {
         p-6 rounded-xl
         bg-white dark:bg-[#020617]
         shadow-md dark:shadow-white/5
-        border-l-4 border-red-600
+        border-l-4 border-blue-600
         border border-transparent dark:border-white/10
         hover:scale-105 hover:shadow-2xl transition
       "

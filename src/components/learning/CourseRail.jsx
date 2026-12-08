@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Award, GraduationCap } from "lucide-react";
+import { Award, GraduationCap, BookOpen } from "lucide-react";
 import { getApiWithToken } from "../../api/api";
 import RecommendedCourse from "./RecommendedCourse";
 
@@ -113,7 +113,7 @@ export default function CourseRail() {
             onClick={() => navigate(`/learning-centre/course/${c.slug}`)}
             className="text-left bg-white rounded-2xl shadow-md border border-blue-100 p-5 transition hover:shadow-xl dark:bg-[#020617] dark:border-white/10"
           >
-            <div className="text-3xl">{c.cover_emoji || "📘"}</div>
+            <div className="text-blue-600 dark:text-blue-400" aria-hidden="true"><BookOpen size={30} /></div>
             <h3 className="mt-3 font-semibold text-blue-900 dark:text-white">{c.title}</h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{c.summary}</p>
 

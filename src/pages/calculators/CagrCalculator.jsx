@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { clampNum, num, finiteOr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 // import cagrImg from "../../assets/calculators/cagr.png"; // change path
 
 const CagrCalculator = () => {
@@ -65,9 +66,7 @@ const CagrCalculator = () => {
       py-14 px-6 text-center
     "
   >
-    <h1 className="text-4xl font-extrabold text-pink-700 dark:text-pink-400 drop-shadow">
-      CAGR Calculator 📈
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">CAGR <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Calculate your investment&apos;s year-on-year growth using the Compound
@@ -90,11 +89,11 @@ const CagrCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-pink-50 to-white
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
-        <h2 className="text-2xl font-bold text-pink-700 dark:text-pink-400 mb-6">
+        <h2 className="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mb-6">
           Enter Investment Details
         </h2>
 
@@ -108,9 +107,9 @@ const CagrCalculator = () => {
               placeholder="Ex: 100000"
               className="
                 w-full p-2 rounded-lg outline-none
-                border border-pink-200
+                border border-indigo-200
                 bg-white/80
-                focus:ring-2 focus:ring-pink-400
+                focus:ring-2 focus:ring-indigo-400
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
               value={initialValue}
@@ -127,9 +126,9 @@ const CagrCalculator = () => {
               placeholder="Ex: 150000"
               className="
                 w-full p-2 rounded-lg outline-none
-                border border-pink-200
+                border border-indigo-200
                 bg-white/80
-                focus:ring-2 focus:ring-pink-400
+                focus:ring-2 focus:ring-indigo-400
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
               value={finalValue}
@@ -146,9 +145,9 @@ const CagrCalculator = () => {
               placeholder="Ex: 5"
               className="
                 w-full p-2 rounded-lg outline-none
-                border border-pink-200
+                border border-indigo-200
                 bg-white/80
-                focus:ring-2 focus:ring-pink-400
+                focus:ring-2 focus:ring-indigo-400
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
               value={years}
@@ -160,8 +159,8 @@ const CagrCalculator = () => {
             onClick={calculateCAGR}
             className="
               mt-2 w-full py-2 rounded-lg font-bold text-sm transition
-              bg-pink-600 hover:bg-pink-700
-              dark:bg-pink-500 dark:hover:bg-pink-600
+              bg-indigo-600 hover:bg-indigo-700
+              dark:bg-indigo-500 dark:hover:bg-indigo-600
               text-white
             "
           >
@@ -174,12 +173,12 @@ const CagrCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-pink-600 to-yellow-600
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 CAGR Result</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />CAGR Result</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md">
@@ -194,7 +193,7 @@ const CagrCalculator = () => {
         )}
 
         <div className="mt-8 text-sm opacity-90">
-          💡 CAGR shows the smoothed annual growth rate of your investment.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />CAGR shows the smoothed annual growth rate of your investment.
         </div>
       </div>
     </div>
@@ -240,7 +239,7 @@ const CagrCalculator = () => {
     <div className="flex gap-4 flex-wrap">
       <button
         onClick={() => navigate("/calculator/retirement-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Retirement Calculator
       </button>
@@ -254,14 +253,14 @@ const CagrCalculator = () => {
 
       <button
         onClick={() => navigate("/calculator/fd-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         FD Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/nps-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         NPS Calculator
       </button>

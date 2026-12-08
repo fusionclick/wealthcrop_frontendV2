@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { clampNum, num, annuityFactor, inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const SwpCalculator = () => {
   const [initialInvestment, setInitialInvestment] = useState("");
@@ -86,9 +87,7 @@ const SwpCalculator = () => {
       py-14 px-6 text-center
     "
   >
-    <h1 className="text-4xl font-extrabold text-teal-700 dark:text-teal-400 drop-shadow">
-      SWP Calculator 💸
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">SWP <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Calculate monthly withdrawal sustainability and final investment balance.
     </p>
@@ -109,7 +108,7 @@ const SwpCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-teal-50 to-green-50
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
@@ -196,12 +195,12 @@ const SwpCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-emerald-500 to-green-500
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 SWP Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />SWP Summary</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md">
@@ -222,7 +221,7 @@ const SwpCalculator = () => {
         )}
 
         <div className="mt-8 text-sm opacity-90">
-          💡 SWP gives monthly income while keeping your investment working.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />SWP gives monthly income while keeping your investment working.
         </div>
       </div>
     </div>
@@ -274,19 +273,19 @@ const SwpCalculator = () => {
       </button>
       <button
         onClick={() => navigate("/calculator/sip-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         SIP Calculator
       </button>
       <button
         onClick={() => navigate("/calculator/retirement-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Retirement Calculator
       </button>
       <button
         onClick={() => navigate("/calculator/fd-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         FD Calculator
       </button>

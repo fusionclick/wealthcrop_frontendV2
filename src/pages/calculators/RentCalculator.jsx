@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { rentVsBuy } from "../../utils/calculators";
 import { inr } from "../../utils/calcSafe";
+import { Landmark } from "lucide-react";
 
 const money = (n) => `₹${inr(n || 0, { maximumFractionDigits: 0 })}`;
 
@@ -20,8 +21,8 @@ const Input = ({ label, value, onChange, placeholder, suffix }) => (
       placeholder={placeholder}
       className="
         w-full border p-2 rounded-lg outline-none
-        border-purple-300 bg-white/80
-        focus:ring-2 focus:ring-purple-500
+        border-indigo-300 bg-white/80
+        focus:ring-2 focus:ring-indigo-500
         dark:bg-slate-800 dark:border-slate-600 dark:text-white
       "
     />
@@ -75,9 +76,7 @@ const RentCalculator = () => {
     >
       {/* HEADER */}
       <div className="py-14 px-6 text-center">
-        <h1 className="text-4xl font-extrabold text-purple-700 drop-shadow dark:text-purple-400">
-          Rent vs Buy Calculator 🏠
-        </h1>
+        <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Rent vs Buy <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
         <p className="max-w-3xl mx-auto mt-4 text-gray-700 text-lg dark:text-slate-300">
           Ghar khareedna behtar hai ya kiraye par reh kar invest karna — numbers se faisla.
         </p>
@@ -96,11 +95,11 @@ const RentCalculator = () => {
           {/* LEFT INPUTS */}
           <div
             className="
-              p-8 bg-linear-to-br from-purple-50 to-indigo-100
+              p-8 bg-linear-to-br from-blue-50 to-emerald-50
               dark:from-slate-800 dark:to-slate-900
             "
           >
-            <h2 className="text-2xl font-bold text-purple-700 mb-6 dark:text-purple-400">
+            <h2 className="text-2xl font-bold text-indigo-700 mb-6 dark:text-indigo-400">
               Enter Details
             </h2>
 
@@ -125,12 +124,12 @@ const RentCalculator = () => {
           {/* RIGHT RESULT */}
           <div
             className="
-              p-8 bg-linear-to-br from-purple-500 to-indigo-500
+              p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
               text-white flex flex-col justify-center
               dark:from-gray-800 dark:to-gray-800
             "
           >
-            <h3 className="text-xl font-bold mb-4">🏦 {years} Saal Baad</h3>
+            <h3 className="text-xl font-bold mb-4"><Landmark className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />{years} Saal Baad</h3>
 
             {result ? (
               <>
@@ -213,13 +212,13 @@ const RentCalculator = () => {
           <button onClick={() => navigate("/calculator/emi-calculator")} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow">
             EMI Calculator
           </button>
-          <button onClick={() => navigate("/calculator/hra-calculator")} className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow">
+          <button onClick={() => navigate("/calculator/hra-calculator")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow">
             HRA Calculator
           </button>
-          <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow">
+          <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
             SIP Calculator
           </button>
-          <button onClick={() => navigate("/calculator/inflation-calculator")} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow">
+          <button onClick={() => navigate("/calculator/inflation-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
             Inflation Calculator
           </button>
         </div>

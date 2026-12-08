@@ -4,6 +4,7 @@ import { blank, inr } from "../../utils/calcSafe";
 import { retirementPlan } from "../../utils/calculators";
 import { useCalcState } from "./CalcShell";
 import Projection from "./Projection";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 // Audit #66 — the spec's inputs: current age, retirement age, monthly expenses, the return
 // before AND after retirement, and current savings. Inflation stays, and life expectancy
@@ -74,9 +75,7 @@ const RetirementCalculator = () => {
       py-14 px-6 text-center
     "
   >
-    <h1 className="text-4xl font-extrabold text-purple-600 dark:text-purple-400 drop-shadow">
-      Retirement Calculator 🧓💰
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Retirement <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Plan your dream retirement by calculating how much money you need to
@@ -100,11 +99,11 @@ const RetirementCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-blue-50 to-white
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
-        <h2 className="text-2xl font-bold text-purple-700 dark:text-purple-400 mb-6">
+        <h2 className="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mb-6">
           Enter Your Details
         </h2>
 
@@ -124,9 +123,9 @@ const RetirementCalculator = () => {
                 onChange={(e) => set(item.key, e.target.value)}
                 className="
                   w-full p-2 rounded-lg outline-none
-                  border border-purple-200
+                  border border-indigo-200
                   bg-white/80
-                  focus:ring-2 focus:ring-purple-400
+                  focus:ring-2 focus:ring-indigo-400
                   dark:bg-gray-800 dark:border-gray-600 dark:text-white
                 "
               />
@@ -140,12 +139,12 @@ const RetirementCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-purple-600 to-indigo-600
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
          dark:from-[var(--gray-800)] dark:to-[var(--gray-800)]
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 Retirement Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Retirement Summary</h3>
 
         {ready ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md space-y-2 break-words">
@@ -173,7 +172,7 @@ const RetirementCalculator = () => {
         )}
 
         <div className="mt-8 text-sm opacity-90">
-          💡 Savings and the SIP compound monthly at the return before retirement. After it, each
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Savings and the SIP compound monthly at the return before retirement. After it, each
           year&apos;s expenses are withdrawn at the start of the year and keep rising with inflation,
           while the rest earns the return after retirement — so the corpus lasts to your life
           expectancy.
@@ -242,21 +241,21 @@ const RetirementCalculator = () => {
 
       <button
         onClick={() => navigate("/calculator/fd-calculator")}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow"
       >
         FD Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/nps-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         NPS Calculator
       </button>
 
       <button
         onClick={() => navigate("/calculator/hra-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         HRA Calculator
       </button>

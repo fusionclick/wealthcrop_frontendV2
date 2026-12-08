@@ -13,6 +13,7 @@ import WatchlistPopup from "./WatchlistPopup";
 import DelayedDataNote from "./DelayedDataNote";
 import KotakNeoButton from "./KotakNeoButton";
 import { loadWatchlists } from "../utils/watchlists";
+import { ArrowUpRight } from "lucide-react";
 import {
   DASH,
   RATIO_LINES,
@@ -388,7 +389,7 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
               rel="noopener noreferrer"
               className="text-sm font-medium text-blue-600 hover:underline"
             >
-              Open on TradingView ↗
+              Open on TradingView <ArrowUpRight className="inline-block align-[-0.15em]" size="1em" aria-hidden="true" />
             </a>
           )}
         </div>
@@ -740,7 +741,7 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
           target="_blank"
           rel="noopener noreferrer"
         >
-          Results, shareholding &amp; announcements on the exchange website ↗
+          Results, shareholding &amp; announcements on the exchange website <ArrowUpRight className="inline-block align-[-0.15em]" size="1em" aria-hidden="true" />
         </a>
       </li>
     </ul>

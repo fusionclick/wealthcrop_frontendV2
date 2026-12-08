@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const EmiCalculator = () => {
   const navigate = useNavigate();
@@ -62,12 +63,7 @@ const EmiCalculator = () => {
 
   {/* HEADER */}
   <div className="py-14 px-6 text-center">
-    <h1 className="
-      text-4xl font-extrabold text-orange-700 drop-shadow
-      dark:text-orange-400
-    ">
-      EMI Calculator 🧮
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">EMI <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
     <p className="
       max-w-3xl mx-auto mt-4 text-gray-700 text-lg
       dark:text-slate-300
@@ -87,7 +83,7 @@ const EmiCalculator = () => {
 
       {/* LEFT INPUTS */}
       <div className="
-        p-8 bg-linear-to-br from-orange-50 to-yellow-50
+        p-8 bg-linear-to-br from-blue-50 to-emerald-50
         dark:from-slate-800 dark:to-slate-900
       ">
         <h2 className="
@@ -154,7 +150,7 @@ const EmiCalculator = () => {
           <button
             onClick={calculateEMI}
             className="
-              mt-2 w-full bg-orange-600 hover:bg-orange-700 
+              mt-2 w-full bg-indigo-600 hover:bg-indigo-700 
               text-white py-2 rounded-lg font-bold text-sm transition
               dark:bg-orange-700 dark:hover:bg-orange-800
             "
@@ -166,11 +162,11 @@ const EmiCalculator = () => {
 
       {/* RIGHT RESULT */}
       <div className="
-        p-8 bg-linear-to-br from-red-500 to-orange-500 
+        p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800 
         dark:from-gray-800 dark:to-gray-800
         text-white flex flex-col justify-center
       ">
-        <h3 className="text-xl font-bold mb-4">📊 EMI Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />EMI Summary</h3>
 
         {result ? (
           <div className="
@@ -192,7 +188,7 @@ const EmiCalculator = () => {
         )}
 
         <p className="mt-6 text-sm opacity-90">
-          💡 EMI helps you plan your loan repayment smartly.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />EMI helps you plan your loan repayment smartly.
         </p>
       </div>
     </div>
@@ -241,13 +237,13 @@ const EmiCalculator = () => {
       <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow">
         SIP Calculator
       </button>
-      <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow">
         CAGR Calculator
       </button>
-      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         FD Calculator
       </button>
-      <button onClick={() => navigate("/calculator/swp-calculator")} className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/swp-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         SWP Calculator
       </button>
     </div>

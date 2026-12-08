@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { clampNum, num, annuityFactor, inr } from "../../utils/calcSafe";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 const ApyCalculator = () => {
   const navigate = useNavigate();
@@ -72,9 +73,7 @@ const ApyCalculator = () => {
       dark:from-gray-900 dark:to-gray-800
     "
   >
-    <h1 className="text-4xl font-extrabold text-blue-400 dark:text-cyan-400 drop-shadow-lg">
-      APY Calculator 📅
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">APY <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
     <p className="max-w-3xl mx-auto mt-4 text-lg text-gray-700 dark:text-gray-300">
       Estimate your Atal Pension Yojana maturity and benefits instantly.
     </p>
@@ -95,11 +94,11 @@ const ApyCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-blue-50 to-cyan-100
+          bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-gray-800 dark:to-gray-900
         "
       >
-        <h2 className="text-2xl font-bold text-cyan-700 dark:text-cyan-400 mb-6">
+        <h2 className="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mb-6">
           Enter Details
         </h2>
 
@@ -115,9 +114,9 @@ const ApyCalculator = () => {
               placeholder="Ex: 500"
               className="
                 w-full p-2 rounded-lg outline-none
-                border border-cyan-300
+                border border-indigo-300
                 bg-white/80
-                focus:ring-2 focus:ring-cyan-500
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
             />
@@ -134,9 +133,9 @@ const ApyCalculator = () => {
               placeholder="Ex: 8"
               className="
                 w-full p-2 rounded-lg outline-none
-                border border-cyan-300
+                border border-indigo-300
                 bg-white/80
-                focus:ring-2 focus:ring-cyan-500
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
             />
@@ -153,9 +152,9 @@ const ApyCalculator = () => {
               placeholder="Ex: 20"
               className="
                 w-full p-2 rounded-lg outline-none
-                border border-cyan-300
+                border border-indigo-300
                 bg-white/80
-                focus:ring-2 focus:ring-cyan-500
+                focus:ring-2 focus:ring-indigo-500
                 dark:bg-gray-800 dark:border-gray-600 dark:text-white
               "
             />
@@ -165,8 +164,8 @@ const ApyCalculator = () => {
             onClick={calculateAPY}
             className="
               mt-2 w-full py-2 rounded-lg font-bold text-sm transition
-              bg-cyan-600 hover:bg-cyan-700
-              dark:bg-cyan-600 dark:hover:bg-cyan-700
+              bg-indigo-600 hover:bg-indigo-700
+              dark:bg-indigo-600 dark:hover:bg-indigo-700
               text-white
             "
           >
@@ -179,12 +178,12 @@ const ApyCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-blue-600 to-cyan-500
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
          dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 APY Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />APY Summary</h3>
 
         {result ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-sm">
@@ -208,7 +207,7 @@ const ApyCalculator = () => {
         )}
 
         <p className="mt-6 text-sm opacity-90">
-          💡 APY ensures guaranteed pension for your retirement life.
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />APY ensures guaranteed pension for your retirement life.
         </p>
       </div>
     </div>
@@ -260,19 +259,19 @@ const ApyCalculator = () => {
       </button>
       <button
         onClick={() => navigate("/calculator/swp-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         SWP Calculator
       </button>
       <button
         onClick={() => navigate("/calculator/lumpsum-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Lumpsum Calculator
       </button>
       <button
         onClick={() => navigate("/calculator/ppf-calculator")}
-        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg shadow"
       >
         PPF Calculator
       </button>

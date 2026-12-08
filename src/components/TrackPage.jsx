@@ -5,6 +5,7 @@ import insights from "../assets/track/insights.svg";
 import switchh from "../assets/track/switch.svg";
 import trading from "../assets/track/trading.svg";
 import Register from "../auth/Register";
+import { X } from "lucide-react";
 
 export default function TrackPage() {
   const [showLogin, setShowLogin] = useState(true);
@@ -54,7 +55,7 @@ export default function TrackPage() {
           aria-label="Close registration"
           className="absolute top-3 right-3 text-xl font-bold text-gray-700 dark:text-gray-400 hover:text-black dark:hover:text-white"
         >
-          ✕
+          <X size={20} aria-hidden="true" />
         </button>
 
         <Register embedded />

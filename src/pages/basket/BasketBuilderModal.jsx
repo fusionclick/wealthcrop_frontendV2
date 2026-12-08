@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { X, Trash2 } from "lucide-react";
+import { X, Trash2, Check } from "lucide-react";
 import { postApi, postApiWithToken } from "../../api/api";
 import { laravelUrl, nodeUrl, apiErrorMessage } from "../../utils/nodeApi";
 import { titleCase } from "../../utils/schemeName";
@@ -170,7 +170,7 @@ export default function BasketBuilderModal({ onClose, onCreated }) {
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <div className="space-y-0.5">
             <p className={problem ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"}>
-              {problem || `Weights total ${weightTotal(legs)}% ✓`}
+              {problem || <>Weights total {weightTotal(legs)}% <Check className="inline-block align-[-0.15em]" size="1em" aria-hidden="true" /></>}
             </p>
             {minimum > 0 && (
               <p className="text-slate-600 dark:text-[var(--text-secondary)]">

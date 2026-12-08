@@ -235,7 +235,7 @@ const kycVerified = isKycVerified(investor?.kyc?.kyc_status) || isKycVerified(in
       <input
         type="text"
         readOnly
-        placeholder="Search for stocks, mutual funds..."
+        placeholder="Search for mutual funds, stocks..."
         onFocus={() => setIsSearchOpen(true)}
         onClick={() => setIsSearchOpen(true)}
         className="

@@ -12,6 +12,7 @@ import { saveSession } from "../utils/session";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { tenantSlug } from "../utils/tenant";
 import { referralCode } from "../utils/referral";
+import { Sparkles } from "lucide-react";
 
 export default function Register({ embedded = false }) {
   const [ref] = useState(referralCode); // read once on arrival, while ?ref= is still in the URL
@@ -72,7 +73,7 @@ export default function Register({ embedded = false }) {
           {/* Header */}
           <div className="text-center mb-6">
             <h1 className="text-2xl font-semibold text-blue-950 dark:text-gray-100">
-              Create your account ✨
+              Create your account <Sparkles className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
             </h1>
             <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
               Start investing smarter with Wealthcrop

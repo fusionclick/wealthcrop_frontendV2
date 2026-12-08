@@ -634,9 +634,9 @@ export default function Advisor() {
 
               {/* Audit #72 — what the investor's own orders and votes changed, said out loud. */}
               {adj.lines.length > 0 && (
-                <ul className="ml-10 space-y-1 rounded-xl bg-purple-50 dark:bg-purple-500/10 px-3 py-2">
+                <ul className="ml-10 space-y-1 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 px-3 py-2">
                   {adj.lines.map((line) => (
-                    <li key={line} className="text-xs text-purple-800 dark:text-purple-200">
+                    <li key={line} className="text-xs text-indigo-800 dark:text-indigo-200">
                       <b>Adjusted because</b> {line}
                     </li>
                   ))}
@@ -787,7 +787,7 @@ export default function Advisor() {
                   <ul className="ml-10 space-y-2">
                     {insights.map((i) => (
                       <li key={i.tag} className="text-sm">
-                        <span className="text-[11px] font-semibold uppercase bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 px-2 py-0.5 rounded-md mr-2">
+                        <span className="text-[11px] font-semibold uppercase bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 px-2 py-0.5 rounded-md mr-2">
                           {i.tag}
                         </span>
                         <span className="text-slate-600 dark:text-[#94a3b8]">{i.text}</span>

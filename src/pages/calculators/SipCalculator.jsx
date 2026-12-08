@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { sipForGoal, sipSeries } from "../../utils/calculators";
 import { MF_EXPLORE_PATH } from "../../utils/nodeApi";
 import { inr } from "../../utils/calcSafe";
+import { Wallet } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -102,9 +103,7 @@ const SipCalculator = () => {
 
   {/* 🔷 HEADER */}
   <div className="text-center py-12 px-6">
-    <h1 className="text-4xl font-extrabold text-blue-800 dark:text-gray-100 drop-shadow">
-      SIP Calculator – Grow Your Wealth Smartly
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">SIP Calculator – <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Grow Your Wealth Smartly</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Use this SIP Calculator to see what a monthly SIP grows to, or the
@@ -244,13 +243,13 @@ const SipCalculator = () => {
       <button
         onClick={() => handleRedirect(MF_EXPLORE_PATH)}
         className="
-          bg-red-600 hover:bg-red-700
-          dark:bg-red-500 dark:hover:bg-red-600
+          bg-linear-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:brightness-110
+          
           text-white font-semibold py-2 px-6
           rounded-lg shadow-md transition
         "
       >
-        💰 Invest Now
+        <Wallet className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Invest Now
       </button>
     </div>
 
@@ -350,9 +349,9 @@ const SipCalculator = () => {
           generate hi nahi karta, is liye ye buttons live par be-rang aur be-amal thay. */}
       {[
         ["Retirement", "retirement-calculator", "bg-blue-500 hover:bg-blue-600"],
-        ["Lumpsum", "lumpsum-calculator", "bg-green-500 hover:bg-green-600"],
-        ["FD", "fd-calculator", "bg-purple-500 hover:bg-purple-600"],
-        ["NPS", "nps-calculator", "bg-orange-500 hover:bg-orange-600"],
+        ["Lumpsum", "lumpsum-calculator", "bg-emerald-500 hover:bg-emerald-600"],
+        ["FD", "fd-calculator", "bg-indigo-500 hover:bg-indigo-600"],
+        ["NPS", "nps-calculator", "bg-indigo-500 hover:bg-indigo-600"],
       ].map(([label, path, color]) => (
         <button
           key={path}

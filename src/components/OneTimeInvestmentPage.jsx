@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check, Wallet } from "lucide-react";
 
 export function OneTimeInvestmentPage() {
   const oneTimeFaqs = [
@@ -18,7 +19,7 @@ export function OneTimeInvestmentPage() {
    <div
   className="
     min-h-screen p-8
-    bg-linear-to-b from-rose-50 via-white to-red-50
+    bg-linear-to-b from-blue-50 via-white to-emerald-50
     dark:from-[#020617] dark:via-[#020617] dark:to-[#020617]
   "
 >
@@ -34,11 +35,11 @@ export function OneTimeInvestmentPage() {
       <div
         className="
           w-20 h-20 rounded-xl flex items-center justify-center text-3xl shadow-lg
-          bg-gradient-to-br from-rose-200 to-rose-400
-          dark:from-rose-600 dark:to-rose-800
+          bg-gradient-to-br from-blue-500 via-indigo-500 to-emerald-500 text-white
+          dark:from-blue-600 dark:to-emerald-700
         "
       >
-        💰
+        <Wallet size={36} aria-hidden="true" />
       </div>
 
       <div>
@@ -91,11 +92,11 @@ export function OneTimeInvestmentPage() {
           dark:text-slate-300
         "
       >
-        <li>✔ Provides full market exposure instantly.</li>
-        <li>✔ Faster compounding because entire capital is invested upfront.</li>
-        <li>✔ Suitable for investors with a clear risk appetite.</li>
-        <li>✔ Ideal for investing bonuses, inheritances, or windfalls.</li>
-        <li>✔ Can outperform SIP when markets trend upward consistently.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Provides full market exposure instantly.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Faster compounding because entire capital is invested upfront.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Suitable for investors with a clear risk appetite.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Ideal for investing bonuses, inheritances, or windfalls.</li>
+        <li><Check className="inline-block align-[-0.15em] mr-1.5 text-emerald-600 dark:text-emerald-400" size="1em" aria-hidden="true" />Can outperform SIP when markets trend upward consistently.</li>
       </ul>
     </div>
 

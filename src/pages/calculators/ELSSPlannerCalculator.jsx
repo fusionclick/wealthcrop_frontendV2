@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { inr } from "../../utils/calcSafe";
+import { ChartColumn } from "lucide-react";
 
 const ELSSPlannerCalculator = () => {
   const navigate = useNavigate();
@@ -58,9 +59,7 @@ const ELSSPlannerCalculator = () => {
 >
   {/* HEADER */}
   <div className="py-14 px-6 text-center">
-    <h1 className="text-4xl font-extrabold text-blue-700 drop-shadow dark:text-blue-400">
-      ELSS Planner 📘
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">ELSS <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Planner</span></h1>
 
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 text-lg dark:text-slate-300">
       Calculate estimated maturity value and tax saved under Section 80C.
@@ -80,7 +79,7 @@ const ELSSPlannerCalculator = () => {
       {/* LEFT INPUTS */}
       <div
         className="
-          p-8 bg-linear-to-br from-blue-50 to-cyan-50
+          p-8 bg-linear-to-br from-blue-50 to-emerald-50
           dark:from-slate-800 dark:to-slate-900
         "
       >
@@ -159,12 +158,12 @@ const ELSSPlannerCalculator = () => {
       {/* RIGHT RESULT */}
       <div
         className="
-          p-8 bg-linear-to-br from-blue-500 to-cyan-500
+          p-8 bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           text-white flex flex-col justify-center
           dark:from-gray-800 dark:to-gray-800
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 ELSS Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />ELSS Summary</h3>
 
         {result ? (
           <div className="bg-white/20 rounded-xl p-4 shadow-lg backdrop-blur-sm dark:bg-[var(--card-bg)]">
@@ -231,13 +230,13 @@ const ELSSPlannerCalculator = () => {
       <button onClick={() => navigate("/calculator/emi-calculator")} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow">
         EMI Calculator
       </button>
-      <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/sip-calculator")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg shadow">
         SIP Calculator
       </button>
-      <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/cagr-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         CAGR Calculator
       </button>
-      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow">
+      <button onClick={() => navigate("/calculator/fd-calculator")} className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow">
         FD Calculator
       </button>
     </div>

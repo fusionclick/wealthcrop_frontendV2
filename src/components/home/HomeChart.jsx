@@ -2,18 +2,19 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer } from "recharts";
 import { sipForGoal } from "../../utils/calculators";
+import { Car, Gem, GraduationCap, House, Plane, TreePalm } from "lucide-react";
 
 // Client 2026-10-09 — "Smart Goal & SIP Wealth Planner: multi-preset life goals with an
 // inflation toggle". Client 2026-12-08 — laid out like the smart-goal-sip-wealth-planner mockup:
 // a preset fills amount, horizon and return; every slider and the inflation pills re-run
 // sipForGoal (the calculator pages' maths) live.
 const PRESETS = [
-  { key: "retirement", label: "🏖️ Retirement", goal: 10000000, years: 20, rate: 12 },
-  { key: "education", label: "🎓 Child's Education", goal: 3000000, years: 12, rate: 11.5 },
-  { key: "home", label: "🏡 Home", goal: 5000000, years: 10, rate: 12 },
-  { key: "car", label: "🚗 Car", goal: 1500000, years: 5, rate: 10 },
-  { key: "travel", label: "✈️ Travel", goal: 600000, years: 3, rate: 9 },
-  { key: "wealth", label: "💎 Wealth Creation", goal: 20000000, years: 15, rate: 13 },
+  { key: "retirement", label: "Retirement", icon: TreePalm, goal: 10000000, years: 20, rate: 12 },
+  { key: "education", label: "Child's Education", icon: GraduationCap, goal: 3000000, years: 12, rate: 11.5 },
+  { key: "home", label: "Home", icon: House, goal: 5000000, years: 10, rate: 12 },
+  { key: "car", label: "Car", icon: Car, goal: 1500000, years: 5, rate: 10 },
+  { key: "travel", label: "Travel", icon: Plane, goal: 600000, years: 3, rate: 9 },
+  { key: "wealth", label: "Wealth Creation", icon: Gem, goal: 20000000, years: 15, rate: 13 },
 ];
 const INFLATIONS = [0, 4, 6, 8];
 
@@ -75,7 +76,7 @@ const HomeChart = () => {
                   : "border-slate-300 bg-white text-slate-700 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:border-slate-500"
               }`}
             >
-              {p.label}
+              <p.icon className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />{p.label}
             </button>
           ))}
         </div>
@@ -143,7 +144,7 @@ const HomeChart = () => {
 
             <Link
               to="/goals"
-              className="w-full py-3.5 px-6 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-red-600/30 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+              className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:brightness-110 text-white font-bold text-sm tracking-wide shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
             >
               Plan This Goal Now
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

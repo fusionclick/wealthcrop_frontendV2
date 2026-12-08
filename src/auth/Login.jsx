@@ -15,6 +15,7 @@ import { saveSession } from "../utils/session";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { tenantSlug } from "../utils/tenant";
 import { referralCode } from "../utils/referral";
+import { Hand } from "lucide-react";
 
 function LoginPage() {
   const location = useLocation()
@@ -172,7 +173,7 @@ if (!otpSent) {
     }
   } catch (error) {
     console.error("OTP Send Error:", error);
-    toastError(error.response?.data?.message || "Server error while sending OTP ❌");
+    toastError(error.response?.data?.message || "Server error while sending OTP");
   }
 }
  else {
@@ -210,7 +211,7 @@ if (!otpSent) {
         }
       } catch (error) {
         console.error("OTP Send Error:", error);
-    toastError(error.response?.data?.message || "Server error while verifying OTP ❌");
+    toastError(error.response?.data?.message || "Server error while verifying OTP");
       }
       
     }
@@ -234,7 +235,7 @@ if (!otpSent) {
         {/* Header */}
     <div className="text-center mb-6">
       <h1 className="text-2xl font-semibold text-blue-950 dark:text-gray-100">
-        Welcome Back 👋
+        Welcome Back <Hand className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
       </h1>
       <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
         Login to continue investing with Wealthcrop

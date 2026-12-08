@@ -43,7 +43,7 @@ export default function DematAccountPage() {
           <p className="text-lg text-blue-700 dark:text-gray-300 mb-6">
             Start investing in stocks, ETFs and more — paperless, secure and fast.
             Open your Demat account on{" "}
-            <span className="font-semibold text-red-600">Wealthcrop</span> today.
+            <span className="font-semibold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Wealthcrop</span> today.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">

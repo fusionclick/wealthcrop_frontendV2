@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toastSuccess, toastError } from "../utils/notifyCustom";
 import { postApi } from "../api/api";
+import { KeyRound } from "lucide-react";
 
 // Digits only, and never more than the field takes.
 const digits = (v, max) => v.replace(/\D/g, "").slice(0, max);
@@ -57,7 +58,7 @@ function ResetPin({ email, onBack }) {
       </button>
 
       <h2 className="text-xl font-semibold text-center mb-2">
-        Reset PIN 🔑
+        Reset PIN <KeyRound className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
       </h2>
 
       <p className="text-sm text-gray-500 dark:text-gray-400 text-center mb-4">

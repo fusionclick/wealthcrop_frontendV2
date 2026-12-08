@@ -7,6 +7,7 @@ import { logout } from "../redux/authenticationSlice";
 import { clearPushToken } from "../api/notifications";
 import ResetPin from "../pages/ResetPin";
 import { biometricEnabled, unlockBiometric } from "./biometric";
+import { Lock } from "lucide-react";
 
 // PIN gate: jiska PIN nahi hai usay pehle set karwao, warna verify karo.
 const PIN_IS_SET = () => localStorage.getItem("pin_set") === "true";
@@ -155,7 +156,7 @@ function LoginPinModal({ onSuccess }) {
                 Hi, {username}
               </h2>
               <p className="text-sm text-gray-500 mt-1">
-                Enter your 4-digit PIN 🔒
+                Enter your 4-digit PIN <Lock className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
               </p>
 
               <div className="mt-3 text-sm">
@@ -222,7 +223,7 @@ function LoginPinModal({ onSuccess }) {
                 Secure your account
               </h2>
               <p className="text-sm text-gray-500 mt-1">
-                Set a 4-digit PIN to continue 🔒
+                Set a 4-digit PIN to continue <Lock className="inline-block align-[-0.1em] ml-2 text-blue-600 dark:text-blue-400" size="0.9em" aria-hidden="true" />
               </p>
               <div className="mt-3 text-sm">
                 <span className="font-medium text-blue-900 dark:text-blue-300">{email}</span>

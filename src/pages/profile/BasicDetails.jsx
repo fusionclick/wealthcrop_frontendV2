@@ -17,7 +17,7 @@ import {
   User,
   KeyRound,
   Activity,
-  Users,
+  Users, X
 } from "lucide-react";  
 import { getApiWithToken, postApiWithToken } from "../../api/api";
 import { toastError, toastSuccess, toastWarn } from "../../utils/notifyCustom";
@@ -760,7 +760,7 @@ const EditModal = ({type, onClose, handleVerifyOTP, handleChangeDetails, initial
           <h2 className="text-lg font-semibold">
               {getTitle(type)}
           </h2>
-          <button className="cursor-pointer" onClick={onClose}>✕</button>
+          <button className="cursor-pointer" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button>
 
         </div>
 

@@ -23,127 +23,127 @@ const calculators = [
     name: "SIP Calculator",
     path: "/calculator/sip-calculator",
     icon: PiggyBank,
-    bg: "from-pink-100 to-pink-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Goal-Based Calculator",
     path: "/calculator/goal-based-calculator",
     icon: PiggyBank,
-    bg: "from-violet-100 to-violet-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Emergency Fund Calculator",
     path: "/calculator/emergency-fund-calculator",
     icon: WalletMinimal,
-    bg: "from-rose-100 to-rose-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "EPF Calculator",
     path: "/calculator/epf-calculator",
     icon: HandCoins,
-    bg: "from-teal-100 to-teal-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "FD Calculator",
     path: "/calculator/fd-calculator",
     icon: Banknote,
-    bg: "from-amber-100 to-yellow-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Retirement Calculator",
     path: "/calculator/retirement-calculator",
     icon: LineChart,
-    bg: "from-purple-100 to-indigo-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "NPS Calculator",
     path: "/calculator/nps-calculator",
     icon: Landmark,
-    bg: "from-green-100 to-emerald-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Lumpsum Calculator",
     path: "/calculator/lumpsum-calculator",
     icon: Wallet,
-    bg: "from-blue-100 to-blue-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "CAGR Calculator",
     path: "/calculator/cagr-calculator",
     icon: TrendingUp,
-    bg: "from-rose-100 to-red-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "SWP Calculator",
     path: "/calculator/swp-calculator",
     icon: HandCoins,
-    bg: "from-teal-100 to-cyan-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "EMI Calculator",
     path: "/calculator/emi-calculator",
     icon: WalletMinimal,
-    bg: "from-red-100 to-red-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "PPF Calculator",
     path: "/calculator/ppf-calculator",
     icon: Percent,
-    bg: "from-lime-100 to-green-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "APY Calculator",
     path: "/calculator/apy-calculator",
     icon: BarChart3,
-    bg: "from-violet-100 to-fuchsia-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Inflation Calculator",
     path: "/calculator/inflation-calculator",
     icon: PieChart,
-    bg: "from-orange-100 to-orange-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "HRA Calculator",
     path: "/calculator/hra-calculator",
     icon: Calculator,
-    bg: "from-sky-100 to-blue-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Education cost Calculator",
     path: "/calculator/education-cost-calculator",
     icon: Wallet,
-    bg: "from-teal-100 to-cyan-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "ELSS Calculator",
     path: "/calculator/elss-calculator",
     icon: HandCoins,
-    bg: "from-amber-100 to-yellow-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "LTCG Calculator",
     path: "/calculator/ltcg-calculator",
     icon: Landmark,
-    bg: "from-purple-100 to-indigo-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "80C Tracker",
     path: "/calculator/eightyC-calculator",
     icon: BarChart3,
-    bg: "from-green-100 to-emerald-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Income Tax Calculator",
     path: "/calculator/income-tax-calculator",
     icon: IndianRupee,
-    bg: "from-rose-100 to-red-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {
     name: "Rent vs Buy Calculator",
     path: "/calculator/rent-calculator",
     icon: Landmark,
-    bg: "from-teal-100 to-cyan-200",
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
 ];
 
@@ -153,7 +153,7 @@ const CalculatorsPage = () => {
     <div
   className="
     min-h-screen p-6
-    bg-linear-to-br from-blue-50 to-indigo-100
+    bg-linear-to-br from-blue-50 to-emerald-50
     dark:from-slate-900 dark:to-slate-800
   "
 >
@@ -161,9 +161,7 @@ const CalculatorsPage = () => {
 
     {/* HEADER */}
     <div className="text-center mb-10">
-      <h1 className="text-4xl font-extrabold text-blue-900 drop-shadow dark:text-blue-400">
-        Financial Calculators
-      </h1>
+      <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Financial <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculators</span></h1>
       <p className="text-blue-800 mt-3 text-sm font-medium max-w-2xl mx-auto dark:text-slate-300">
         WealthCrop provides more advanced calculators to help you make smarter
         and more accurate financial decisions. Choose a tool below and start

@@ -7,6 +7,7 @@ import { reprofileQuestion, riskQuestions } from "./riskQuestions";
 import { getApiWithToken, postApiWithToken } from "../../api/api";
 import { toastSuccess } from "../../utils/notifyCustom";
 import { fetchInvestorData } from "../../redux/investorDataSlice";
+import { CircleCheck } from "lucide-react";
 
 const categoryColor = {
   Conservative: "text-blue-600 dark:text-blue-400",
@@ -132,7 +133,7 @@ const RiskProfilingPage = () => {
     const before = result.previous;
     return shell(
       <>
-        <div className="text-5xl">✅</div>
+        <div className="flex justify-center text-emerald-600 dark:text-emerald-400" aria-hidden="true"><CircleCheck size={48} /></div>
         <h2 className="text-2xl font-bold text-gray-800 dark:text-[var(--text-primary)]">Risk Profile Complete</h2>
         {result.score != null && (
           <p className="text-gray-500 dark:text-[var(--text-secondary)]">

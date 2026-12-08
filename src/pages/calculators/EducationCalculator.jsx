@@ -4,6 +4,7 @@ import { blank, inr } from "../../utils/calcSafe";
 import { educationPlan } from "../../utils/calculators";
 import { useCalcState } from "./CalcShell";
 import Projection from "./Projection";
+import { ChartColumn, Lightbulb } from "lucide-react";
 
 // Audit #67 — the spec's inputs. "Years Left" is now the gap between the child's age and the
 // age the course starts, and the lump "current cost" is a yearly fee times the course length,
@@ -72,9 +73,7 @@ const EducationCalculator = () => {
       dark:from-gray-900 dark:to-gray-800
     "
   >
-    <h1 className="text-4xl font-extrabold text-indigo-700 dark:text-indigo-400 drop-shadow">
-      Education Cost Calculator 🎓📚
-    </h1>
+    <h1 className="text-4xl font-extrabold tracking-tight text-blue-950 dark:text-white">Education Cost <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 dark:from-blue-400 dark:via-indigo-400 dark:to-emerald-400">Calculator</span></h1>
     <p className="max-w-3xl mx-auto mt-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
       Estimate future education expenses and the monthly SIP needed to reach
       your goal in time.
@@ -128,12 +127,12 @@ const EducationCalculator = () => {
       <div
         className="
           p-8
-          bg-linear-to-br from-indigo-600 to-sky-700
+          bg-linear-to-br from-blue-600 via-indigo-600 to-emerald-600 dark:via-gray-800
           dark:from-gray-800 dark:to-gray-800
           text-white flex flex-col justify-center
         "
       >
-        <h3 className="text-xl font-bold mb-4">📊 Education Goal Summary</h3>
+        <h3 className="text-xl font-bold mb-4"><ChartColumn className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Education Goal Summary</h3>
 
         {ready ? (
           <div className="bg-white/20 dark:bg-black/30 rounded-xl p-4 shadow-lg backdrop-blur-md space-y-2 break-words">
@@ -161,7 +160,7 @@ const EducationCalculator = () => {
         )}
 
         <div className="mt-6 text-sm opacity-80">
-          💡 Each year&apos;s fee is inflated to the year it is paid. Once the course starts, the money
+          <Lightbulb className="inline-block align-[-0.15em] mr-1.5" size="1em" aria-hidden="true" />Each year&apos;s fee is inflated to the year it is paid. Once the course starts, the money
           is assumed to sit somewhere safe and is drawn as fees fall due, so it is not counted as
           still earning the market return.
         </div>
@@ -233,13 +232,13 @@ const EducationCalculator = () => {
       </button>
       <button
         onClick={() => navigate("/calculator/retirement-calculator")}
-        className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         Retirement Calculator
       </button>
       <button
         onClick={() => navigate("/calculator/nps-calculator")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg shadow"
+        className="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg shadow"
       >
         NPS Calculator
       </button>
