@@ -167,7 +167,11 @@ test("a goal's basket defaults to the one that suits its type", async () => {
   assert.equal(basketForType("education", baskets).id, 2);
   assert.equal(basketForType("retirement", baskets).id, 1);
   assert.equal(basketForType("custom", baskets), undefined);
-  assert.match(read("src/pages/Goals.jsx"), /basketForType\(goal\.type, baskets\) \|\| baskets\[0\]/);
+  // No match falls back to nothing (the investor picks), never to the first basket in the list.
+  const page = read("src/pages/Goals.jsx");
+  assert.match(page, /basketForType\(goal\.type, baskets\) \|\| null/);
+  assert.doesNotMatch(page, /\|\| baskets\[0\]/);
+  assert.match(page, /disabled=\{!chosenBasket\}/);
 });
 
 // Client 2026-12-08 — the wizard's live trajectory ends where goalMath says the plan lands.

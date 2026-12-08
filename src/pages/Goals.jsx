@@ -561,7 +561,9 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
   });
   // A basket the investor picked wins; otherwise the one that suits the goal's type, so an
   // Education goal no longer opens on the first basket in the list (Retirement Fund).
-  const chosenBasket = baskets.find((b) => String(b.id) === String(basketId)) || basketForType(goal.type, baskets) || baskets[0];
+  // ponytail: no match = no pick. Defaulting to baskets[0] showed "Retirement Fund" on a
+  // Marriage goal; the investor chooses instead.
+  const chosenBasket = baskets.find((b) => String(b.id) === String(basketId)) || basketForType(goal.type, baskets) || null;
   const pickBasket = (id) => {
     setBasketId(id);
     try {
@@ -639,17 +641,18 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
         </div>
       )}
 
-      {goal.status !== "achieved" && chosenBasket && (
+      {goal.status !== "achieved" && baskets.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
           <label className="text-slate-500 dark:text-[#94a3b8]">
             Goal basket{" "}
-            <select value={chosenBasket.id} onChange={(e) => pickBasket(e.target.value)} className="ml-1 border border-slate-200 rounded px-1 py-0.5 bg-white dark:bg-[var(--white-10)] dark:border-[var(--border-color)] dark:text-[var(--text-primary)]">
+            <select value={chosenBasket?.id ?? ""} onChange={(e) => pickBasket(e.target.value)} className="ml-1 border border-slate-200 rounded px-1 py-0.5 bg-white dark:bg-[var(--white-10)] dark:border-[var(--border-color)] dark:text-[var(--text-primary)]">
+              {!chosenBasket && <option value="" disabled>Select a basket</option>}
               {baskets.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
           </label>
-          <button type="button" onClick={investBasket} className="font-semibold px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white">
+          <button type="button" onClick={investBasket} disabled={!chosenBasket} className="font-semibold px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed">
             Invest{monthlyNeed > 0 ? ` ${money(monthlyNeed)}` : ""}
           </button>
         </div>

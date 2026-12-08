@@ -93,19 +93,24 @@ const Row = ({ heading, items }) => (
   </div>
 );
 
-const StoreButton = ({ href, icon: Icon, label }) => (
-  <a
-    href={href}
-    {...ext}
-    className="flex items-center gap-3 rounded-lg border border-gray-300 dark:border-white/15 px-4 py-2 hover:border-blue-600 dark:hover:border-blue-400 transition-colors"
-  >
-    <Icon className="text-xl text-blue-900 dark:text-gray-200" />
-    <span className="leading-tight">
-      <span className="block text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Download for</span>
-      <span className="block text-sm font-semibold text-blue-950 dark:text-gray-100">{label}</span>
-    </span>
-  </a>
-);
+// No href = the store listing is not live yet: the button shows, says so, and links nowhere.
+const StoreButton = ({ href, icon: Icon, label }) => {
+  const body = (
+    <>
+      <Icon className="text-xl text-blue-900 dark:text-gray-200" />
+      <span className="leading-tight">
+        <span className="block text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{href ? "Download for" : "Coming soon"}</span>
+        <span className="block text-sm font-semibold text-blue-950 dark:text-gray-100">{label}</span>
+      </span>
+    </>
+  );
+  const cls = "flex items-center gap-3 rounded-lg border border-gray-300 dark:border-white/15 px-4 py-2";
+  return href ? (
+    <a href={href} {...ext} className={`${cls} hover:border-blue-600 dark:hover:border-blue-400 transition-colors`}>{body}</a>
+  ) : (
+    <span aria-disabled="true" className={`${cls} cursor-default opacity-70`}>{body}</span>
+  );
+};
 
 const Footer = () => {
   const info = useDistributorIdentity();
@@ -133,15 +138,18 @@ const Footer = () => {
                   <span className="rounded-md border border-blue-300 bg-blue-50 px-2 py-0.5 font-medium text-blue-800 dark:border-blue-400/30 dark:bg-blue-500/10 dark:text-blue-300">
                     AMFI-registered Mutual Fund Distributor
                   </span>
-                  <span className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    {arn}
+                  {/* ponytail: ARN and its validity share one line, wrapping together. */}
+                  <span className="flex items-center gap-2">
+                    <span className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      {arn}
+                    </span>
+                    {info.validFrom && info.validUntil && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">(Valid: {ddMonYyyy(info.validFrom)} to {ddMonYyyy(info.validUntil)})</span>
+                    )}
                   </span>
                 </div>
               )}
             </div>
-            {registered && info.validFrom && info.validUntil && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">(Valid: {ddMonYyyy(info.validFrom)} to {ddMonYyyy(info.validUntil)})</p>
-            )}
             <dl className="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
               {info?.address && (
                 <div className="flex gap-2">
@@ -174,10 +182,10 @@ const Footer = () => {
 
           <div>
             <Heading>Get the Wealthcrop App</Heading>
-            {/* A store button only for a listing that exists — no dead App Store link. */}
+            {/* iOS shows beside Android always; it links only once Admin sets app_store_url. */}
             <div className="flex flex-wrap gap-3">
               {playStore && <StoreButton href={playStore} icon={FaAndroid} label="Android App" />}
-              {appStore && <StoreButton href={appStore} icon={FaApple} label="iOS App" />}
+              <StoreButton href={appStore} icon={FaApple} label="iOS App" />
             </div>
             <p className="mt-5 mb-2 text-sm text-gray-600 dark:text-gray-400">Connect with us:</p>
             <div className="flex gap-2">
