@@ -61,8 +61,7 @@ export function useDistributorIdentity() {
   return info;
 }
 
-// `short`: the Android sign-in screen's wording (client 2026-12-08) in place of the server's full
-// Regular Plan sentence. Same 16px, same link to the commission page.
+// `short`: the Android sign-in screen's layout (client 2026-12-08). Same server values, same 16px.
 export default function DistributorIdentity({ className = "", short = false }) {
   const info = useDistributorIdentity();
 
@@ -80,17 +79,31 @@ export default function DistributorIdentity({ className = "", short = false }) {
   const regular = (info.regularPlan || "").replace(/\s+to us as an AMFI-registered Mutual Fund Distributor(?=\.?$)/i, "");
   const at = regular.lastIndexOf("commission");
 
+  if (short) {
+    return (
+      <div className={`text-gray-700 dark:text-gray-300 ${className}`} style={{ fontSize: 16, lineHeight: 1.5 }}>
+        <p className="font-semibold">{info.entity || info.line}</p>
+        {info.entity && info.arn ? (
+          <p>
+            AMFI-Registered Mutual Fund Distributor | {info.arn}
+            {info.validFrom && info.validUntil ? ` (Valid: ${info.validFrom} to ${info.validUntil})` : ""}
+          </p>
+        ) : null}
+        <p className="mt-1">
+          Regular Plans Only •{" "}
+          <Link to="/grievance-redressal" className="underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">Grievance</Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className={`text-gray-700 dark:text-gray-300 ${className}`} style={{ fontSize: 16, lineHeight: 1.5 }}>
       {/* §1.A.1 — legal entity | AMFI-registered Mutual Fund Distributor | ARN */}
       <p className="font-semibold">{info.line}</p>
       {info.validFrom && info.validUntil ? <p>Validity: {info.validFrom} to {info.validUntil}</p> : null}
       {/* §1.A.2 — the Regular Plan and trail commission disclosure. */}
-      {short ? (
-        <p className="mt-1">
-          Regular Plans only (Trail <Link to="/commission-structure" className="underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">Commission</Link> Disclosure) • Mutual fund investments are subject to market risks.
-        </p>
-      ) : regular ? (
+      {regular ? (
         <p className="mt-1">
           {at < 0 ? regular : <>{regular.slice(0, at)}<Link to="/commission-structure" className="underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">commission</Link>{regular.slice(at + "commission".length)}</>}
         </p>

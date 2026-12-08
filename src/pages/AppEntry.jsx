@@ -301,12 +301,13 @@ export default function AppEntry() {
         <footer className="flex min-h-12 flex-1 flex-col gap-2 overflow-y-auto pb-3 text-center text-xs leading-relaxed text-slate-600 dark:text-gray-400">
           <DistributorIdentity short />
           <p>
-            {/* Client 2026-12-08 wording; the risk line sits in DistributorIdentity `short`, the illustration note in the carousel card. */}
+            {/* Client 2026-12-08 wording; the illustration note sits in the carousel card. */}
             By continuing, you agree to our{" "}
-            <Link to="/terms" className="text-blue-700 underline dark:text-blue-400">Terms</Link>,{" "}
+            <Link to="/terms" className="text-blue-700 underline dark:text-blue-400">Terms &amp; Conditions</Link>,{" "}
             <Link to="/privacy" className="text-blue-700 underline dark:text-blue-400">Privacy Policy</Link> &{" "}
             <Link to="/commission-structure" className="text-blue-700 underline dark:text-blue-400">Disclosures</Link>.
           </p>
+          <p>Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
         </footer>
       </div>
 
