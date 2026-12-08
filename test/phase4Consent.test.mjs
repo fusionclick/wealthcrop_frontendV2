@@ -58,6 +58,8 @@ test("client 2026-12-08: the basket checkout has its own wording; ELSS / IDCW li
   assert.ok(consent.includes('"I have read the SID, SAI & KIM for all basket schemes and agree to the disclosures and basket order terms above"'));
   assert.match(consent, /if \(orderType === "basket"\) return BASKET_CONSENT;/);
   assert.ok(consent.includes("Basket orders place individual scheme orders via exchange/RTA rails"));
+  assert.match(consent, /\{basket \? \(\s*<>/, "the basket shows only the mockup's lines, ahead of the SIP/lumpsum branch");
+  assert.ok(consent.includes("(<strong>SID, SAI &amp; KIM</strong>) for every scheme in this basket"));
   assert.match(consent, /\{basket && selected\.some\(isIdcw\) \? \(/, "the IDCW line needs an IDCW leg");
   const idcw = /\bidcw\b|dividend/i;
   assert.ok(idcw.test("SBI ESG FUND REGULAR IDCW PAYOUT") && !idcw.test("HDFC FLEXICAP FUND - GROWTH OPTION"));

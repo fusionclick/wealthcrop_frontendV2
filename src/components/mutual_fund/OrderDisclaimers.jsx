@@ -292,30 +292,38 @@ export default function OrderDisclaimers({
           the one consent tick below stays in view either way. */}
       <details open={!FOLDED.has(orderType)} className="group">
         <summary className="flex items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold text-slate-800 dark:text-[var(--text-primary)]">
-          Important Regulatory Disclosures &amp; Information
+          {basket ? "Important Regulatory Disclosures" : "Important Regulatory Disclosures & Information"}
           <span className="text-[13px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
         </summary>
       <ul className="list-disc pl-5 space-y-1.5 mt-2">
-        {FOLDED.has(orderType) ? (
+        {basket ? (
+          <>
+            {/* Client 2026-12-09 — exactly the checkout mockup's lines (wealthcrop-basket-order-checkout.html):
+                no per-scheme links, no commission link, no execution-only line. */}
+            <li className={liClass}>
+              Mutual fund investments are subject to market risks; read all scheme documents (<strong>SID, SAI &amp; KIM</strong>) for every scheme in this basket carefully before investing. Past performance is not indicative of future returns.
+            </li>
+            <li className={liClass}>
+              Offered under Regular Plans via <strong>{firm.replace(/Private Limited$/, "Pvt. Ltd.")}</strong> (AMFI-Reg. MFD{distributor?.arn ? <>, <strong>{distributor.arn}</strong></> : null}). <strong>₹0 platform fee</strong>; {distributor?.legal_entity?.split(" ")[0] || "the distributor"} earns trail commission from the respective AMCs.
+            </li>
+            <li className={liClass}>
+              Basket orders place individual scheme orders via exchange/RTA rails according to your selected weights, subject to scheme minimums, cut-off times, exit loads, and valid mandate/2FA approval. Units are allotted per scheme at applicable NAV upon fund realization.
+            </li>
+          </>
+        ) : FOLDED.has(orderType) ? (
           <>
             {/* Client 2026-12-08 — the SIP and lumpsum wording. The execution-only (or RM) line
                 and the SID/SAI/KIM links stay: the order still declares both, so they are shown. */}
             <li className={liClass}>
-              {basket
-                ? "Mutual fund investments are subject to market risks; read all scheme documents (SID, SAI & KIM) for every scheme in this basket carefully before investing. Past performance is not indicative of future returns."
-                : "Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing. Past performance is not indicative of future returns, and returns are neither assured nor guaranteed."}
+              Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing. Past performance is not indicative of future returns, and returns are neither assured nor guaranteed.
               <ConsentExtra consentKey="scheme_documents" schemeName={scheme} documents={documents} />
             </li>
             <li className={liClass}>
-              {basket
-                ? `Offered under Regular Plans via ${firm.replace(/Private Limited$/, "Pvt. Ltd.")} (AMFI-Reg. MFD${distributor?.arn ? `, ${distributor.arn}` : ""}). ₹0 platform fee; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} earns trail commission from the respective AMCs.`
-                : `Offered under Regular Plans via ${firm} (AMFI-Registered Mutual Fund Distributor${distributor?.arn ? `, ${distributor.arn}` : ""}). No separate platform fee is charged to investors; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} receives trail commission from the AMC.`}
+              {`Offered under Regular Plans via ${firm} (AMFI-Registered Mutual Fund Distributor${distributor?.arn ? `, ${distributor.arn}` : ""}). No separate platform fee is charged to investors; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} receives trail commission from the AMC.`}
               <ConsentExtra consentKey="regular_plan_commission" commissionUrl={commissionUrl} commissionPublished={commissionPublished} />
             </li>
             <li className={liClass}>
-              {basket
-                ? "Basket orders place individual scheme orders via exchange/RTA rails according to your selected weights, subject to scheme minimums, cut-off times, exit loads, and valid mandate/2FA approval. Units are allotted per scheme at applicable NAV upon fund realization."
-                : "Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms. Units are allotted at the applicable NAV once funds are realized, which may differ from any indicative NAV displayed."}
+              Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms. Units are allotted at the applicable NAV once funds are realized, which may differ from any indicative NAV displayed.
             </li>
             {required.includes(EXEC_KEY) ? <li className={liClass}>{rm ? fill(text[RM_KEY], rm) : text[EXEC_KEY]}</li> : null}
           </>
