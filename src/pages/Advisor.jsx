@@ -251,7 +251,7 @@ export default function Advisor() {
         }
         return rows;
       },
-      // Without a risk profile checkout refuses every fund, so there is nothing to rank.
+      // Without a risk profile there is nothing to judge a fund against, so nothing to rank.
       enabled: done && Boolean(savedRisk),
       staleTime: 5 * 60 * 1000,
     })),
@@ -813,7 +813,7 @@ export default function Advisor() {
               <div className="ml-10 space-y-3">
                 {!savedRisk && (
                   <p className="text-xs text-amber-700 dark:text-amber-300">
-                    Checkout needs a risk profile before any order.{" "}
+                    Suggestions need your risk profile.{" "}
                     <button onClick={() => navigate("/risk")} className="font-semibold underline">
                       Take the questionnaire
                     </button>{" "}

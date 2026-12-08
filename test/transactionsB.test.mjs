@@ -36,10 +36,10 @@ test("#13: next month opens with every scheme date pickable", () => {
   assert.deepEqual(monthGrid(2026, 10, { from: new Date(2026, 9, 2) }).filter((c) => c?.allowed).map((c) => c.day), FALLBACK_SIP_DAYS);
 });
 
-test("#13: the SIP page picks its start date from that calendar, not a native date input", () => {
+test("#13: no start date can be typed in on the SIP page; mockup v2 derives it from the SIP day", () => {
   const src = readCode("../src/pages/mutual_fund/SIPSetupPage.jsx");
-  assert.match(src, /<SipCalendar id="sip-start-date" value=\{startDate\} onChange=\{pickStartDate\} days=\{sipDays\} \/>/);
   assert.doesNotMatch(src, /type="date"\s+value=\{startDate\}/, "the native picker is back on the start date");
+  assert.doesNotMatch(src, /setStartDate\((?!nextOccurrence)/, "only the SIP day moves the start date");
   const cal = readCode("../src/components/sip/SipCalendar.jsx");
   assert.match(cal, /disabled=\{!cell\.allowed\}/, "a greyed-out day can still be clicked");
   assert.match(cal, /CalendarDays/, "the calendar icon is gone");

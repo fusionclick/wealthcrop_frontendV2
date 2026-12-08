@@ -7,7 +7,7 @@ import { apiErrorMessage, nodeUrl, validateInvestorReady } from "../../utils/nod
 import { splitByPercent } from "../../utils/spread";
 import { toastError, toastSuccess } from "../../utils/notifyCustom";
 import OrderDisclaimers, { isElss, isIdcw, useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
-import RiskMismatchModal, { mismatchRisk } from "../../components/mutual_fund/RiskMismatchModal";
+import RiskMismatchModal, { SelfSelectedBanner, riskCheck } from "../../components/mutual_fund/RiskMismatchModal";
 import { basketMinimum } from "../../utils/basketMath";
 import { FALLBACK_SIP_DAYS, nextOccurrence, ordinal } from "../../utils/sipDates";
 import { RISK_LEVELS, normaliseRisk } from "../../utils/advisor";
@@ -169,9 +169,13 @@ export default function Invest({ baskets }) {
     if (ready) return toastError(ready);
     // Client 2026-12-08 — the risk popup opens before anything is sent, as on a single fund.
     if (!riskAck) {
-      const above = (await Promise.all(legs.map((l) => mismatchRisk(l.code)))).filter((r) => r !== null);
-      if (above.length) {
-        setRiskPopup(above.reduce((top, r) => (RISK_LEVELS.indexOf(normaliseRisk(r)) > RISK_LEVELS.indexOf(normaliseRisk(top)) ? r : top)) || highest || "");
+      // Any leg above the profile → the mismatch alert; else (no profile) any High/Very High leg →
+      // the soft check. Either way the popup names the highest risk among those legs.
+      const checks = (await Promise.all(legs.map((l) => riskCheck(l.code)))).filter(Boolean);
+      const kind = checks.some((c) => c.kind === "mismatch") ? "mismatch" : checks.length ? "softcheck" : null;
+      if (kind) {
+        const risks = checks.filter((c) => c.kind === kind).map((c) => c.risk);
+        setRiskPopup({ kind, risk: risks.reduce((top, r) => (RISK_LEVELS.indexOf(normaliseRisk(r)) > RISK_LEVELS.indexOf(normaliseRisk(top)) ? r : top)) || highest || "" });
         return;
       }
     }
@@ -268,6 +272,7 @@ export default function Invest({ baskets }) {
       </div>
 
       <div className="max-w-3xl mx-auto bg-white dark:bg-[var(--card-bg)] rounded-xl p-6 shadow space-y-4">
+        <SelfSelectedBanner investor={investor} />
         <div role="tablist" aria-label="Basket order type" className="grid grid-cols-2 gap-1 rounded-lg border p-1 dark:border-[var(--border-color)]">
           {[["sip", "Basket SIP"], ["lumpsum", "Basket Lumpsum"]].map(([m, label]) => (
             <button
@@ -482,7 +487,8 @@ export default function Invest({ baskets }) {
 
       {riskPopup !== null && (
         <RiskMismatchModal
-          risk={riskPopup}
+          {...riskPopup}
+          distributor={disc.distributor}
           basket={legs.length}
           profile={(investor?.riskProfile || investor?.risk_profile)?.profile || ""}
           onAssess={() => navigate("/risk")}

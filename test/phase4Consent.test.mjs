@@ -11,6 +11,7 @@ test("I40: every order window has exactly one checkbox, and it accepts every req
   assert.equal((consent.match(/type="checkbox"/g) || []).length, 1);
   assert.match(consent, /checked=\{allTicked\} onChange=\{tickAll\}/);
   assert.match(consent, /\{masterConsent\(orderType, selected\)\}/, "the sentence is built from the order");
+  assert.match(consent, /\{masterConsent\(orderType\)\.split\("SID, SAI & KIM"\)\[0\]\}/, "SIP, lumpsum and basket link SID, SAI & KIM");
   // The server gate still receives each notice key (wireAcks), so nothing changed on the wire.
   assert.match(consent, /const acked = wireAcks\(checked, rmEuin\)/);
 });
@@ -49,29 +50,31 @@ test("I41: the ELSS line appears only when an ELSS scheme is in the order", () =
   for (const name of ["Parag Parikh Flexi Cap Fund", "HDFC Liquid Fund"]) assert.ok(!elss.test(name), name);
 });
 
-test("client 2026-12-08: the SIP screen carries the client's own consent sentence", () => {
-  assert.ok(consent.includes('"I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above."'));
-  assert.match(consent, /if \(orderType === "sip"\) return SIP_CONSENT;/, "every other order keeps the built sentence");
+test("client 2026-12-09: SIP and lumpsum carry mockup v2's consent sentence", () => {
+  assert.ok(consent.includes('"I have read the SID, SAI & KIM and agree to the disclosures and order terms above"'));
+  assert.match(consent, /if \(orderType === "sip" \|\| orderType === "lumpsum"\) return SINGLE_CONSENT;/, "every other order keeps the built sentence");
 });
 
 test("client 2026-12-08: the basket checkout has its own wording; ELSS / IDCW lines only when a leg is one", () => {
   assert.ok(consent.includes('"I have read the SID, SAI & KIM for all basket schemes and agree to the disclosures and basket order terms above"'));
   assert.match(consent, /if \(orderType === "basket"\) return BASKET_CONSENT;/);
   assert.ok(consent.includes("Basket orders place individual scheme orders via exchange/RTA rails"));
-  assert.match(consent, /\{basket \? \(\s*<>/, "the basket shows only the mockup's lines, ahead of the SIP/lumpsum branch");
-  assert.ok(consent.includes("(<strong>SID, SAI &amp; KIM</strong>) for every scheme in this basket"));
-  assert.match(consent, /\{basket && selected\.some\(isIdcw\) \? \(/, "the IDCW line needs an IDCW leg");
+  assert.match(consent, /\{folded \? \(\s*<>/, "SIP, lumpsum and basket show only the mockups' lines");
+  assert.ok(consent.includes('(<strong>SID, SAI &amp; KIM</strong>){basket ? " for every scheme in this basket" : ""}'));
+  assert.match(consent, /\{folded && selected\.some\(isIdcw\) \? \(/, "the IDCW line needs an IDCW scheme");
   const idcw = /\bidcw\b|dividend/i;
   assert.ok(idcw.test("SBI ESG FUND REGULAR IDCW PAYOUT") && !idcw.test("HDFC FLEXICAP FUND - GROWTH OPTION"));
 });
 
-test("client 2026-12-08: SIP and lumpsum show the client\'s three disclosure paragraphs, plus the declarations the order sends", () => {
+test("client 2026-12-09: SIP and lumpsum show mockup v2's three lines, plus ELSS / IDCW when the scheme is one", () => {
   for (const line of [
-    "Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing.",
-    "No separate platform fee is charged to investors;",
-    "Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms.",
+    "carefully before investing. Past performance is not indicative of future returns.",
+    "<strong>₹0 platform fee</strong>;",
+    "Orders execute via exchange/RTA rails subject to cut-off times, exit loads, scheme rules, and valid mandate/2FA approval. Units are allotted at applicable NAV upon fund realization.",
+    "ELSS carries a 3-year statutory lock-in from unit allotment.",
+    "IDCW payouts/reinvestments depend on distributable surplus and AMC declaration; not assured.",
   ]) assert.ok(consent.includes(line), line);
-  assert.match(consent, /FOLDED\.has\(orderType\) \? \(/, "only the SIP and lumpsum screens get this wording");
-  assert.match(consent, /required\.includes\(EXEC_KEY\) \? <li className=\{liClass\}>\{rm \? fill\(text\[RM_KEY\], rm\) : text\[EXEC_KEY\]\}/, "the execution-only (or RM) declaration the order sends is still shown");
+  assert.match(consent, /const folded = FOLDED\.has\(orderType\);/);
+  assert.match(consent, /\{folded \? "Important Regulatory Disclosures" : "Important Regulatory Disclosures & Information"\}/);
   assert.doesNotMatch(consent, /ARN-297008/, "the ARN comes from the server, never a literal");
 });

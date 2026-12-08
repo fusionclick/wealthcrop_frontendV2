@@ -9,11 +9,10 @@ import { titleCase } from "../../utils/schemeName";
 import { allowedDays, FALLBACK_SIP_DAYS, iso, nextOccurrence, ordinal, smartDefaultDay } from "../../utils/sipDates";
 import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
 import EnachAuthorization from "../../components/mutual_fund/EnachAuthorization";
-import SipCalendar from "../../components/sip/SipCalendar";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import Combo from "../../components/ui/Combo";
 import OrderHeader from "../../components/mutual_fund/OrderHeader";
-import RiskMismatchModal, { isRiskMismatch, mismatchRisk } from "../../components/mutual_fund/RiskMismatchModal";
+import RiskMismatchModal, { SelfSelectedBanner, isRiskMismatch, riskCheck } from "../../components/mutual_fund/RiskMismatchModal";
 
 // The ceiling the server enforces (MANDATE_MAX_LIMIT). Shown, not chosen: the screen must
 // display the same number the backend will accept, or the investor authorises one thing and
@@ -24,6 +23,12 @@ const MANDATE_MAX_LIMIT = 100000;
 // Showing it here means the investor sees exactly what is being registered.
 const PER_YEAR = { m: 12, q: 4, w: 52 };
 const money = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+const humanDate = (isoDay) =>
+  new Date(`${isoDay}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const UNIT = { m: "mo", q: "qtr", w: "wk" };
+const field = "w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]";
+const labelCls = "block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1";
+const linkBtn = "text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline";
 
 const SIPSetupPage = () => {
   const navigate = useNavigate();
@@ -125,11 +130,6 @@ const SIPSetupPage = () => {
     setSipDay(day);
     setStartDate(nextOccurrence(day));
   };
-  const pickStartDate = (value) => {
-    setStartDate(value);
-    const day = Number(String(value).slice(8, 10));
-    if (day >= 1 && day <= 28) setSipDay(day);
-  };
   // The investor may type any date into the calendar — a native date input cannot be told
   // "only the 5th and the 15th" — so an unsupported day is caught here and blocks submit.
   const startDay = Number(String(startDate).slice(8, 10));
@@ -147,8 +147,14 @@ const SIPSetupPage = () => {
   const [loading, setLoading] = useState(false);
   // Step-Up SIP. BSE has no step-up field on sxp_register; it is a top-up on the registered SIP
   // (Node /topupXsp, the same call Manage SIPs makes), sent right after registration. Blank = off.
-  const [stepUp, setStepUp] = useState("");
+  // Client 2026-12-09 (mockup v2) — an optional toggle, by a fixed ₹ or a % of the installment.
+  // BSE's top-up takes only an amount, so a % is sent as that share of today's installment
+  // (a fixed ₹ each step, not compounding) — the screen says so.
+  const [stepOn, setStepOn] = useState(false);
+  const [stepPct, setStepPct] = useState(false);
+  const [stepUp, setStepUp] = useState("500");
   const [stepUpFreq, setStepUpFreq] = useState("y");
+  const stepAmount = !stepOn ? 0 : stepPct ? Math.round((Number(amount) * Number(stepUp)) / 100) : Number(stepUp);
   // Ticket 22: a SIP is a purchase instruction repeated, so it carries the same
   // acknowledgement. The server refuses /xspRegister without it.
   const disc = useDisclaimers();
@@ -218,7 +224,7 @@ const SIPSetupPage = () => {
 
   // The BSE reference id is generated server-side with the rest of the payload now.
 
-  // Client 2026-12-08 — the fund's risk while the "above your profile" popup is open.
+  // Client 2026-12-09 — {kind, risk} while the soft-check or mismatch popup is open.
   const [riskPopup, setRiskPopup] = useState(null);
 
   const handleRegister = async (riskAck = false) => {
@@ -238,9 +244,9 @@ const SIPSetupPage = () => {
 
     // Client 2026-12-08 — the risk popup opens before any order is sent.
     if (!riskAck) {
-      const risk = await mismatchRisk(fund.scheme_bse_code);
-      if (risk !== null) {
-        setRiskPopup(risk);
+      const check = await riskCheck(fund.scheme_bse_code);
+      if (check) {
+        setRiskPopup(check);
         return;
       }
     }
@@ -268,12 +274,12 @@ const SIPSetupPage = () => {
         toastSuccess("SIP registered successfully!");
         const d = res?.data || {};
         const regNo = String(d.reg_no ?? d.sxp_id ?? d.lists?.[0]?.reg_no ?? d.items?.[0]?.reg_no ?? "");
-        if (Number(stepUp) > 0) {
+        if (stepAmount > 0) {
           // The SIP stands either way; a failed step-up is said plainly and can be added later.
           const top = regNo
-            ? await postApiWithToken(nodeUrl("/topupXsp"), { data: { reg_no: regNo, amount: Number(stepUp), freq: stepUpFreq, acknowledged: disc.acked, ...(riskAck ? { risk_mismatch_ack: true } : {}) } })
+            ? await postApiWithToken(nodeUrl("/topupXsp"), { data: { reg_no: regNo, amount: stepAmount, freq: stepUpFreq, acknowledged: disc.acked, ...(riskAck ? { risk_mismatch_ack: true } : {}) } })
             : null;
-          if (top) toastSuccess(`Step-up of ₹${Number(stepUp).toLocaleString("en-IN")} added.`);
+          if (top) toastSuccess(`Step-up of ${money(stepAmount)} added.`);
           else toastError("The SIP is registered, but the step-up was not added. Add it from Manage SIPs → Top-Up.");
         }
         // Paid by the mandate it named — there is nothing left to authorise.
@@ -288,7 +294,7 @@ const SIPSetupPage = () => {
         setShowEnach(true);
       }
     } catch (err) {
-      if (isRiskMismatch(err)) setRiskPopup(err.response.data.risk || fund.risk || "");
+      if (isRiskMismatch(err)) setRiskPopup({ kind: "mismatch", risk: err.response.data.risk || fund.risk || "" });
       else toastError(apiErrorMessage(err, "SIP registration failed. Please try again."));
     } finally {
       setLoading(false);
@@ -325,7 +331,8 @@ const SIPSetupPage = () => {
       <div className="w-full max-w-lg bg-white dark:bg-[var(--card-bg)] rounded-2xl shadow-lg p-8 space-y-6 dark:border dark:border-[var(--border-color)]">
         {/* One line: which scheme, at what NAV; ISIN (not the BSE code, our routing detail)
             and the minimum as a caption; the riskometer chip. Shared with lumpsum. */}
-        <OrderHeader name={fund.name} nav={currentNav} isin={fund.scheme_isin} min={minSip} risk={fund.risk} fallbackTitle="Set Up SIP" />
+        <OrderHeader name={fund.name} nav={currentNav} isin={fund.scheme_isin} min={minSip} risk={fund.risk} scheme={fund} fallbackTitle="Set Up SIP" />
+        <SelfSelectedBanner investor={investorData} />
 
         {/* Reached without a fund — say so up front rather than after a failed submit. */}
         {pickingScheme && (
@@ -357,161 +364,131 @@ const SIPSetupPage = () => {
         )}
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Monthly Amount (₹)</label>
-            <input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              min={minSip}
-              className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]"
-            />
-            <p className={`text-xs mt-1 ${Number(amount) < minSip ? "text-red-500" : "text-gray-400"}`}>
-              Minimum: {money(minSip)}
-            </p>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="sip-amount" className={labelCls}>Installment Amount (₹)</label>
+              <input id="sip-amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min={minSip} className={field} />
+              <p className={`text-xs mt-1 ${Number(amount) < minSip ? "text-red-500" : "text-gray-400"}`}>
+                Minimum: {money(minSip)}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="sip-freq" className={labelCls}>Frequency</label>
+              <select id="sip-freq" value={frequency} onChange={(e) => setFrequency(e.target.value)} className={field}>
+                <option value="m">Monthly</option>
+                <option value="q">Quarterly</option>
+                <option value="w">Weekly</option>
+              </select>
+            </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Frequency</label>
-            <select
-              value={frequency}
-              onChange={(e) => setFrequency(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]"
-            >
-              <option value="m">Monthly</option>
-              <option value="q">Quarterly</option>
-              <option value="w">Weekly</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">SIP Date</label>
-            <select
-              value={sipDay}
-              onChange={(e) => pickSipDay(Number(e.target.value))}
-              className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]"
-            >
+            <div className="flex items-center justify-between mb-1">
+              <label htmlFor="sip-day" className="text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)]">SIP Debit Day</label>
+              {!endOn && (
+                <button type="button" onClick={() => setEndOn(true)} className={linkBtn}>+ Set End Date</button>
+              )}
+            </div>
+            <select id="sip-day" value={sipDay} onChange={(e) => pickSipDay(Number(e.target.value))} className={field}>
               {sipDays.map((d) => (
                 <option key={d} value={d}>
                   {ordinal(d)} of every month
                 </option>
               ))}
             </select>
-            <p className="text-xs text-gray-400 mt-1">
-              {sipTxn
-                ? `This scheme accepts ${sipDays.length} date${sipDays.length === 1 ? "" : "s"} a month. `
-                : ""}
-              Changing this moves the start date to the next {ordinal(sipDay)} — the exchange requires them to match.
-            </p>
+            {/* Mockup v2 — the first debit follows the day (the exchange requires them to match). */}
+            <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[var(--text-secondary)]">
+              <span>First Debit: <strong className="text-slate-800 dark:text-[var(--text-primary)]">{humanDate(startDate)}</strong></span>
+              <span className={`font-semibold ${endOn ? "text-blue-600 dark:text-blue-400" : "text-green-600 dark:text-green-400"}`}>
+                {endOn ? "Fixed End Date" : "Runs Until Cancelled"}
+              </span>
+            </div>
+            {startDayInvalid && (
+              <p className="text-xs text-red-500 mt-1">This scheme only starts a SIP on the {sipDays.map(ordinal).join(", ")}.</p>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {endOn && (
             <div>
-              <label htmlFor="sip-start-date" className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Start Date</label>
-              {/* Audit #13 — past days and days this scheme does not run a SIP on cannot be
-                  picked at all; the red line below stays as the backstop for a date that went
-                  stale when the scheme's own dates arrived. */}
-              <SipCalendar id="sip-start-date" value={startDate} onChange={pickStartDate} days={sipDays} />
-              {startDayInvalid && (
-                <p className="text-xs text-red-500 mt-1">
-                  {startDay > 28
-                    ? "Pick a day from the 1st to the 28th — not every month has a 29th."
-                    : `This scheme only starts a SIP on the ${sipDays.map(ordinal).join(", ")}.`}
-                </p>
-              )}
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="sip-end-date" className="text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)]">Custom End Date</label>
+                <button type="button" onClick={() => setEndOn(false)} className={linkBtn}>Reset to Until Cancelled</button>
+              </div>
+              {/* A SIP cannot end before it begins, so the start date is the floor. */}
+              <input id="sip-end-date" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className={field} />
+              {endBeforeStart && <p className="text-xs text-red-500 mt-1">The end date has to come after the start date.</p>}
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">End Date</label>
-              {!endOn ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setEndOn(true)}
-                    className="w-full border border-dashed rounded-lg px-3 py-2 text-sm font-medium text-green-600 dark:text-green-400 dark:border-[var(--border-color)] hover:border-green-600"
-                  >
-                    Until Cancel
-                  </button>
-                  <p className="text-xs text-gray-400 mt-1">Optional. Runs until you stop it.</p>
-                </>
-              ) : (
-              <>
-              <input
-                type="date"
-                value={endDate}
-                // The start date has always been floored at tomorrow; this one was not, so
-                // the calendar happily offered 2008 and the only sign of trouble was the
-                // installment count silently reading zero. A SIP cannot end before it
-                // begins, so that is the floor.
-                min={startDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]"
-              />
-              {endBeforeStart && (
-                <p className="text-xs text-red-500 mt-1">The end date has to come after the start date.</p>
-              )}
-              <button type="button" onClick={() => setEndOn(false)} className="text-xs text-slate-500 underline mt-1">
-                Remove end date
-              </button>
-              </>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="sip-step-up" className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Step-Up amount (₹, optional)</label>
-              <input
-                id="sip-step-up"
-                type="number"
-                min="0"
-                inputMode="numeric"
-                value={stepUp}
-                placeholder="e.g. 500"
-                onChange={(e) => setStepUp(e.target.value)}
-                className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)]"
-              />
-            </div>
-            <div>
-              <label htmlFor="sip-step-up-freq" className="block text-sm font-medium text-gray-700 dark:text-[var(--text-secondary)] mb-1">Step-Up every</label>
-              <select
-                id="sip-step-up-freq"
-                value={stepUpFreq}
-                onChange={(e) => setStepUpFreq(e.target.value)}
-                disabled={!(Number(stepUp) > 0)}
-                className="w-full border rounded-lg px-3 py-2 text-gray-800 dark:bg-[var(--white-10)] dark:text-[var(--text-primary)] dark:border-[var(--border-color)] disabled:opacity-50"
-              >
-                <option value="y">Year</option>
-                <option value="h">Six months</option>
-              </select>
-            </div>
+          )}
+
+          {/* Mockup v2 — optional Auto Step-Up SIP. */}
+          <div className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] px-3 py-2">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <span>
+                <span className="block text-sm font-medium text-slate-800 dark:text-[var(--text-primary)]">
+                  Auto Step-Up SIP <span className="text-xs font-normal text-slate-400">(Optional)</span>
+                </span>
+                <span className="block text-xs text-slate-500 dark:text-[var(--text-secondary)]">Automatically increase your SIP periodically</span>
+              </span>
+              <input type="checkbox" role="switch" checked={stepOn} onChange={(e) => setStepOn(e.target.checked)} className="h-4 w-4 accent-emerald-600" aria-label="Enable Step-Up SIP" />
+            </label>
+            {stepOn && (
+              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[var(--border-color)] space-y-3">
+                <div role="tablist" aria-label="Step-up by" className="grid grid-cols-2 gap-1 rounded-lg border p-1 dark:border-[var(--border-color)]">
+                  {[[false, "Fixed Amount (₹)"], [true, "Percentage (%)"]].map(([pct, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="tab"
+                      aria-selected={stepPct === pct}
+                      onClick={() => {
+                        setStepPct(pct);
+                        setStepUp(pct ? "10" : "500");
+                      }}
+                      className={`py-1.5 rounded-md text-xs font-semibold ${stepPct === pct ? "bg-blue-600 text-white" : "text-slate-500 dark:text-[var(--text-secondary)]"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="sip-step-up" className={labelCls}>Increase By ({stepPct ? "%" : "₹"})</label>
+                    <input id="sip-step-up" type="number" min="1" max={stepPct ? 100 : undefined} inputMode="numeric" value={stepUp} onChange={(e) => setStepUp(e.target.value)} className={field} />
+                    {stepPct && stepAmount > 0 && (
+                      <p className="text-xs text-gray-400 mt-1">= {money(stepAmount)} added each step (fixed)</p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="sip-step-up-freq" className={labelCls}>Step-Up Frequency</label>
+                    <select id="sip-step-up-freq" value={stepUpFreq} onChange={(e) => setStepUpFreq(e.target.value)} className={field}>
+                      <option value="y">Yearly</option>
+                      <option value="h">Half-Yearly</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* BSE registers a count of installments, not an end date — show the count that
-            will actually be sent, so the dates above are not a black box. */}
+        {/* BSE registers a count of installments, not an end date — the summary names the count
+            a fixed end date will actually send. */}
         {fund.scheme_bse_code && installments > 0 && (
-          <div className="rounded-lg bg-slate-50 dark:bg-[var(--white-5)] p-3 text-sm">
-            {endOn ? (
-              <>
-              <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[var(--text-secondary)]">Installments</span>
-                <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">{installments}</span>
+          <div className="rounded-lg border border-dashed border-slate-200 dark:border-[var(--border-color)] px-3 py-2 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">{endOn ? "Fixed Tenure" : "Tenure"}</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">{endOn ? `${installments} Installments` : "Until Cancelled"}</div>
+              <div className="text-[11px] text-emerald-600 dark:text-emerald-400">{endOn ? `Ends ${humanDate(endDate)}` : "Pause or stop anytime"}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">{endOn ? "Base Installment" : "SIP Plan"}</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">{money(amount)} / {UNIT[frequency]}</div>
+              <div className={`text-[11px] ${stepAmount > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}`}>
+                {stepAmount > 0
+                  ? `+${stepPct ? `${Number(stepUp)}%` : money(stepAmount)} / ${stepUpFreq === "y" ? "yr" : "6 mo"} Step-Up`
+                  : "Standard (No Step-Up)"}
               </div>
-              <div className="flex justify-between mt-1">
-                <span className="text-slate-500 dark:text-[var(--text-secondary)]">Total invested if it runs in full</span>
-                <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">
-                  {money(Number(amount) * installments)}
-                </span>
-              </div>
-              </>
-            ) : (
-              <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[var(--text-secondary)]">Runs</span>
-                <span className="font-medium text-slate-900 dark:text-[var(--text-primary)]">Until you stop it</span>
-              </div>
-            )}
-            <p className="text-[11px] text-slate-400 mt-2">
-              A projection of what you would pay in, not a return estimate. You can stop a SIP any time.
-            </p>
+            </div>
           </div>
         )}
 
@@ -553,7 +530,8 @@ const SIPSetupPage = () => {
       </div>
       {riskPopup !== null && (
         <RiskMismatchModal
-          risk={riskPopup}
+          {...riskPopup}
+          distributor={disc.distributor}
           profile={(investorData?.riskProfile || investorData?.risk_profile)?.profile || ""}
           onAssess={() => navigate("/risk")}
           onConfirm={() => {

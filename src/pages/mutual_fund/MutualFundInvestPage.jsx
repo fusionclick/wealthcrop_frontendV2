@@ -9,7 +9,7 @@ import { apiErrorMessage, nodeUrl, laravelUrl, orderErrorMessage, orderRefId, va
 import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import OrderHeader from "../../components/mutual_fund/OrderHeader";
-import RiskMismatchModal, { isRiskMismatch, mismatchRisk } from "../../components/mutual_fund/RiskMismatchModal";
+import RiskMismatchModal, { SelfSelectedBanner, isRiskMismatch, riskCheck } from "../../components/mutual_fund/RiskMismatchModal";
 
 const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
   const { isin, code } = useParams();
@@ -129,7 +129,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
     }
   };
 
-  // Client 2026-12-08 — the fund's risk while the "above your profile" popup is open.
+  // Client 2026-12-09 — {kind, risk} while the soft-check or mismatch popup is open.
   const [riskPopup, setRiskPopup] = useState(null);
 
   const handleInvest = async (riskAck = false) => {
@@ -149,9 +149,9 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
 
     // Client 2026-12-08 — the risk popup opens before any order is sent.
     if (!riskAck) {
-      const risk = await mismatchRisk(schemeCode);
-      if (risk !== null) {
-        setRiskPopup(risk);
+      const check = await riskCheck(schemeCode);
+      if (check) {
+        setRiskPopup(check);
         return;
       }
     }
@@ -215,7 +215,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
       }
     } catch (error) {
       if (isRiskMismatch(error)) {
-        setRiskPopup(error.response.data.risk || fundsList?.risk || "");
+        setRiskPopup({ kind: "mismatch", risk: error.response.data.risk || fundsList?.risk || "" });
         return;
       }
       const message = apiErrorMessage(error, "Order placement failed. Please try again.");
@@ -238,11 +238,12 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
       <div className={setBuyModal ? "w-full p-3 sm:p-4 space-y-4" : "w-full max-w-xl bg-white dark:bg-[var(--card-bg)] rounded-2xl border border-slate-200 dark:border-[var(--border-color)] p-6 space-y-5"}>
         {/* Client 2026-12-08 — the same header as the SIP screen (order-window mockup). */}
         <div className={setBuyModal ? "pr-10" : ""}>
-          <OrderHeader name={fundsList.name} nav={nav} isin={fundsList.scheme_isin || isin} min={minLumpsum} risk={fundsList.risk} fallbackTitle="Invest in Mutual Fund" />
+          <OrderHeader name={fundsList.name} nav={nav} isin={fundsList.scheme_isin || isin} min={minLumpsum} risk={fundsList.risk} scheme={fundsList} fallbackTitle="Invest in Mutual Fund" />
         </div>
+        <SelfSelectedBanner investor={investor} />
 
         <label className="block text-sm">
-          Amount (₹)
+          One-Time Investment Amount (₹)
           <input
             type="number"
             min={minLumpsum}
@@ -289,14 +290,15 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
             disabled={dematBlocked || !disc.ready}
             className="flex-1 py-3 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-50 dark:bg-blue-500"
           >
-            Confirm & Invest
+            Invest Now
           </button>
         </div>
       </div>
 
       {riskPopup !== null && (
         <RiskMismatchModal
-          risk={riskPopup}
+          {...riskPopup}
+          distributor={disc.distributor}
           profile={(investor?.riskProfile || investor?.risk_profile)?.profile || ""}
           onAssess={() => navigate("/risk")}
           onConfirm={() => {

@@ -181,13 +181,14 @@ const ORDER_LABEL = {
   redeem: "redemption", sip_modify: "SIP change", sip_cancel: "SIP cancellation", spread: "spread investment", purchase: "lumpsum investment",
 };
 
-export const SIP_CONSENT = "I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above.";
+// Client 2026-12-09 (order-checkout mockup v2) — SIP and lumpsum share one sentence.
+export const SINGLE_CONSENT = "I have read the SID, SAI & KIM and agree to the disclosures and order terms above";
 export const BASKET_CONSENT = "I have read the SID, SAI & KIM for all basket schemes and agree to the disclosures and basket order terms above";
 
 /** QA I40 — the one consent sentence, built from the order type, single/basket, and the schemes' risk. */
 export function masterConsent(orderType, schemes = []) {
-  // Client 2026-12-08 — the SIP screen's own wording (the riskometer is in its header).
-  if (orderType === "sip") return SIP_CONSENT;
+  // Client 2026-12-09 — the SIP and lumpsum screens' own wording (the riskometer is in their header).
+  if (orderType === "sip" || orderType === "lumpsum") return SINGLE_CONSENT;
   if (orderType === "basket") return BASKET_CONSENT;
   const funds = schemes.filter((s) => s && (s.name || s.scheme_name || s.code));
   const what = ORDER_LABEL[orderType] || "order";
@@ -281,7 +282,9 @@ export default function OrderDisclaimers({
   const allTicked = declKeys.length > 0 && declKeys.every((k) => ticked.includes(k));
   // toggle() flips one key; flip exactly the ones that differ from the target state.
   const tickAll = () => declKeys.filter((k) => ticked.includes(k) === allTicked).forEach(toggle);
-  // Client 2026-12-08 — the basket checkout's own wording; ELSS/IDCW lines only when a leg is one.
+  // Client 2026-12-09 — SIP, lumpsum and basket show the checkout mockups' lines (v2 and basket);
+  // ELSS/IDCW lines only when a scheme is one.
+  const folded = FOLDED.has(orderType);
   const basket = orderType === "basket";
   const firm = distributor?.legal_entity || "the distributor";
   return (
@@ -292,40 +295,26 @@ export default function OrderDisclaimers({
           the one consent tick below stays in view either way. */}
       <details open={!FOLDED.has(orderType)} className="group">
         <summary className="flex items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold text-slate-800 dark:text-[var(--text-primary)]">
-          {basket ? "Important Regulatory Disclosures" : "Important Regulatory Disclosures & Information"}
+          {folded ? "Important Regulatory Disclosures" : "Important Regulatory Disclosures & Information"}
           <span className="text-[13px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
         </summary>
       <ul className="list-disc pl-5 space-y-1.5 mt-2">
-        {basket ? (
+        {folded ? (
           <>
-            {/* Client 2026-12-09 — exactly the checkout mockup's lines (wealthcrop-basket-order-checkout.html):
-                no per-scheme links, no commission link, no execution-only line. */}
+            {/* Client 2026-12-09 — exactly the checkout mockups' lines (wealthcrop-mf-order-checkout-v2.html,
+                wealthcrop-basket-order-checkout.html): no per-scheme links, no commission link, no
+                execution-only line. The order still sends those acks; the consent links SID/SAI/KIM. */}
             <li className={liClass}>
-              Mutual fund investments are subject to market risks; read all scheme documents (<strong>SID, SAI &amp; KIM</strong>) for every scheme in this basket carefully before investing. Past performance is not indicative of future returns.
+              Mutual fund investments are subject to market risks; read all scheme documents (<strong>SID, SAI &amp; KIM</strong>){basket ? " for every scheme in this basket" : ""} carefully before investing. Past performance is not indicative of future returns.
             </li>
             <li className={liClass}>
-              Offered under Regular Plans via <strong>{firm.replace(/Private Limited$/, "Pvt. Ltd.")}</strong> (AMFI-Reg. MFD{distributor?.arn ? <>, <strong>{distributor.arn}</strong></> : null}). <strong>₹0 platform fee</strong>; {distributor?.legal_entity?.split(" ")[0] || "the distributor"} earns trail commission from the respective AMCs.
+              Offered under Regular Plans via <strong>{firm.replace(/Private Limited$/, "Pvt. Ltd.")}</strong> (AMFI-Reg. MFD{distributor?.arn ? <>, <strong>{distributor.arn}</strong></> : null}). <strong>₹0 platform fee</strong>; {distributor?.legal_entity?.split(" ")[0] || "the distributor"} earns trail commission from {basket ? "the respective AMCs" : "the AMC"}.
             </li>
             <li className={liClass}>
-              Basket orders place individual scheme orders via exchange/RTA rails according to your selected weights, subject to scheme minimums, cut-off times, exit loads, and valid mandate/2FA approval. Units are allotted per scheme at applicable NAV upon fund realization.
+              {basket
+                ? "Basket orders place individual scheme orders via exchange/RTA rails according to your selected weights, subject to scheme minimums, cut-off times, exit loads, and valid mandate/2FA approval. Units are allotted per scheme at applicable NAV upon fund realization."
+                : "Orders execute via exchange/RTA rails subject to cut-off times, exit loads, scheme rules, and valid mandate/2FA approval. Units are allotted at applicable NAV upon fund realization."}
             </li>
-          </>
-        ) : FOLDED.has(orderType) ? (
-          <>
-            {/* Client 2026-12-08 — the SIP and lumpsum wording. The execution-only (or RM) line
-                and the SID/SAI/KIM links stay: the order still declares both, so they are shown. */}
-            <li className={liClass}>
-              Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing. Past performance is not indicative of future returns, and returns are neither assured nor guaranteed.
-              <ConsentExtra consentKey="scheme_documents" schemeName={scheme} documents={documents} />
-            </li>
-            <li className={liClass}>
-              {`Offered under Regular Plans via ${firm} (AMFI-Registered Mutual Fund Distributor${distributor?.arn ? `, ${distributor.arn}` : ""}). No separate platform fee is charged to investors; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} receives trail commission from the AMC.`}
-              <ConsentExtra consentKey="regular_plan_commission" commissionUrl={commissionUrl} commissionPublished={commissionPublished} />
-            </li>
-            <li className={liClass}>
-              Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms. Units are allotted at the applicable NAV once funds are realized, which may differ from any indicative NAV displayed.
-            </li>
-            {required.includes(EXEC_KEY) ? <li className={liClass}>{rm ? fill(text[RM_KEY], rm) : text[EXEC_KEY]}</li> : null}
           </>
         ) : keys.map((key) => {
           const declKey = key === EXEC_KEY && rm ? RM_KEY : key;
@@ -345,10 +334,10 @@ export default function OrderDisclaimers({
         })}
         {selected.some(isElss) ? (
           <li className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">
-            {basket ? "ELSS schemes in this basket carry a 3-year statutory lock-in from unit allotment." : ELSS_LINE}
+            {basket ? "ELSS schemes in this basket carry a 3-year statutory lock-in from unit allotment." : folded ? "ELSS carries a 3-year statutory lock-in from unit allotment." : ELSS_LINE}
           </li>
         ) : null}
-        {basket && selected.some(isIdcw) ? (
+        {folded && selected.some(isIdcw) ? (
           <li className={liClass}>IDCW payouts/reinvestments depend on distributable surplus and AMC declaration; not assured.</li>
         ) : null}
       </ul>
@@ -356,12 +345,12 @@ export default function OrderDisclaimers({
       <label className="flex items-start gap-2 cursor-pointer pt-2 border-t border-slate-100 dark:border-[var(--border-color)]">
         <input type="checkbox" checked={allTicked} onChange={tickAll} className="mt-0.5 shrink-0" aria-label="Accept all of the above" />
         <span className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">
-          {orderType === "basket" ? (
+          {folded ? (
             <>
-              {/* Client 2026-12-08 — the mockup links "SID, SAI & KIM" to SEBI's register. */}
-              {BASKET_CONSENT.split("SID, SAI & KIM")[0]}
+              {/* Client 2026-12-08 — the mockups link "SID, SAI & KIM" to SEBI's register. */}
+              {masterConsent(orderType).split("SID, SAI & KIM")[0]}
               <a href={SEBI_SID_REGISTER} target="_blank" rel="noopener noreferrer" className={linkClass}>SID, SAI &amp; KIM</a>
-              {BASKET_CONSENT.split("SID, SAI & KIM")[1]}
+              {masterConsent(orderType).split("SID, SAI & KIM")[1]}
             </>
           ) : (
             <>{masterConsent(orderType, selected)}</>

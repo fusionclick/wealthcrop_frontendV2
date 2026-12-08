@@ -193,9 +193,10 @@ test("SIP date and start date can never be sent out of step", () => {
   // nextOccurrence lives in utils/sipDates.js now, where it is unit-tested directly
   // (test/sipDates.test.mjs); the page must still be the thing calling it.
   assert.match(sip, /nextOccurrence[\s\S]*?from "\.\.\/\.\.\/utils\/sipDates"/);
-  // Both directions: picking a SIP day moves the start date, and vice versa.
+  // Mockup v2 (client 2026-12-09) — the start date is no longer picked: it is the first debit
+  // the SIP day gives, so picking the day is the only way it moves.
   assert.match(sip, /const pickSipDay = \(day\) => \{[\s\S]*?setStartDate\(nextOccurrence\(day\)\)/);
-  assert.match(sip, /const pickStartDate = \(value\) => \{[\s\S]*?setSipDay\(day\)/);
+  assert.match(sip, /First Debit: <strong[^>]*>\{humanDate\(startDate\)\}/);
   // Neither control may still write its own state directly, or they drift apart again.
   assert.doesNotMatch(sip, /onChange=\{\(e\) => setSipDay\(/);
   assert.doesNotMatch(sip, /onChange=\{\(e\) => setStartDate\(/);
@@ -221,11 +222,11 @@ test("sip-setup with no fund sends you to pick one instead of posting an empty s
 test("Step-Up SIP on setup: an optional top-up sent to /topupXsp right after registering", () => {
   const s = fs.readFileSync(new URL("../src/pages/mutual_fund/SIPSetupPage.jsx", import.meta.url), "utf8");
   assert.match(s, /id="sip-step-up"/);
-  assert.match(s, /<option value="y">Year<\/option>/);
+  assert.match(s, /<option value="y">Yearly<\/option>/);
   const reg = s.slice(s.indexOf("const handleRegister"), s.indexOf("setRegisteredRegNo(regNo)"));
   // Only when asked for, only with a reg_no, after the registration succeeded, under the same acknowledgement.
-  assert.match(reg, /if \(Number\(stepUp\) > 0\)/);
-  assert.match(reg, /nodeUrl\("\/topupXsp"\), \{ data: \{ reg_no: regNo, amount: Number\(stepUp\), freq: stepUpFreq, acknowledged: disc\.acked, \.\.\.\(riskAck \? \{ risk_mismatch_ack: true \} : \{\}\) \} \}/);
+  assert.match(reg, /if \(stepAmount > 0\)/);
+  assert.match(reg, /nodeUrl\("\/topupXsp"\), \{ data: \{ reg_no: regNo, amount: stepAmount, freq: stepUpFreq, acknowledged: disc\.acked, \.\.\.\(riskAck \? \{ risk_mismatch_ack: true \} : \{\}\) \} \}/);
   assert.ok(reg.indexOf("/topupXsp") > reg.indexOf("SIP registered successfully"), "step-up must follow a successful registration");
   // A failed step-up never hides that the SIP itself exists.
   assert.match(reg, /The SIP is registered, but the step-up was not added/);

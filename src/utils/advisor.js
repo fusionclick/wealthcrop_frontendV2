@@ -310,7 +310,7 @@ function profileKey(label) {
 /** Node's checkSuitability, for one catalogue row: {ok} or {ok: false, reason}. */
 export function serverSuitability(profileLabel, scheme = {}, policy = DEFAULT_RISK_POLICY) {
   const profile = profileKey(profileLabel);
-  if (!profile) return { ok: false, reason: "Complete your risk profile first — checkout refuses every fund without one." };
+  if (!profile) return { ok: false, reason: "Complete your risk profile first — there is nothing to match this fund against without one." };
 
   const ceiling = (policy || DEFAULT_RISK_POLICY)[profile] ?? DEFAULT_RISK_POLICY[profile];
   const category = `${scheme.category || ""} ${scheme.subType || ""} ${scheme.scheme_category || ""}`;

@@ -155,10 +155,8 @@ export const validateInvestorReady = (investorData, minAmount = 0, amount = 0, f
   if (kyc.kyc_status && !["verified", "approved", "complete"].includes(String(kyc.kyc_status).toLowerCase())) {
     return "KYC verification pending. Please complete verification first.";
   }
+  // Client 2026-12-09 — no risk profile is a self-selected order now, not a block (Node gateOrder).
   const risk = investorData?.riskProfile || investorData?.risk_profile;
-  if (!risk?.profile && !risk?.score) {
-    return "Please complete your risk profile before investing.";
-  }
   if (fundMeta && !isFundSuitable(risk?.profile, fundMeta.risk, fundMeta.category || fundMeta.subType)) {
     return `This fund may not match your ${risk?.profile || "current"} risk profile. Choose a suitable fund or update your risk profile.`;
   }
