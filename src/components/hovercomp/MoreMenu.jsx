@@ -17,8 +17,9 @@ import { useLocation } from "react-router-dom";
 import moreMenuImg from "../../assets/menu/moreMenu.svg";
 
 import MenuItem from "./MenuItem";
+import { MenuDisclaimer } from "./MenuItem";
 import { useGatedNavigate } from "./GatedTeaser";
-const MoreMenu = () => {
+const MoreMenu = ({ token }) => {
   const [openMenu, setOpenMenu] = useState(false);
   const { go: navigate, teaser } = useGatedNavigate();
   const location = useLocation();
@@ -36,15 +37,17 @@ const MoreMenu = () => {
       {/* NAV ITEM — "Markets & Insights", the fourth top-level menu, for everyone. QA I11: the
           label appears once (the panel no longer repeats it as a column heading), the columns
           are the client's pre-login-markets-insights-menu mock-up, and FDs, NPS, loans and
-          insurance live under Wealth & Protect instead. Only items with a page are listed. */}
-      <button className="h-16 px-4 font-semibold cursor-pointer
+          insurance live under Wealth & Protect instead. Only items with a page are listed.
+          Client report N16 — signed in, the panel stays shut and the label opens Market News;
+          the other pages are in the account drawer. */}
+      <button onClick={() => navigate("/market-news")} className="h-16 px-4 font-semibold cursor-pointer
                          text-blue-900 dark:text-white
                          hover:text-blue-600 dark:hover:text-blue-400">
         Markets &amp; Insights
       </button>
 
       {/* MEGA MENU */}
-      {openMenu && (
+      {openMenu && !token && (
         <div
           className="
             fixed left-0 right-0 top-full z-50
@@ -228,6 +231,9 @@ const MoreMenu = () => {
               </div>
             </div>
             {/* ================================================== */}
+            <MenuDisclaimer>
+              Market updates and articles here are for investor education only and are not investment advice.
+            </MenuDisclaimer>
           </div>
         </div>
       )}

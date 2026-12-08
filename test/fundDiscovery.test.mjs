@@ -250,7 +250,10 @@ test("QA I65 — Funds Directory: count and sort, data-backed curated rows, filt
   assert.match(ex, /schemes" : "scheme"|"scheme" : "schemes"/);
   // Curated rows run on real server-side category slugs, each with its own small query.
   assert.match(ex, /collection: "elss"/);
-  assert.match(ex, /collection: "index_funds", sort: "expense:asc"/);
+  // MH2 (client p.39) — the five rows: for-you, consistent, trending, ELSS, low-cost ≤ 0.20%.
+  for (const key of ["for_you", "consistent", "trending", "elss", "low_cost"]) assert.match(ex, new RegExp(`key: "${key}"`));
+  assert.match(ex, /key: "low_cost".*sort: "expense:asc".*pick: lowCostPassive/);
+  assert.match(ex, /getApi\(laravelUrl\("\/trending-schemes"\)\)/);
   assert.match(ex, /useQueries\(\{\s*queries: CURATED\.map/);
   // "View all" lands on the directory with that category and sort, which the URL effect applies.
   assert.match(ex, /\?collection=\$\{c\.collection\}/);
@@ -259,4 +262,26 @@ test("QA I65 — Funds Directory: count and sort, data-backed curated rows, filt
   const panel = ex.slice(ex.indexOf("<details"), ex.indexOf("</details>"));
   assert.match(panel, /<summary[\s\S]*activeFilters/);
   assert.match(panel, /FILTER_GROUPS\.map/);
+  assert.match(panel, /Filter &amp; Refine Schemes/);
+});
+
+test("MH2 — curated-row pickers keep only what the row promises", async () => {
+  const { lowCostPassive, bestPerCategory } = await import("../src/utils/mfCollections.js");
+  const { allowedRiskLevels } = await import("../src/utils/advisor.js");
+  const rows = [
+    { name: "BHARAT BOND ETF FOF 2032", category: "Other", subType: "Other • Index / ETF", expense: "0.04" },
+    { name: "X OVERNIGHT FUND", category: "Liquid", subType: "Liquid • Overnight Fund", expense: "0.07" },
+    { name: "Y NIFTY 50 INDEX FUND", category: "Index Funds", subType: "Index Funds", expense: "0.28" },
+    { name: "Z NIFTY INDEX FUND", category: "Index Funds", subType: "Index Funds", expense: null },
+  ];
+  assert.deepEqual(lowCostPassive(rows).map((r) => r.name), ["BHARAT BOND ETF FOF 2032"]);
+  const ranked = [
+    { name: "A", subType: "Equity • Small Cap", returns: { "3Y": 30 } },
+    { name: "B", subType: "Equity • Small Cap", returns: { "3Y": 29 } },
+    { name: "C", subType: "Equity • Flexi Cap", returns: { "3Y": 20 } },
+    { name: "D", subType: "Debt", returns: { "3Y": null } },
+  ];
+  assert.deepEqual(bestPerCategory(ranked).map((r) => r.name), ["A", "C"]);
+  assert.deepEqual(allowedRiskLevels("Moderate"), ["Low", "Low to Moderate", "Moderate", "Moderately High"]);
+  assert.deepEqual(allowedRiskLevels(null), []);
 });

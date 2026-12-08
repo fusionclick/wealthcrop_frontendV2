@@ -21,3 +21,14 @@ export default function MenuItem({ icon: Icon, title, desc, onClick }) {
     </div>
   );
 }
+
+// Client report N9 — the one-line regulatory note at the foot of each mega menu.
+export const MF_RISK_LINE = "Mutual fund investments are subject to market risks, read all scheme related documents carefully.";
+
+export function MenuDisclaimer({ children }) {
+  return (
+    <p className="mt-4 pt-3 border-t border-gray-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-gray-400">
+      {children}
+    </p>
+  );
+}

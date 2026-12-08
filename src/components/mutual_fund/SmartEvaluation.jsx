@@ -1,15 +1,20 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { postApi, postApiWithToken } from "../../api/api";
 import { nodeUrl, fundPath } from "../../utils/nodeApi";
 import { titleCase } from "../../utils/schemeName";
 import { toastSuccess } from "../../utils/notifyCustom";
+import { canonicalRisk } from "../../utils/advisor";
 
 /**
- * QA I66 — the fund page's Smart Evaluation card.
- *  - "Find Similar & Compare": a drawer with the five largest funds in the same sub-category
- *    (fund size, an objective order, not past returns), "Load Next 5", and Compare per row.
+ * QA I66 / D10 — the fund page's Smart Evaluation card (client p.39-40).
+ *  - The investor's declared risk profile, with a link to update it (/risk).
+ *  - "Find Similar & Compare": a drawer with the top five funds in the same sub-category by
+ *    3-year return (the client's "Top 5 peers sorted by 3-Year CAGR"), "Load Next 5", and
+ *    Compare per row.
+ *  - A 3-year return chart: this fund, its benchmark, the top peers and the category average,
+ *    from the figures the Peer Comparison table already shows. Plain SVG, no chart library.
  *  - "Pick Suitable for Me": the order gate's own suitability check (Node POST /suitability).
  *    A mismatch opens a modal; "View Suitable Funds" lists funds at the riskometer levels the
  *    investor's profile allows. The order path still runs the same check itself.
@@ -18,9 +23,50 @@ const PAGE = 5;
 const subCategoryOf = (subType = "") =>
   (String(subType).split(" • ")[1] || "").replace(/\s+(fund|scheme)s?$/i, "").trim();
 
+/** Horizontal bars of 3Y annualised return; handles negative returns with a zero line. */
+function ReturnsChart({ fund }) {
+  const rows = [
+    { label: "This fund", v: fund?.returns?.["3Y"], fill: "fill-emerald-500" },
+    { label: fund?.benchmarkReturns?.name ? `Benchmark: ${fund.benchmarkReturns.name}` : "", v: fund?.benchmarkReturns?.["3Y"], fill: "fill-slate-500" },
+    ...(fund?.topPeers || []).map((p) => ({ label: titleCase(p.name), v: p.returns?.["3Y"], fill: "fill-sky-500" })),
+    { label: "Category average", v: fund?.categoryAvg?.["3Y"], fill: "fill-amber-500" },
+  ].filter((r) => r.label && r.v != null && Number.isFinite(Number(r.v)));
+  if (rows.length < 2) return null;
+  const vals = rows.map((r) => Number(r.v));
+  const lo = Math.min(0, ...vals);
+  const hi = Math.max(0, ...vals);
+  const LABEL = 170, BAR = 180, ROW = 26;
+  const x = (v) => LABEL + ((v - lo) / (hi - lo || 1)) * BAR;
+  const short = (s) => (s.length > 28 ? `${s.slice(0, 27)}…` : s);
+  return (
+    <figure className="mt-4">
+      <figcaption className="text-xs text-[var(--text-secondary)] mb-1">
+        3-year return (annualised): this fund against its benchmark, top peers and category. Past performance is not a guide to future returns.
+      </figcaption>
+      <svg viewBox={`0 0 400 ${rows.length * ROW}`} className="w-full max-w-xl" role="img" aria-label={rows.map((r) => `${r.label} ${Number(r.v).toFixed(2)}%`).join(", ")}>
+        <line x1={x(0)} x2={x(0)} y1={0} y2={rows.length * ROW} className="stroke-slate-300" />
+        {rows.map((r, i) => {
+          const v = Number(r.v);
+          const y = i * ROW;
+          return (
+            <g key={`${r.label}-${i}`}>
+              <title>{`${r.label}: ${v.toFixed(2)}%`}</title>
+              <text x={0} y={y + 17} fontSize="11" fill="currentColor" className="text-[var(--text-secondary)]">{short(r.label)}</text>
+              <rect x={Math.min(x(0), x(v))} y={y + 6} width={Math.max(1, Math.abs(x(v) - x(0)))} height={14} rx={2} className={r.fill} />
+              <text x={Math.max(x(0), x(v)) + 4} y={y + 17} fontSize="11" fill="currentColor" className="text-[var(--text-primary)]">{`${v.toFixed(1)}%`}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
 export default function SmartEvaluation({ fund }) {
   const navigate = useNavigate();
   const { token } = useSelector((s) => s.auth);
+  const investor = useSelector((s) => s.investorData?.data);
+  const profile = canonicalRisk(investor?.riskProfile?.profile || investor?.risk_profile?.profile);
   const [drawer, setDrawer] = useState(null);
   const [mismatch, setMismatch] = useState(null);
   const [checking, setChecking] = useState(false);
@@ -29,7 +75,7 @@ export default function SmartEvaluation({ fund }) {
 
   const load = async (title, filter, start = 0, prev = []) => {
     setDrawer({ title, filter, rows: prev, start, total: 0, loading: true });
-    const res = await postApi(listUrl, { start, length: PAGE, mode: "physical", sort: "aum", order: "desc", ...filter });
+    const res = await postApi(listUrl, { start, length: PAGE, mode: "physical", sort: "returns_3y", order: "desc", ...filter });
     const rows = (res?.data?.lists || []).filter((f) => f.scheme_isin !== fund?.scheme_isin || f.scheme_bse_code !== fund?.scheme_bse_code);
     setDrawer({ title, filter, rows: [...prev, ...rows], start: start + PAGE, total: Number(res?.data?.total || 0), loading: false });
   };
@@ -57,6 +103,24 @@ export default function SmartEvaluation({ fund }) {
   const btn = "px-4 py-2 rounded-lg text-sm font-medium transition";
   return (
     <>
+      {/* D10 — the declared profile, with the way to change it. */}
+      <p className="text-sm text-[var(--text-secondary)] mb-3">
+        {!token ? (
+          <>
+            <Link to="/login" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Sign in</Link> to see this fund against your risk profile.
+          </>
+        ) : profile ? (
+          <>
+            Your risk profile: <span className="font-semibold text-[var(--text-primary)]">{profile}</span>{" "}
+            <Link to="/risk" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Update</Link>
+          </>
+        ) : (
+          <>
+            No risk profile yet.{" "}
+            <Link to="/risk" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Take the risk assessment</Link>
+          </>
+        )}
+      </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={findSimilar} className={`${btn} border border-[var(--border-color)] text-[var(--text-primary)] hover:border-emerald-500`}>
           Find Similar &amp; Compare
@@ -65,6 +129,7 @@ export default function SmartEvaluation({ fund }) {
           {checking ? "Checking…" : "Pick Suitable for Me"}
         </button>
       </div>
+      <ReturnsChart fund={fund} />
 
       {mismatch && (
         <div className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Suitability">
@@ -111,7 +176,7 @@ export default function SmartEvaluation({ fund }) {
                 ×
               </button>
             </div>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">Largest by fund size first. Past performance is not a guide to future returns.</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">Highest 3-year return first. Past performance is not a guide to future returns.</p>
             <ul className="mt-4 divide-y divide-[var(--border-color)]">
               {drawer.rows.map((f) => (
                 <li key={`${f.scheme_isin}|${f.scheme_bse_code}`} className="py-3 flex items-center gap-3">

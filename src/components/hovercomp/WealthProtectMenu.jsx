@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Landmark, PiggyBank, ShieldCheck, Wallet } from "lucide-react";
 
 import MenuItem from "./MenuItem";
+import { MenuDisclaimer } from "./MenuItem";
 import { WEALTH_PROTECT, wealthProtectPath } from "../../utils/wealthProtect";
 
 // QA I11 — the third top-level menu, between Stocks & ETFs and Markets & Insights. Columns and
@@ -74,6 +75,9 @@ const WealthProtectMenu = ({ token }) => {
                 ))}
               </div>
             </div>
+            <MenuDisclaimer>
+              Partner products are offered and serviced by their issuers, on their terms. Insurance is the subject matter of solicitation.
+            </MenuDisclaimer>
           </div>
         </div>
       )}

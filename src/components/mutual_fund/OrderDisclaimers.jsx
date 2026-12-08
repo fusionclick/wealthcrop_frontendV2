@@ -5,7 +5,7 @@ import { getApi } from "../../api/api";
 import { nodeUrl } from "../../utils/nodeApi";
 import { schemeDocsFor, selectedSchemeDocuments, SEBI_SID_REGISTER } from "../../utils/schemeDocs";
 import { usePlatformSettings } from "../../hooks/usePlatformSettings";
-import { EXEC_KEY, RM_KEY, isAcknowledged, wireAcks } from "../../utils/disclaimerAcks";
+import { EXEC_KEY, RM_KEY, isAcknowledged, relevantNotices, wireAcks } from "../../utils/disclaimerAcks";
 
 /**
  * Ticket 22 — the statutory notices every buying flow shows before confirmation.
@@ -260,7 +260,7 @@ export default function OrderDisclaimers({
   const rm = offerRm ? rms.find((r) => r.euin === rmEuin) : null;
   // Everything is shown as a statement; QA I40 — ONE checkbox accepts them all. The RM
   // declaration is not a notice of its own — it takes execution_only's place when assisted.
-  const keys = [...new Set([...required, ...Object.keys(text)])].filter((k) => k !== RM_KEY);
+  const keys = relevantNotices([...new Set([...required, ...Object.keys(text)])].filter((k) => k !== RM_KEY), required, orderType);
   const declKeys = required.filter((k) => k !== RM_KEY).map((k) => (k === EXEC_KEY && rm ? RM_KEY : k));
   const allTicked = declKeys.length > 0 && declKeys.every((k) => ticked.includes(k));
   // toggle() flips one key; flip exactly the ones that differ from the target state.

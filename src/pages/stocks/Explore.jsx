@@ -10,6 +10,7 @@ import { getApi } from "../../api/api";
 import { fetchMarketIndices, fetchMarketProducts, fetchStockList, fetchEtfs } from "../../api/marketApi";
 import { useSelector } from "react-redux";
 import WatchlistPopup from "../../components/WatchlistPopup";
+import DelayedDataNote from "../../components/DelayedDataNote";
 import { stockLogoUrl } from "../../utils/stockLogo";
 import { normalizeTvSymbol } from "../../utils/tradingView";
 import { toastSuccess } from "../../utils/notifyCustom";
@@ -901,6 +902,7 @@ const stockList =  useSelector((state) => state.stocks.stockList)
       </div>
     ))}
   </div>
+  <DelayedDataNote className="mt-2" />
 </div>
 
 

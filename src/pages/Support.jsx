@@ -1,25 +1,20 @@
 import { Link } from "react-router-dom";
 import React, { useState } from "react";
-import { Mail, ChevronDown } from "lucide-react";
+import { Mail } from "lucide-react";
 import { postApi } from "../api/api";
 import { laravelUrl } from "../utils/nodeApi";
+import FaqList from "../components/FaqList";
+import { MF_FAQS } from "../content/mfFaqs";
 
+// SP1 — the client's support-page FAQs (MF_FAQS) replace the old KYC and withdrawal answers,
+// which pointed at screens ("Funds → Withdrawal History") that do not exist.
 const faqs = [
   {
     question: "How do I reset my password?",
     answer:
       "You can reset your password by going to the login page and clicking on ‘Forgot Password’. Follow the instructions sent to your registered email.",
   },
-  {
-    question: "How can I update my KYC details?",
-    answer:
-      "Go to the ‘Profile’ section in your account settings, and under ‘KYC Details’ click on ‘Update’. You’ll need to upload your latest PAN and Aadhaar details.",
-  },
-  {
-    question: "Where can I see my withdrawal status?",
-    answer:
-      "You can check the status of your withdrawal in the ‘Funds’ section → ‘Withdrawal History’.",
-  },
+  ...MF_FAQS,
   {
     question: "What are the market trading hours?",
     answer:
@@ -34,12 +29,11 @@ const field =
   "mt-1 w-full rounded-lg border border-gray-300 dark:border-[var(--border-color)] bg-white dark:bg-[var(--white-5)] px-3 py-2 text-sm text-gray-900 dark:text-[var(--text-primary)]";
 
 const Support = () => {
-  const [openIndex, setOpenIndex] = useState(null);
   const [form, setForm] = useState({ who: "existing", category: "", subject: "", message: "", name: "", email: "" });
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   // The category is the first thing in the subject, so the desk can sort without opening it.
-  // QA 2026-10-14: the category alone is enough — a blank subject falls back to "Help request".
+  // SP1 (client p.13): the subject is mandatory too, alongside the category.
   // And mailto: does nothing visible on a machine with no mail app, so after Send the same
   // Gmail / copy fallback the home FAQ uses is shown with the composed mail.
   // The server now sends the message itself (Laravel /support-message), so it no longer depends
@@ -51,7 +45,7 @@ const Support = () => {
   const sendMail = async (e) => {
     e.preventDefault();
     const to = form.who === "new" ? INVEST_EMAIL : SUPPORT_EMAIL;
-    const subject = `[${form.category}] ${form.subject.trim() || "Help request"}`;
+    const subject = `[${form.category}] ${form.subject.trim()}`;
     setCopied(false);
     setSending(true);
     const res = await postApi(laravelUrl("/support-message"), form);
@@ -63,10 +57,6 @@ const Support = () => {
     }
     setSent({ to, subject, body: form.message });
     window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(form.message)}`;
-  };
-
-  const toggleFAQ = (index) => {
-    setOpenIndex(openIndex === index ? null : index);
   };
 
   return (
@@ -160,8 +150,8 @@ const Support = () => {
           <input required type="email" value={form.email} onChange={set("email")} maxLength={190} autoComplete="email" className={field} />
         </label>
         <label className="text-sm text-gray-700 dark:text-[var(--text-secondary)] sm:col-span-2">
-          Subject (optional)
-          <input value={form.subject} onChange={set("subject")} maxLength={120} className={field} placeholder="e.g. SIP debit did not happen" />
+          Subject / Summary
+          <input required pattern=".*\S.*" title="Enter a subject" value={form.subject} onChange={set("subject")} maxLength={120} className={field} placeholder="e.g. SIP debit did not happen" />
         </label>
         <label className="text-sm text-gray-700 dark:text-[var(--text-secondary)] sm:col-span-2">
           Message
@@ -207,44 +197,7 @@ const Support = () => {
   </div>
 
   {/* 🔹 FAQ Section */}
-  <div
-    className="
-      bg-white shadow-md rounded-xl p-6 md:p-8 mb-10
-
-      dark:bg-[var(--card-bg)]
-    "
-  >
-    <h2 className="text-2xl font-semibold text-blue-950 mb-5 dark:text-[var(--text-primary)]">
-      Frequently Asked Questions
-    </h2>
-
-    <div className="divide-y divide-gray-200 dark:divide-[var(--border-color)]">
-      {faqs.map((faq, index) => (
-        <div key={index} className="py-4">
-          <button
-            className="w-full flex justify-between items-center text-left"
-            onClick={() => toggleFAQ(index)}
-          >
-            <span className="text-gray-900 font-medium text-sm md:text-base dark:text-[var(--text-primary)]">
-              {faq.question}
-            </span>
-
-            <ChevronDown
-              className={`transition-transform duration-300 dark:text-[var(--text-secondary)] ${
-                openIndex === index ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-
-          {openIndex === index && (
-            <p className="text-gray-600 mt-2 text-sm md:text-base dark:text-[var(--text-secondary)]">
-              {faq.answer}
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
-  </div>
+  <FaqList items={faqs} className="mb-10" />
 
   {/* 🔹 Footer CTA */}
   <div className="text-center py-10">

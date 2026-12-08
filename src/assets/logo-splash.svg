@@ -4,11 +4,11 @@
   <defs>
     <linearGradient id="crop" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#10b981"/>
+      <stop offset="1" stop-color="#34d399"/>
     </linearGradient>
+    <!-- MA4 (client p.34): drop-shadow(0 0 6px rgba(56,189,248,0.6)); a 6px CSS blur = stdDeviation 3. -->
     <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#38bdf8" flood-opacity="0.6"/>
     </filter>
   </defs>
   <rect width="236" height="56" rx="14" fill="#0b1b3a"/>

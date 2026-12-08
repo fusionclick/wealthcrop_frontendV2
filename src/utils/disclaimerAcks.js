@@ -20,3 +20,11 @@ export function wireAcks(checked = [], rmEuin = "") {
 /** Is the server's required `key` satisfied? execution_only is, by the RM tick, when assisted. */
 export const isAcknowledged = (key, checked = [], rmEuin = "") =>
   key === EXEC_KEY && rmEuin ? checked.includes(RM_KEY) : checked.includes(key);
+
+// B8 — only the notices that fit the transaction. Notices about money going in (allotment
+// NAV, no assured returns) mean nothing on a redemption, SWP or SIP cancellation. Required
+// keys are never dropped: the server refuses every order, redemptions included, without them.
+const MONEY_OUT = new Set(["redeem", "swp", "sip_cancel"]);
+const INVEST_ONLY = new Set(["nav_cutoff", "no_guarantee"]);
+export const relevantNotices = (keys = [], required = [], orderType = "") =>
+  keys.filter((k) => required.includes(k) || !(MONEY_OUT.has(orderType) && INVEST_ONLY.has(k)));

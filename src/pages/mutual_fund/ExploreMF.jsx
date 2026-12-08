@@ -2,17 +2,20 @@ import { FaLandmark, FaCoins, FaChartLine, FaChartPie, FaLayerGroup, FaShieldAlt
 import { MdChevronRight } from "react-icons/md";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueries } from "@tanstack/react-query";
-import { postApi } from "../../api/api";
+import { useSelector } from "react-redux";
+import { getApi, postApi } from "../../api/api";
 import { useEffect, useMemo, useState } from "react";
 import FundListSkeleton from "../../components/ui/skeleton/main/FundListSkeleton";
-import { nodeUrl, fundPath, fundSipPath } from "../../utils/nodeApi";
+import { nodeUrl, laravelUrl, fundPath, fundSipPath } from "../../utils/nodeApi";
 import AmcMark from "../../components/AmcMark";
 import { navLabel, navDate, useNavMap } from "../../utils/navSocket";
 import FundBadges, { DIRECT_NOT_OFFERED, isDirectPlan } from "../../components/FundBadges";
 import AddToBasket from "../../components/AddToBasket";
 import { toastInfo } from "../../utils/notifyCustom";
 import { titleCase, fmtPct } from "../../utils/schemeName";
-import { MF_COLLECTIONS, TOP_AMCS, COLLECTIONS_NOTE, collectionSlug } from "../../utils/mfCollections";
+import { MF_COLLECTIONS, TOP_AMCS, COLLECTIONS_NOTE, collectionSlug, lowCostPassive, bestPerCategory } from "../../utils/mfCollections";
+import { DEFAULT_RISK_POLICY, allowedRiskLevels, canonicalRisk, serverSuitability } from "../../utils/advisor";
+import FaqList from "../../components/FaqList";
 import { fetchNfos, NfoCard } from "../NFO";
 import { groupNfos } from "../../utils/nfo";
 
@@ -134,14 +137,20 @@ const SORTS = [
   ["name:asc", "Name A-Z"],
 ];
 
-// QA I65 — curated rows above the Funds Directory. Only the rows the catalogue can back with
-// its own data: a SEBI category, ordered by an objective field.
-// ponytail: "Funds for You", "Top Consistent" and "Trending" are left out. They need a
-// suitability match (I66), a rolling-return consistency score and view/order counts, and the
-// catalogue has none of these. Add each row when its data exists.
+// QA I65 / MH2 — the client's five curated rows (p.39), in its order, each from real data:
+//  - Funds for You: the riskometer levels the investor's saved profile may buy, then the
+//    checkout's own suitability rules (serverSuitability). Signed-in with a profile only.
+//  - Top Consistent Performers: highest 3Y return, the best one per category.
+//  - Trending: Laravel's order counts for the last 30 days (counts are not shown).
+//  - Low-Cost Index Funds: passive schemes at an expense ratio of 0.20% or less. There is no
+//    server-side expense cap, so the cheapest 60 are fetched and filtered here.
+// A row with nothing to show is hidden.
 const CURATED = [
-  { title: "Tax Saver (ELSS)", collection: "elss", sort: "" },
-  { title: "Low-Cost Index Funds", collection: "index_funds", sort: "expense:asc" },
+  { key: "for_you", title: "Funds for You", forYou: true, sort: "aum:desc", length: 40 },
+  { key: "consistent", title: "Top Consistent Performers", subtitle: "Ranked by highest 3-year return within each category", sort: "returns_3y:desc", length: 60, pick: bestPerCategory },
+  { key: "trending", title: "Trending on Wealthcrop", subtitle: "Based on platform transaction volume in the last 30 days", trending: true },
+  { key: "elss", title: "Tax Saver (ELSS)", collection: "elss", sort: "" },
+  { key: "low_cost", title: "Low-Cost Index Funds", subtitle: "Passive index funds with an expense ratio of 0.20% or less", sort: "expense:asc", length: 60, pick: lowCostPassive },
 ];
 
 // Physical stays the platform's default — units sit with the RTA and no demat account is
@@ -251,14 +260,51 @@ const ExploreMF = () => {
     staleTime: 5 * 60 * 1000,
   });
 
+  // MH2 — "Funds for You" reads the saved risk profile and the admin's ceilings (same query
+  // key as the Advisor), so it only exists for a signed-in investor who has one.
+  const { data: investorData } = useSelector((state) => state.investorData);
+  const profile = canonicalRisk(investorData?.riskProfile?.profile || investorData?.risk_profile?.profile);
+  const { data: policy = DEFAULT_RISK_POLICY } = useQuery({
+    queryKey: ["riskPolicy"],
+    queryFn: () => getApi(laravelUrl("/risk-policy")).catch(() => null),
+    select: (res) => res?.data || DEFAULT_RISK_POLICY,
+    staleTime: 5 * 60 * 1000,
+    enabled: Boolean(profile),
+  });
+  const allowedRisks = allowedRiskLevels(profile, policy);
+
   const curated = useQueries({
     queries: CURATED.map((c) => ({
-      queryKey: ["FUNDS_CURATED", c.collection, c.sort],
+      queryKey: ["FUNDS_CURATED", c.key, c.forYou ? allowedRisks.join(",") : ""],
       queryFn: () =>
-        postApi(url, { start: 0, length: 8, ...DEFAULT_FILTERS, category: c.collection, sort: c.sort.split(":")[0] || "", order: c.sort.split(":")[1] || "" }),
+        c.trending
+          ? getApi(laravelUrl("/trending-schemes"))
+          : postApi(url, {
+              start: 0,
+              length: c.length || 8,
+              ...DEFAULT_FILTERS,
+              category: c.collection || "",
+              risk: c.forYou ? allowedRisks.join(",") : "",
+              sort: c.sort.split(":")[0] || "",
+              order: c.sort.split(":")[1] || "",
+            }),
+      enabled: !c.forYou || allowedRisks.length > 0,
+      retry: c.trending ? false : undefined,
       staleTime: 10 * 60 * 1000,
     })),
   });
+  // Each row's cards: the endpoint's own shape, narrowed by the row's rule, eight at most.
+  const curatedRows = (c, i) => {
+    const res = curated[i]?.data;
+    if (c.trending) {
+      // { status, data: [{ scheme_code, scheme_name, orders }] } — opened by its BSE code.
+      return (Array.isArray(res?.data) ? res.data : []).slice(0, 8).map((t) => ({ name: t.scheme_name, scheme_bse_code: t.scheme_code, nav_loaded: true }));
+    }
+    let rows = res?.data?.lists || [];
+    if (c.forYou) rows = rows.filter((f) => serverSuitability(profile, f, policy).ok);
+    if (c.pick) rows = c.pick(rows);
+    return rows.slice(0, 8);
+  };
 
   const funds = data?.data?.lists || [];
   // `total` is the size of the FILTERED set, counted across the whole catalogue before the
@@ -411,7 +457,9 @@ const ExploreMF = () => {
 
   return (
     <div className="w-full py-6 px-5 md:px-10 lg:px-14">
-      <form onSubmit={submitSearch} className="flex gap-2 w-full mb-8">
+      {/* N18 (client p.34) — one search on a phone: the global search above already finds
+          schemes, so this in-page box is desktop only. */}
+      <form onSubmit={submitSearch} className="hidden lg:flex gap-2 w-full mb-8">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -464,11 +512,21 @@ const ExploreMF = () => {
       </div>
 
       {CURATED.map((c, i) => {
-        const rows = curated[i]?.data?.data?.lists || [];
+        const rows = curatedRows(c, i);
+        // A disabled query (no profile) is "pending" but never loads, so isLoading is the test.
         if (!curated[i]?.isLoading && !rows.length) return null;
+        const subtitle = c.forYou ? (
+          <>
+            Matched to your {profile?.toLowerCase()} risk profile and the SEBI riskometer.{" "}
+            <Link to="/risk" className="text-emerald-700 dark:text-emerald-400 hover:underline">Edit profile</Link>
+          </>
+        ) : c.subtitle;
+        const viewAll = c.collection
+          ? `?collection=${c.collection}${c.sort ? `&sort=${c.sort}` : ""}`
+          : c.trending || c.forYou ? undefined : `?sort=${c.sort}`;
         return (
-          <div key={c.collection} className="mb-8">
-            <SectionHead title={c.title} to={`?collection=${c.collection}${c.sort ? `&sort=${c.sort}` : ""}`} />
+          <div key={c.key} className="mb-8">
+            <SectionHead title={c.title} subtitle={subtitle} to={viewAll} />
             {curated[i].isLoading ? (
               <div className="h-44 rounded-2xl bg-slate-100 dark:bg-[var(--white-10)] animate-pulse" />
             ) : (
@@ -608,7 +666,7 @@ const ExploreMF = () => {
       {/* QA I65 — the filters fold away so the directory list starts near the top on a phone. */}
       <details className="mb-5">
         <summary className="cursor-pointer select-none mb-3 text-sm font-medium text-slate-700 dark:text-[var(--text-primary)]">
-          Filters{activeFilters ? ` (${activeFilters} active)` : ""}
+          Filter &amp; Refine Schemes{activeFilters ? ` (${activeFilters} active)` : ""}
         </summary>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {FILTER_GROUPS.map((group) => (
@@ -800,6 +858,9 @@ const ExploreMF = () => {
           </button>
         </div>
       )}
+
+      {/* SP1 — the operational FAQs on the fund list too. */}
+      <FaqList className="mt-10" />
 
       {/* Comparison tray. Survives paging and filtering, because funds worth comparing are
           rarely on the same page. */}

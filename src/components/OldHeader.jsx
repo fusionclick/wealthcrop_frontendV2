@@ -52,6 +52,31 @@ import WealthProtectMenu from "./hovercomp/WealthProtectMenu";
 import MoreMenu from "./hovercomp/MoreMenu";
 import { WEALTH_PROTECT } from "../utils/wealthProtect";
 import ThemeToggle from "../utils/ThemeToggle";
+import KotakNeoButton from "./KotakNeoButton";
+import { MF_RISK_LINE } from "./hovercomp/MenuItem";
+import { isKycVerified } from "../utils/kycVerdict";
+
+// The drawer's headings, in the order ACCOUNT_LINKS first uses them.
+const DRAWER_GROUPS = [...new Set(ACCOUNT_LINKS.map((l) => l.group))];
+
+const drawerRow = ({ to, label, Icon, title }) => (
+  <Link
+    key={to}
+    to={to}
+    title={title}
+    className="
+      flex items-center justify-between px-4 py-2
+      text-gray-800 dark:text-gray-200
+      hover:bg-gray-50 dark:hover:bg-gray-800
+      transition dark:bg-white/5"
+  >
+    <div className="flex items-center gap-3">
+      <Icon size={18} className="dark:text-gray-300" />
+      <span>{label}</span>
+    </div>
+    <ChevronRight size={18} className="text-gray-400 dark:text-gray-500" />
+  </Link>
+);
 
 export default function OldHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -167,6 +192,9 @@ const visibleAcounts = showAll ? accounts : accounts.slice(0,2)
 const current = JSON.parse(localStorage.getItem("currentAccount"))
 const userName = current?.name
 const email = current?.email
+const investor = useSelector((s) => s.investorData?.data)
+const ucc = investor?.kyc?.ucc_code
+const kycVerified = isKycVerified(investor?.kyc?.kyc_status) || isKycVerified(investor?.kyc_status)
 
   return (
     <>
@@ -197,9 +225,9 @@ const email = current?.email
         Wealth & Protect, Markets & Insights; the account sits on the right. */}
     <div className="hidden md:flex items-center relative">
       <MutualFundsMenu token={token} />
-      <StocksMenu />
+      <StocksMenu token={token} />
       <WealthProtectMenu token={token} />
-      <MoreMenu />
+      <MoreMenu token={token} />
     </div>
 
     {/* Search (Desktop) */}
@@ -253,7 +281,7 @@ const email = current?.email
             )}
           </Link>
 
-          <div className="relative group" onMouseLeave={() => setAcctOpen(false)}>
+          <div className="relative">
             <button
               type="button"
               onClick={() => setAcctOpen((open) => !open)}
@@ -264,39 +292,52 @@ const email = current?.email
               <User className="text-3xl" />
             </button>
 
-            {/* Dropdown */}
-            
-                  {/* Dropdown */}
-                 <div
-  className={`
-    absolute -right-2.5 top-full mt-1 w-80
-    max-h-[calc(100vh-6rem)] flex flex-col overflow-hidden
-    bg-white dark:bg-gray-800
-    text-gray-900 dark:text-gray-200
-    rounded-xl shadow-xl
-    border border-gray-100 dark:border-gray-700
-    ${acctOpen ? "opacity-100 visible translate-y-1" : "opacity-0 invisible"}
-    group-hover:opacity-100 group-hover:visible group-hover:translate-y-1
-    transition-all duration-300 ease-out z-50`}
->
+            {/* Client report N8 — the account menu is the mock-up's sidebar drawer: a right-hand
+                panel under the sticky header, opened by the avatar (click, not hover), with the
+                profile on top and the links grouped under the mock-up's headings. */}
+            {acctOpen && (
+              <>
+                <div className="fixed left-0 right-0 top-full h-screen bg-black/30" onClick={() => setAcctOpen(false)} />
+                <aside
+                  role="dialog"
+                  aria-label="Account"
+                  className="fixed right-0 top-full w-80 max-h-[calc(100vh-6rem)] flex flex-col overflow-hidden
+                             bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200
+                             shadow-xl border-l border-gray-100 dark:border-gray-700 z-50"
+                >
   {/* Header */}
   <div
-    className="flex items-start justify-between px-4 py-3 
+    className="flex items-start justify-between gap-3 px-4 py-3
                border-b border-gray-100 dark:border-gray-700"
   >
-    <div>
-      <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+    <div className="w-10 h-10 shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold">
+      {(userName || "?").charAt(0)}
+    </div>
+    <div className="flex-1 min-w-0">
+      <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
         {userName}
       </h3>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
         {email}
       </p>
+      {/* Only what the server has told us: no badge until KYC is verified, no UCC until one exists. */}
+      {(kycVerified || ucc) && (
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {kycVerified && <span className="font-semibold text-emerald-600 dark:text-emerald-400">KYC Verified</span>}
+          {kycVerified && ucc && " · "}
+          {ucc && `UCC: ${ucc}`}
+        </p>
+      )}
     </div>
     <Settings
       onClick={handleSetting}
       size={18}
-      className="text-gray-500 dark:text-gray-400 mt-1 cursor-pointer"
+      aria-label="Profile settings"
+      className="text-gray-500 dark:text-gray-400 mt-1 cursor-pointer shrink-0"
     />
+    <button type="button" onClick={() => setAcctOpen(false)} aria-label="Close" className="text-gray-500 dark:text-gray-400 shrink-0">
+      <HiX size={18} />
+    </button>
   </div>
 
   {/* Switch Accounts */}
@@ -351,63 +392,29 @@ const email = current?.email
   {/* Links — the only part that scrolls, so Log out below stays on screen.
       Adding Calculators, Learning Centre and Community made this list long enough to push
       the footer past the bottom of the viewport, and the whole menu had no height cap, so
-      there was nothing to scroll and Log out simply could not be reached. */}
+      there was nothing to scroll and Log out simply could not be reached.
+      Everything in ACCOUNT_LINKS is reachable ONLY from here once you are signed in: the
+      Stocks and Markets hover panels are guest-only (N16). */}
   <div className="py-2 space-y-1 flex-1 min-h-0 overflow-y-auto">
-    <Link
-      to="/user/order/mutual-funds"
-      className="
-        flex items-center justify-between px-4 py-2 
-        text-gray-800 dark:text-gray-200 
-        hover:bg-gray-50 dark:hover:bg-gray-800
-        transition dark:bg-white/5"
-    >
-      <div className="flex items-center gap-3">
-        <FileText size={18} className="dark:text-gray-300" />
-        <span>All Orders</span>
+    {DRAWER_GROUPS.map((g, i) => (
+      <div key={g}>
+        <p className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g}</p>
+        {i === 0 && drawerRow({ to: "/user/order/mutual-funds", label: "All Orders", Icon: FileText })}
+        {ACCOUNT_LINKS.map((l) => l.group === g && drawerRow(l))}
+        {i === DRAWER_GROUPS.length - 1 && drawerRow({ to: "/support", label: "24 × 7 Customer Support", Icon: Headphones })}
       </div>
-      <ChevronRight size={18} className="text-gray-400 dark:text-gray-500" />
-    </Link>
-
-    <Link
-      to="/support"
-      className="
-        flex items-center justify-between px-4 py-2 
-        text-gray-800 dark:text-gray-200 
-        hover:bg-gray-50 dark:hover:bg-gray-800
-        transition dark:bg-white/5"
-    >
-      <div className="flex items-center gap-3">
-        <Headphones size={18} className="dark:text-gray-300" />
-        <span>24 × 7 Customer Support</span>
-      </div>
-      <ChevronRight size={18} className="text-gray-400 dark:text-gray-500" />
-    </Link>
-
-    {/* Everything below is reachable ONLY from here once you are signed in.
-        MoreMenu holds the same links but is rendered `{!token && <MoreMenu/>}` (and gated
-        `!token` internally as well), so every one of these was invisible the moment an
-        investor logged in. QA reported it three separate times — Advisor/Goals, then
-        Calculators (10.1), then Community (11.1) — all one missing menu. */}
-    {ACCOUNT_LINKS.map(({ to, label, Icon, title }) => (
-      <Link
-        key={to}
-        to={to}
-        title={title}
-        className="
-          flex items-center justify-between px-4 py-2
-          text-gray-800 dark:text-gray-200
-          hover:bg-gray-50 dark:hover:bg-gray-800
-          transition dark:bg-white/5"
-      >
-        <div className="flex items-center gap-3">
-          <Icon size={18} className="dark:text-gray-300" />
-          <span>{label}</span>
-        </div>
-        <ChevronRight size={18} className="text-gray-400 dark:text-gray-500" />
-      </Link>
     ))}
 
+    {/* The mock-up's "Partner Demat Gateway": trade on Kotak Neo if the PAN is mapped, else open an account. */}
+    <div className="px-4 pt-3 pb-2">
+      <p className="pb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Partner Demat Gateway</p>
+      <KotakNeoButton />
+    </div>
   </div>
+
+  <p className="shrink-0 px-4 py-2 text-[11px] text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700">
+    {MF_RISK_LINE}
+  </p>
 
   {/* Footer — shrink-0 so Log out is never the thing that gets squeezed out. */}
   <div
@@ -428,7 +435,9 @@ const email = current?.email
 
     <ThemeToggle />
   </div>
-</div>
+                </aside>
+              </>
+            )}
           </div>
         </>
       ) : (

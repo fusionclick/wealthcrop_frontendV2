@@ -10,6 +10,7 @@ import { stockLogoUrl } from "../utils/stockLogo";
 import { normalizeTvSymbol, tradingViewChartUrl } from "../utils/tradingView";
 import { marketStatus } from "../utils/marketStatus";
 import WatchlistPopup from "./WatchlistPopup";
+import DelayedDataNote from "./DelayedDataNote";
 import KotakNeoButton from "./KotakNeoButton";
 import { loadWatchlists } from "../utils/watchlists";
 import {
@@ -52,12 +53,13 @@ const StockDetails = () => {
     };
 
     load();
-    const interval = setInterval(load, 5000);
+    // S7 — the live 5 s feed is for signed-in users; guests get one fetch (the delayed note covers them).
+    const interval = token ? setInterval(load, 5000) : null;
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [name]);
+  }, [name, token]);
 
   // Audit #53 — statements, ratios and analyst consensus (FR 5.3 / 5.4). The endpoint has
   // existed all along; nothing on this page called it. Fetched once per symbol — it is
@@ -281,11 +283,7 @@ const logoSrc = stockLogoUrl(stockDetails?.info?.symbol ?? name);
         </p>
       )}
       {/* Client report p.44 §3 — the public-page data statement, word for word. */}
-      {!token && (
-        <p className="text-[11px] mt-1 text-slate-500 dark:text-[var(--text-secondary)]">
-          Market tickers, stock quotes, and interactive charts are provided on a 15-minute delayed basis for informational and educational purposes only via third-party data vendor feeds.
-        </p>
-      )}
+      {!token && <DelayedDataNote className="mt-1" />}
     </div>
 
     <div className="flex items-center gap-3 flex-wrap">

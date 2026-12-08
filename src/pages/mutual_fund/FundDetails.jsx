@@ -10,6 +10,7 @@ import Riskometer from "../../components/Riskometer";
 import { DIRECT_NOT_OFFERED, isDirectPlan, TxnBadges } from "../../components/FundBadges";
 import AddToBasket from "../../components/AddToBasket";
 import SmartEvaluation from "../../components/mutual_fund/SmartEvaluation";
+import FaqList from "../../components/FaqList";
 import { getApi, postApi } from "../../api/api";
 import { useQuery } from "@tanstack/react-query";
 import FundDetailsPageSkeleton from "../../components/ui/skeleton/main/FundDetailsPageSkeleton";
@@ -647,6 +648,12 @@ const pctOf = (key) => {
 
 </header>
 
+      {/* QA I66 / D10 (client p.39) — directly below the scheme overview: the investor's risk
+          profile, similar funds, the suitability check and the 3Y peer chart. */}
+      <Section title="Smart Evaluation">
+        <SmartEvaluation fund={fundsList} />
+      </Section>
+
 
       {/* Chart Section */}
       <div className="grid grid-cols-1 gap-6">
@@ -996,11 +1003,6 @@ const pctOf = (key) => {
         )}
       </Section>
 
-      {/* QA I66 — find similar funds, and check this one against the investor's risk profile. */}
-      <Section title="Smart Evaluation">
-        <SmartEvaluation fund={fundsList} />
-      </Section>
-
       <Section title="Peer Comparison & Benchmarks">
         <Tabs tabs={["Trailing Returns", "Expense & Ratios"]} value={peerTab} onChange={setPeerTab} />
         {peerTab === "Trailing Returns" ? (
@@ -1264,6 +1266,9 @@ const pctOf = (key) => {
       </Section>
 
 <Riskometer risk = {fundsList?.risk} />
+
+      {/* SP1 — the operational FAQs on the scheme page too. */}
+      <FaqList />
 
       {/* QA I57 — the buy actions live in one dock fixed to the bottom of the screen (above the
           mobile tab bar), Start SIP in green on the right. Same rules as before: a Direct plan

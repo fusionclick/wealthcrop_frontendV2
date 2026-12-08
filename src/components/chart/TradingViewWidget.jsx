@@ -1,6 +1,7 @@
 // TradingViewWidget.jsx
 import React, { useEffect, useRef, memo } from "react";
 import KotakNeoButton from "../KotakNeoButton";
+import DelayedDataNote from "../DelayedDataNote";
 
 /**
  * Usage:
@@ -143,7 +144,8 @@ function TradingViewWidget({
   return (
     <>
       {/* QA I4 — outside the widget container, which is wiped on every re-init. */}
-      <div className="flex justify-end p-2">
+      <div className="flex items-center justify-between gap-3 p-2">
+        <DelayedDataNote />
         <KotakNeoButton />
       </div>
       <div

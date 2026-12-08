@@ -222,6 +222,8 @@ const CONDITIONS = {
 CONDITIONS.scheme = [...PRICE_CONDITIONS, ["high_52w", "hits a 52-week NAV high"], ["low_52w", "hits a 52-week NAV low"]];
 // A 52-week alert has no level to type: the range is the threshold.
 const NO_LEVEL = new Set(["high_52w", "low_52w"]);
+// Client P10 / P12 — one-tap day-move thresholds, as the client listed them.
+const DAY_PRESETS = { stock: [3, 5, 10], index: [1.5, 2, 2.5] };
 
 const KIND_LABEL = { stock: "Stock", scheme: "Fund", portfolio: "Portfolio", index: "Market" };
 
@@ -420,6 +422,21 @@ function Alerts({ alerts, setAlerts, reload }) {
             aria-label="Level"
             className={field}
           />
+          )}
+
+          {form.condition.startsWith("day") && DAY_PRESETS[form.kind] && (
+            <div className="flex items-center gap-1" aria-label="Preset thresholds">
+              {DAY_PRESETS[form.kind].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setForm({ ...form, value: String(p) })}
+                  className={`text-xs px-2 py-1 rounded-md border ${Number(form.value) === p ? "border-blue-600 text-blue-700 bg-blue-50" : "border-slate-200 text-slate-600 dark:border-[var(--border-color)] dark:text-[#94a3b8]"}`}
+                >
+                  {p}%
+                </button>
+              ))}
+            </div>
           )}
 
           {needsBase && (

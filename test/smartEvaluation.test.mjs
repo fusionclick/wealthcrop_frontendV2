@@ -20,8 +20,14 @@ test("Smart Evaluation: similar-funds drawer with Load Next 5, and the server's 
   assert.match(s, /risk: mismatch\.allowed_risks\.join\(","\)/);
   // Guests are sent to sign in rather than shown an error.
   assert.match(s, /if \(!token\) return navigate\("\/login"\)/);
-  // The list is ordered by fund size, not by past returns.
-  assert.match(s, /sort: "aum", order: "desc"/);
+  // D10 (client p.40) — "Top 5 peer schemes sorted by 3-Year CAGR".
+  assert.match(s, /sort: "returns_3y", order: "desc"/);
+  // D10 — the declared risk profile with a link to update it, and a plain-SVG peer chart.
+  assert.match(s, /<Link to="\/risk"/);
+  assert.match(s, /function ReturnsChart[\s\S]*<svg/);
+  // D10 (client p.39) — directly below the scheme overview, before the chart and tabs.
+  assert.ok(fd.indexOf('<Section title="Smart Evaluation">') > fd.indexOf("</header>"));
+  assert.ok(fd.indexOf('<Section title="Smart Evaluation">') < fd.indexOf("{/* Chart Section */}"));
 
   const routes = read("../../Backend/src/route/all-routes/AllRoutes.js");
   assert.match(routes, /router\.post\("\/suitability", requireInvestor, StarMFController\.suitability\)/);

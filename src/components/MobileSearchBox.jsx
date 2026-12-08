@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Search } from "lucide-react";
+import { Search, User } from "lucide-react";
 import icon from "../assets/favicon.png";
 import SearchPopup from './SearchPopup';
 import { useNavigate } from 'react-router-dom';
@@ -33,11 +33,16 @@ const MobileSearchBox = () => {
         <span className="text-sm">Search Wealthcrop...</span>
       </div>
 
-      <img
-        src={icon}
+      {/* Client report p.34 (N17) — the logo sat on both sides of the search bar; the right
+          one is the account button, so it shows the account icon, not a second logo. */}
+      <button
+        type="button"
         onClick={() => navigate("/profile")}
-        className="absolute right-5 top-1/2 -translate-y-1/2 w-6 cursor-pointer opacity-80"
-      />
+        aria-label="Profile"
+        className="absolute right-5 top-1/2 -translate-y-1/2 opacity-80 text-gray-600 dark:text-[var(--text-secondary)]"
+      >
+        <User size={22} />
+      </button>
     </div>
 
      {showSearch && <SearchPopup onClose={() => setShowSearch(false)} />}

@@ -51,7 +51,8 @@ const BOND_DATA = [
   },
 ];
 
-const FILTERS = ["All", "Government Bonds", "Corporate Bonds", "High Return", "AAA Rated"];
+// Client report — no return claims, so the "High Return" filter is gone.
+const FILTERS = ["All", "Government Bonds", "Corporate Bonds", "AAA Rated"];
 
 const BondPage = () => {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -65,8 +66,6 @@ const BondPage = () => {
       case "Corporate Bonds":
         return BOND_DATA.filter((b) => b.type === "Corporate Bond");
 
-      case "High Return":
-        return BOND_DATA.filter((b) => b.interest >= 8); // 8%+ = high return
 
       case "AAA Rated":
         return BOND_DATA.filter((b) => b.rating === "AAA");

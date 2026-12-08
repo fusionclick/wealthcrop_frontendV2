@@ -17,7 +17,10 @@ export function TeaserPanel({ onLogin }) {
       ))}
     </div>
     <h3 className="mt-6 text-lg font-semibold text-blue-950 dark:text-gray-100">Sign in to see this</h3>
-    <p className="mt-1 text-sm text-slate-600 dark:text-gray-400">This part of WealthCrop uses your account and portfolio.</p>
+    {/* Client report p.44 (N16) — the value pitch, word for word. */}
+    <p className="mt-1 text-sm text-slate-600 dark:text-gray-400">
+      Track your consolidated capital gains, XIRR returns, and rule-based portfolio rebalancing in real time.
+    </p>
     <button
       type="button"
       onClick={onLogin}

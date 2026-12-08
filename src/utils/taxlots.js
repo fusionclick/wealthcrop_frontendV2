@@ -498,3 +498,21 @@ export function ltcgShieldInputs(realised = [], unrealised = [], categories = {}
     .reduce((a, u) => a + u.gain, 0);
   return { booked: Math.max(0, Math.round(booked)), unrealised: Math.round(open) };
 }
+
+/**
+ * Category (one-year vs three-year long-term) and today's NAV per scheme code, from the merged
+ * portfolio (mergePortfolio). Shared by Reports and the home page's LTCG Tax Shield (H12).
+ */
+export function categoriesAndNav(funds = []) {
+  const categories = {};
+  const navByScheme = {};
+  funds.forEach((f) => {
+    const code = String(f.scheme_bse_code || f.scheme_code || "").toUpperCase();
+    if (!code) return;
+    categories[code] = f.scheme_category || f.category || "";
+    const u = Number(f.units) || 0;
+    const value = Number(f.current_value) || 0;
+    if (u > 0 && value > 0) navByScheme[code] = value / u;
+  });
+  return { categories, navByScheme };
+}

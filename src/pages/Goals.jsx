@@ -475,6 +475,7 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
   // Client 2026-10-09 — when the projection falls short of the target, say by how much the
   // SIP has to rise, and offer the one click that does it: a SIP (top-up / step-up) on the
   // goal's own linked scheme, pre-filled with the gap, through the normal BSE SIP flow.
+  // Client G2 — Goal::shortfallMonthly() mirrors this for the alert email; change both together.
   const shortfall = goal.status === "achieved" ? 0 : Math.max(0, Math.round(Number(goal.required_monthly || 0) - Number(goal.monthly_contribution || 0)));
   const stepUp = () => {
     const code = links[0]?.scheme_bse_code;

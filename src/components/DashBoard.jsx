@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import MobileSearchBox from "./MobileSearchBox";
 import { fetchMarketIndices } from "../api/marketApi";
+import DelayedDataNote from "./DelayedDataNote";
 
 
 const Dashboard = () => {
@@ -195,6 +196,8 @@ const Dashboard = () => {
         ))}
       </div>
     </div>
+    {/* S11 — fetched once, not streamed. */}
+    <DelayedDataNote className="px-10 pb-2" />
   </div>
   
            {/* Tabs + Search */}

@@ -16,6 +16,7 @@ import {
   toCsv,
   unrealisedFromLots,
   ltcgShieldInputs,
+  categoriesAndNav,
 } from "../utils/taxlots";
 import { TaxShield } from "../components/home/HomeSections";
 import { titleCase } from "../utils/schemeName";
@@ -89,22 +90,10 @@ export default function Reports() {
 
   // Category decides whether a gain turns long-term at one year or three, and today's NAV
   // is what values the units still held. Both come from the portfolio the app already has.
-  const { categories, navByScheme } = useMemo(() => {
-    const funds = mergePortfolio(laravelOrders || [], bseHoldings || []);
-    const categories = {};
-    const navByScheme = {};
-
-    funds.forEach((f) => {
-      const code = String(f.scheme_bse_code || f.scheme_code || "").toUpperCase();
-      if (!code) return;
-      categories[code] = f.scheme_category || f.category || "";
-      const u = Number(f.units) || 0;
-      const value = Number(f.current_value) || 0;
-      if (u > 0 && value > 0) navByScheme[code] = value / u;
-    });
-
-    return { categories, navByScheme };
-  }, [laravelOrders, bseHoldings]);
+  const { categories, navByScheme } = useMemo(
+    () => categoriesAndNav(mergePortfolio(laravelOrders || [], bseHoldings || [])),
+    [laravelOrders, bseHoldings]
+  );
 
   const { realised, openLots, unmatched } = useMemo(
     () => matchLots(orders || [], { method, categories, picks }),
@@ -524,7 +513,6 @@ export default function Reports() {
  * Broker-linked holdings and the order book were removed in the 2026-11 scope update.
  */
 function StockReport() {
-  const [importBroker, setImportBroker] = useState("kotak");
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
   const { data: trades = [], refetch: refreshTrades } = useQuery({
@@ -541,7 +529,7 @@ function StockReport() {
     if (file.size > 2000000) { setImportMessage("Use a CSV smaller than 2 MB."); return; }
     setImporting(true);
     try {
-      const result = await postApiWithToken(laravelUrl("/portfolio/stocks/trades"), { broker: importBroker, csv: await file.text() }, { throwOnError: true });
+      const result = await postApiWithToken(laravelUrl("/portfolio/stocks/trades"), { broker: "kotak", csv: await file.text() }, { throwOnError: true });
       setImportMessage(result.message);
       await refreshTrades();
     } catch (error) { setImportMessage(error?.response?.data?.message || "The trade history could not be imported."); }
@@ -555,9 +543,8 @@ function StockReport() {
         <p className="text-xs text-slate-500">Import your broker's completed delivery trades using these CSV columns: trade_id,exchange,symbol,side,quantity,price,traded_at,charges. Use BUY/SELL and ISO dates. Include opening purchases and adjust the supplied history for corporate actions; intraday and derivatives belong in your broker's separate report.</p>
         <p className="text-xs text-slate-500">Enter only tax-eligible charges, excluding STT. <a href="https://www.incometaxindia.gov.in/en/sale-of-shares" target="_blank" rel="noopener noreferrer" className="underline">Income Tax Department guidance</a></p>
         <button type="button" className="text-xs underline print:hidden" onClick={() => downloadCsv([], ["trade_id", "exchange", "symbol", "side", "quantity", "price", "traded_at", "charges"].map((key) => ({ key, label: key })), "delivery-trades-template")}>Download import template</button>
-        <label className="text-xs">Broker <select value={importBroker} onChange={(e) => setImportBroker(e.target.value)} className="border rounded p-1 ml-2">
-          {["kotak", "aliceblue", "zerodha", "trustline", "upstox"].map((broker) => <option key={broker}>{broker}</option>)}
-        </select></label>
+        {/* S1 — multi-broker dropped (client p.1); Kotak Securities is the only broker. */}
+        <p className="text-xs">Broker: Kotak Securities</p>
         <label className="block text-xs">Import delivery-trades CSV <input type="file" accept=".csv,text/csv" disabled={importing} onChange={(e) => { importTrades(e.target.files?.[0]); e.target.value = ""; }} className="block mt-1" /></label>
         {importMessage && <p role="status" className="text-xs">{importMessage}</p>}
         <Table head={["Date", "Broker", "Stock", "Side", "Qty", "Fill price", "Charges"]} rows={trades.map((t) => [new Date(t.traded_at).toLocaleDateString("en-IN"), t.broker, t.symbol, t.side, t.quantity, money(t.price), money(t.charges)])} />

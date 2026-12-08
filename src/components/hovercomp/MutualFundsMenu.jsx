@@ -18,11 +18,13 @@ import {
   ArrowLeftRight,
   Banknote,
   Receipt,
+  Layers,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import mfMenuImg from "../../assets/menu/fundMenu.svg";
 
 import MenuItem from "./MenuItem";
+import { MenuDisclaimer, MF_RISK_LINE } from "./MenuItem";
 import { useGatedNavigate } from "./GatedTeaser";
 import { MF_EXPLORE_PATH } from "../../utils/nodeApi";
 import { MF_CATEGORY_MENU } from "../../utils/mfCollections";
@@ -46,6 +48,8 @@ const TRANSACT = [
   { icon: ArrowLeftRight, title: "Switch", desc: "Move units from one fund to another.", to: "/mutual_fund/switch" },
 ];
 const CALCULATORS = { icon: Calculator, title: "All calculators", desc: "SIP, lumpsum, SWP and 15 more.", to: "/calculators" };
+// Client report N15 — the compare page's pairwise "Portfolio overlap" is the scheme overlap check.
+const OVERLAP = { icon: Layers, title: "Scheme Overlap Checker", desc: "Identify duplicate stock holdings in funds.", to: "/mutual_fund/compare" };
 
 const panel = `
   fixed left-0 right-0 top-full z-50 max-h-[80vh] overflow-y-auto
@@ -164,7 +168,7 @@ export function SignedInMfSections() {
           desc="Statements, P&L and capital-gain reports."
           onClick={() => navigate("/reports")}
         />
-        {items([CALCULATORS], navigate)}
+        {items([OVERLAP, CALCULATORS], navigate)}
       </div>
 
       {categories(navigate)}
@@ -215,6 +219,7 @@ const MutualFundsMenu = ({ token }) => {
         <div className={panel}>
           <div className="max-w-[1280px] mx-auto px-10 py-6">
             <SignedInMfSections />
+            <MenuDisclaimer>{MF_RISK_LINE}</MenuDisclaimer>
           </div>
         </div>
       )}
@@ -276,12 +281,31 @@ const MutualFundsMenu = ({ token }) => {
                   desc="Bring every folio you hold into one view."
                   onClick={() => navigate("/track")}
                 />
-                {items([CALCULATORS], navigate)}
+                {items([OVERLAP, CALCULATORS], navigate)}
               </div>
 
               {categories(navigate)}
             </div>
             {riskStrip(navigate)}
+            {/* Client report N15 — the mock-up's "Import & Audit" banner. /track is the public CAS
+                page: signed in it opens the import, otherwise it asks the visitor to register. */}
+            <button
+              type="button"
+              onClick={() => navigate("/track")}
+              className="mt-3 w-full flex items-center gap-3 rounded-lg px-4 py-3 text-left bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/15"
+            >
+              <FileUp size={18} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
+              <span className="text-sm">
+                <span className="font-semibold text-blue-950 dark:text-gray-100">Import &amp; Audit Your External Mutual Funds</span>
+                <span className="block text-xs text-slate-600 dark:text-gray-400">
+                  Upload your CAS to bring folios held elsewhere into one view, with a free portfolio health check.
+                </span>
+              </span>
+              <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                Import External Portfolio <ArrowRight size={14} />
+              </span>
+            </button>
+            <MenuDisclaimer>{MF_RISK_LINE}</MenuDisclaimer>
           </div>
         </div>
       )}

@@ -12,15 +12,19 @@ import {
 import stockMenu from "../../assets/menu/stockMenu.svg";
 
 import MenuItem from "./MenuItem";
+import { MenuDisclaimer } from "./MenuItem";
 import { useGatedNavigate } from "./GatedTeaser";
+import KotakNeoButton from "../KotakNeoButton";
 
 // QA I11 — "Stocks & ETFs", second after Mutual Funds, with the column headings of the
 // client's stocks-etfs-mega-menu mock-up. Only items with a page in the app are listed: the
-// mock-up's Kotak Neo gateway, eCAS equity sync and Equity + MF overlap are not built.
+// mock-up's eCAS equity sync and Equity + MF overlap are not built. The Kotak Neo gateway is
+// the shared KotakNeoButton (client report N12).
 //
-// One panel for everyone; signed out, a /user/* item opens the "Login to Access" teaser
-// (QA I71, GatedTeaser) instead of a silent bounce to the login screen.
-const StocksMenu = () => {
+// Signed out, a /user/* item opens the "Login to Access" teaser (QA I71, GatedTeaser) instead
+// of a silent bounce to the login screen. Signed in, the panel stays shut (client report N16):
+// the label opens the stocks section and every sub-page is in the account drawer.
+const StocksMenu = ({ token }) => {
   const [openMenu, setOpenMenu] = useState(false);
   const { go: navigate, teaser } = useGatedNavigate();
   const location = useLocation();
@@ -54,7 +58,7 @@ const StocksMenu = () => {
       </button>
 
       {/* MEGA MENU */}
-      {openMenu && (
+      {openMenu && !token && (
         <div
           className="
             fixed left-0 right-0 top-full z-50
@@ -173,6 +177,22 @@ const StocksMenu = () => {
                 </div>
               </div>
             </div>
+            {/* Client report N12 — the Authorised Person strip, "Equity & Markets" in the client's
+                words. ponytail: INZ000200137 is Kotak Securities' own SEBI registration, quoted
+                from the client's brief; move it to /disclaimers if it ever needs to vary. */}
+            <div className="mt-6 flex items-center gap-4 rounded-lg px-4 py-3 bg-emerald-50 dark:bg-emerald-500/10">
+              <div className="text-sm">
+                <p className="font-semibold text-blue-950 dark:text-gray-100">Equity &amp; Markets via Kotak Neo</p>
+                <p className="text-xs text-slate-600 dark:text-gray-400">
+                  Authorised Person of Kotak Securities Ltd. | SEBI Reg. INZ000200137
+                </p>
+              </div>
+              <KotakNeoButton className="ml-auto shrink-0" />
+            </div>
+            <MenuDisclaimer>
+              Investments in the securities market are subject to market risks. Equity orders are placed and executed by
+              our broker partner, Kotak Securities Ltd., not by Wealthcrop.
+            </MenuDisclaimer>
           </div>
         </div>
       )}

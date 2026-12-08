@@ -331,6 +331,13 @@ export function serverSuitability(profileLabel, scheme = {}, policy = DEFAULT_RI
   return { ok: true };
 }
 
+/** MH2 — the riskometer levels a profile may buy under `policy` (empty without a profile). */
+export function allowedRiskLevels(profileLabel, policy = DEFAULT_RISK_POLICY) {
+  const profile = profileKey(profileLabel);
+  if (!profile) return [];
+  return RISK_LEVELS.slice(0, (policy || DEFAULT_RISK_POLICY)[profile] ?? DEFAULT_RISK_POLICY[profile]);
+}
+
 /** Both checkout gates, plus the BSE flags that would make the order fail outright. */
 export function checkoutAllows(profileLabel, scheme = {}, policy = DEFAULT_RISK_POLICY) {
   // MutualFundInvestPage blocks a physical-only scheme on a demat-registered UCC.

@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { MdOutlineArrowDropDown, MdOutlineArrowDropUp, MdPause, MdPlayArrow } from "react-icons/md";
 import { fetchMarketIndices } from "../api/marketApi";
 import { showsTicker, tickerItems } from "../utils/ticker";
+import { DELAYED_DATA_NOTE, useIsGuest } from "../components/DelayedDataNote";
 
 // QA I5 / I7 — the client's ten indices only, and only on the two home pages. Both rules
 // live in utils/ticker.js; this guard covers every place the ticker is mounted (OldHeader
 // on desktop, App on signed-in mobile).
 function MutualFundCarousel() {
+  const guest = useIsGuest(); // S11 — the delayed chip is true for guests only
   const { pathname } = useLocation();
   const visible = showsTicker(pathname);
   const [paused, setPaused] = useState(false);
@@ -56,6 +58,10 @@ function MutualFundCarousel() {
         })}
       </div>
       </div>
+      {/* S11 — a 40px strip has no room for the full statement; the chip carries it as its title. */}
+      {guest && <span title={DELAYED_DATA_NOTE} className="shrink-0 self-center px-2 text-[10px] text-gray-500 dark:text-gray-400 whitespace-nowrap">
+        15-min delayed<span className="sr-only">: {DELAYED_DATA_NOTE}</span>
+      </span>}
       <button type="button" onClick={() => setPaused(!paused)}
         aria-label={paused ? "Resume market ticker" : "Pause market ticker"}
         title={paused ? "Resume market ticker" : "Pause market ticker"}

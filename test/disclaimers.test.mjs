@@ -106,3 +106,16 @@ test("the shipped fallback text is never enough to submit on", () => {
   assert.doesNotMatch(src, /setRequired\(Object\.keys\(FALLBACK\)\)/);
   assert.match(src, /catch\(\(\) => live && setRequired\(\[\]\)\)/);
 });
+
+test("B8: a redemption drops the money-in notices, never a required one", async () => {
+  const { relevantNotices } = await import("../src/utils/disclaimerAcks.js");
+  const all = ["market_risk", "past_performance", "no_advice", "nav_cutoff", "execution_only", "regular_plan_commission", "scheme_documents", "no_guarantee"];
+  const required = ["market_risk", "past_performance", "execution_only", "regular_plan_commission", "scheme_documents"];
+  for (const t of ["redeem", "swp", "sip_cancel"]) {
+    assert.deepEqual(relevantNotices(all, required, t), all.filter((k) => k !== "nav_cutoff" && k !== "no_guarantee"), t);
+  }
+  for (const t of ["lumpsum", "sip", "switch", "stp", "topup", "", undefined]) assert.deepEqual(relevantNotices(all, required, t), all, String(t));
+  // A required key stays even if it is one of the money-in notices.
+  assert.ok(relevantNotices(["nav_cutoff"], ["nav_cutoff"], "redeem").includes("nav_cutoff"));
+  assert.match(read("src/components/mutual_fund/OrderDisclaimers.jsx"), /relevantNotices\(\[\.\.\.new Set\(\[\.\.\.required, \.\.\.Object\.keys\(text\)\]\)\]\.filter\(\(k\) => k !== RM_KEY\), required, orderType\)/);
+});

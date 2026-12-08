@@ -250,6 +250,8 @@ export function AppBanner() {
     ["App Store (iOS)", appStore],
     [androidLabel, playStore],
   ].filter(([, url]) => url);
+  // H15 — no store listing yet, so no banner at all (the client asked for no APK placeholder).
+  if (!stores.length) return null;
   return (
     <section className="px-6 py-12 bg-slate-50 dark:bg-[#020617]">
       <div className={`${card} max-w-6xl mx-auto p-8 flex flex-col md:flex-row md:items-center gap-6 justify-between`}>
@@ -257,18 +259,16 @@ export function AppBanner() {
           <Smartphone size={36} className="text-blue-800 dark:text-blue-300 shrink-0" />
           <div>
             <h2 className="text-2xl font-bold text-blue-950 dark:text-gray-100">Wealthcrop on your phone</h2>
-            <p className={sub}>{stores.length ? "Open Wealthcrop on your phone to invest, track and raise requests." : "The Android APK download link will appear here when ready."}</p>
+            <p className={sub}>Open Wealthcrop on your phone to invest, track and raise requests.</p>
           </div>
         </div>
-        {stores.length > 0 && (
-          <div className="flex flex-wrap gap-3">
-            {stores.map(([label, url]) => (
-              <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-lg bg-blue-950 dark:bg-blue-500 text-white text-sm font-semibold">
-                {label}
-              </a>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-3">
+          {stores.map(([label, url]) => (
+            <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-lg bg-blue-950 dark:bg-blue-500 text-white text-sm font-semibold">
+              {label}
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );
