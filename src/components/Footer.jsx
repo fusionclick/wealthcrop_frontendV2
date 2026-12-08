@@ -99,7 +99,7 @@ const StoreButton = ({ href, icon: Icon, label }) => {
     <>
       <Icon className="text-xl text-blue-900 dark:text-gray-200" />
       <span className="leading-tight">
-        <span className="block text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{href ? "Download for" : "Coming soon"}</span>
+        <span className="block text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Download for</span>
         <span className="block text-sm font-semibold text-blue-950 dark:text-gray-100">{label}</span>
       </span>
     </>
@@ -108,7 +108,7 @@ const StoreButton = ({ href, icon: Icon, label }) => {
   return href ? (
     <a href={href} {...ext} className={`${cls} hover:border-blue-600 dark:hover:border-blue-400 transition-colors`}>{body}</a>
   ) : (
-    <span aria-disabled="true" className={`${cls} cursor-default opacity-70`}>{body}</span>
+    <span aria-disabled="true" className={`${cls} cursor-default`}>{body}</span>
   );
 };
 
