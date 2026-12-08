@@ -308,7 +308,7 @@ export default function SearchPopup({ onClose }) {
               className="w-full text-left px-5 py-3 border-b border-gray-100 hover:bg-gray-50 dark:bg-white/5 dark:border-[var(--border-color)] dark:hover:bg-[var(--gray-800)]"
             >
               <div className="text-sm font-medium dark:text-[var(--text-primary)]">{o.title}</div>
-              <div className="text-xs text-gray-500">{o.desc}</div>
+              <div className="text-xs text-gray-500 line-clamp-1">{o.desc}</div>
             </button>
           ))}
         </div>

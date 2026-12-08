@@ -20,7 +20,9 @@ import { Bot, Target, BarChart3, ShieldCheck, Calculator, BookOpen, MessageSquar
  */
 export const ACCOUNT_LINKS = [
   // Client 2026-10-09 — the robo-allocation page is "Wealthcrop Asset Navigator".
-  { to: "/advisor", label: "Wealthcrop Asset Navigator", Icon: Bot },
+  // QA I12 — the client's tooltip on the nav item itself, not only on the page heading.
+  { to: "/advisor", label: "Wealthcrop Asset Navigator", Icon: Bot,
+    title: "Rule-based portfolio rebalancing to maintain optimal risk-adjusted diversification across market cycles." },
   { to: "/goals", label: "Goals", Icon: Target },
   { to: "/reports", label: "Reports", Icon: BarChart3 },
   { to: "/user/approvals", label: "Approvals", Icon: ShieldCheck },

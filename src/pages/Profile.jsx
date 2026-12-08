@@ -389,10 +389,11 @@ const email = current?.email
                 investor has no header and this page — reached from BottomHeader's Profile tab
                 — is the only way into any of these. Same list the desktop dropdown uses. */}
             <div className="mt-1 border-t border-gray-100 dark:border-slate-700 pt-1">
-              {ACCOUNT_LINKS.map(({ to, label, Icon }) => (
+              {ACCOUNT_LINKS.map(({ to, label, Icon, title }) => (
                 <Link
                   key={to}
                   to={to}
+                  title={title}
                   className="flex items-center gap-3 px-4 py-2
                              text-gray-800 dark:text-gray-200
                              hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-white/5"

@@ -9,7 +9,7 @@ import { WEALTH_PROTECT, wealthProtectPath } from "../../utils/wealthProtect";
 // items come from utils/wealthProtect.js, shared with the /wealth-protect landing page.
 const ICONS = { "fixed-income": Landmark, retirement: PiggyBank, insurance: ShieldCheck, credit: Wallet };
 
-const WealthProtectMenu = () => {
+const WealthProtectMenu = ({ token }) => {
   const [openMenu, setOpenMenu] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,14 +35,16 @@ const WealthProtectMenu = () => {
         Wealth &amp; Protect
       </button>
 
-      {openMenu && (
+      {/* QA I69 — signed in, the public "coming soon" panel stays shut; the button still opens the page. */}
+      {openMenu && !token && (
         <div className="fixed left-0 right-0 top-full z-50 bg-white dark:bg-gray-900 shadow-md dark:shadow-white/5 border-t border-gray-200 dark:border-white/10">
           <div className="max-w-[1280px] mx-auto px-10 py-8">
             <div className="grid grid-cols-[280px_1fr] gap-10">
               <div className="pr-8 border-r border-slate-300 dark:border-white/10">
                 <h2 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-2">Wealth &amp; Protect</h2>
                 <p className="text-sm leading-relaxed mb-4 text-slate-600 dark:text-gray-400">
-                  Fixed income, retirement plans, insurance and credit, beyond equities. Coming soon.
+                  Expand your financial strategy beyond equities with fixed income deposits, tax-saving
+                  retirement plans, insurance cover and liquidity solutions. Coming soon.
                 </p>
                 <button
                   onClick={() => navigate("/wealth-protect")}

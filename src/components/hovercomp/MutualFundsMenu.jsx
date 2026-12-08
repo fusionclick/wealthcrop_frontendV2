@@ -13,6 +13,11 @@ import {
   HeartPulse,
   PlusCircle,
   ShieldCheck,
+  Repeat,
+  ArrowRightLeft,
+  ArrowLeftRight,
+  Banknote,
+  Receipt,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import mfMenuImg from "../../assets/menu/fundMenu.svg";
@@ -32,10 +37,18 @@ const INVESTING = [
   { icon: Rocket, title: "NFO — New Fund Offers", desc: "Schemes open for initial subscription.", to: "/nfo" },
   { icon: ShoppingBasket, title: "Curated Scheme Baskets", desc: "Several schemes, one order.", to: "/baskets" },
 ];
+// Signed-in only: each opens a page that works without a fund picked first (bare
+// /mutual_fund/sip-setup bounces to Explore, so SIP opens the Systematic Plans tab).
+const TRANSACT = [
+  { icon: Repeat, title: "SIP", desc: "Your monthly SIPs; start one from any fund.", to: "/user/mutual_fund/systematic-plans" },
+  { icon: ArrowRightLeft, title: "STP", desc: "Systematic transfer between your funds.", to: "/mutual_fund/manage-stp" },
+  { icon: Banknote, title: "SWP", desc: "Regular withdrawals from a fund.", to: "/mutual_fund/manage-swp" },
+  { icon: ArrowLeftRight, title: "Switch", desc: "Move units from one fund to another.", to: "/mutual_fund/switch" },
+];
 const CALCULATORS = { icon: Calculator, title: "All calculators", desc: "SIP, lumpsum, SWP and 15 more.", to: "/calculators" };
 
 const panel = `
-  fixed left-0 right-0 top-full z-50
+  fixed left-0 right-0 top-full z-50 max-h-[80vh] overflow-y-auto
   bg-white dark:bg-gray-900
   shadow-md dark:shadow-white/5
   border-t border-gray-200 dark:border-white/10
@@ -102,7 +115,7 @@ export function SignedInMfSections() {
     <>
     <div className="grid grid-cols-1 lg:grid-cols-[220px_220px_1fr] gap-6 lg:gap-8 text-sm">
       <div className={signedInColumn}>
-        <h3 className={heading}>Investing</h3>
+        <h3 className={heading}>Transactions</h3>
         {/* Audit #45 — "Invest → Lumpsum". Signed in, the only road to a one-time order
             was knowing a fund page has an Invest button. */}
         <MenuItem
@@ -111,6 +124,8 @@ export function SignedInMfSections() {
           desc="Pick a fund and invest a one-time amount."
           onClick={() => navigate(MF_EXPLORE_PATH)}
         />
+        {/* Client mock-up menu-logged-in-portal — signed in, the menu is for transacting. */}
+        {items(TRANSACT, navigate)}
         {/* A top-up is "Invest more" on a fund already held — the holdings list carries
             that button on every row; the flag only says why they landed there. */}
         <MenuItem
@@ -123,11 +138,12 @@ export function SignedInMfSections() {
       </div>
 
       <div className={signedInColumn}>
-        <h3 className={heading}>Portfolio & Tools</h3>
+        <h3 className={heading}>Portfolio & Services</h3>
+        {/* Redeem needs a holding picked, so it lives on the holdings list, one per row. */}
         <MenuItem
           icon={BarChart2}
-          title="My Investments"
-          desc="Funds bought on this platform."
+          title="My Investments & Redeem"
+          desc="Funds bought here; redeem any of them from its row."
           onClick={() => navigate("/user/mutual_fund/investments")}
         />
         <MenuItem
@@ -141,6 +157,12 @@ export function SignedInMfSections() {
           title="Portfolio Health-Check"
           desc="Platform and external folios, in one view."
           onClick={() => navigate("/user/mutual_fund/combined")}
+        />
+        <MenuItem
+          icon={Receipt}
+          title="Capital Gains & 80C"
+          desc="Statements, P&L and capital-gain reports."
+          onClick={() => navigate("/reports")}
         />
         {items([CALCULATORS], navigate)}
       </div>

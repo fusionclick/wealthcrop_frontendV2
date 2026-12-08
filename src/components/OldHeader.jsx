@@ -170,10 +170,13 @@ const email = current?.email
 
   return (
     <>
+     {/* translate-y-0 is load-bearing: a translated nav is the containing block for the mega
+         menus' `fixed top-full`, which puts them just under the nav. Without it they open
+         below the viewport (9f3d009 dropped it with the scroll-hide classes). */}
      <nav
   className={`w-full bg-[var(--app-bg)]
   border-b border-[var(--border-color)]
-  fixed top-0 left-0 z-[55]`}
+  fixed top-0 left-0 z-[55] translate-y-0`}
 >
   {/* ⭐ Always on top of everything */}
   <MutualFundCarousel />
@@ -195,7 +198,7 @@ const email = current?.email
     <div className="hidden md:flex items-center relative">
       <MutualFundsMenu token={token} />
       <StocksMenu />
-      <WealthProtectMenu />
+      <WealthProtectMenu token={token} />
       <MoreMenu />
     </div>
 
@@ -385,10 +388,11 @@ const email = current?.email
         `!token` internally as well), so every one of these was invisible the moment an
         investor logged in. QA reported it three separate times — Advisor/Goals, then
         Calculators (10.1), then Community (11.1) — all one missing menu. */}
-    {ACCOUNT_LINKS.map(({ to, label, Icon }) => (
+    {ACCOUNT_LINKS.map(({ to, label, Icon, title }) => (
       <Link
         key={to}
         to={to}
+        title={title}
         className="
           flex items-center justify-between px-4 py-2
           text-gray-800 dark:text-gray-200
