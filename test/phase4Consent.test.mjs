@@ -50,9 +50,9 @@ test("I41: the ELSS line appears only when an ELSS scheme is in the order", () =
   for (const name of ["Parag Parikh Flexi Cap Fund", "HDFC Liquid Fund"]) assert.ok(!elss.test(name), name);
 });
 
-test("client 2026-12-09: SIP and lumpsum carry mockup v2's consent sentence", () => {
+test("client 2026-12-09: SIP, lumpsum and spread carry mockup v2's consent sentence", () => {
   assert.ok(consent.includes('"I have read the SID, SAI & KIM and agree to the disclosures and order terms above"'));
-  assert.match(consent, /if \(orderType === "sip" \|\| orderType === "lumpsum"\) return SINGLE_CONSENT;/, "every other order keeps the built sentence");
+  assert.match(consent, /if \(orderType === "sip" \|\| orderType === "lumpsum" \|\| orderType === "spread"\) return SINGLE_CONSENT;/, "every other order keeps the built sentence");
 });
 
 test("client 2026-12-08: the basket checkout has its own wording; ELSS / IDCW lines only when a leg is one", () => {

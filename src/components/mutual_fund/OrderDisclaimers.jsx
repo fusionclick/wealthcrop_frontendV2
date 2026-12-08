@@ -188,7 +188,8 @@ export const BASKET_CONSENT = "I have read the SID, SAI & KIM for all basket sch
 /** QA I40 — the one consent sentence, built from the order type, single/basket, and the schemes' risk. */
 export function masterConsent(orderType, schemes = []) {
   // Client 2026-12-09 — the SIP and lumpsum screens' own wording (the riskometer is in their header).
-  if (orderType === "sip" || orderType === "lumpsum") return SINGLE_CONSENT;
+  // Client 2026-12-09 — the spread screen takes the same order content as SIP and lumpsum.
+  if (orderType === "sip" || orderType === "lumpsum" || orderType === "spread") return SINGLE_CONSENT;
   if (orderType === "basket") return BASKET_CONSENT;
   const funds = schemes.filter((s) => s && (s.name || s.scheme_name || s.code));
   const what = ORDER_LABEL[orderType] || "order";
@@ -202,7 +203,7 @@ export function masterConsent(orderType, schemes = []) {
 }
 
 // Client 2026-12-08 — order screens whose disclosures start folded.
-export const FOLDED = new Set(["sip", "lumpsum", "basket"]);
+export const FOLDED = new Set(["sip", "lumpsum", "basket", "spread"]);
 
 const liClass = "text-[13px] leading-snug text-slate-700 dark:text-[var(--text-secondary)]";
 
