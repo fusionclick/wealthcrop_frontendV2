@@ -174,6 +174,7 @@ const ELSS = /\belss\b|tax\s*saver|long term equity|taxgain/i;
 export const isElss = (s = {}) =>
   ELSS.test([s.name, s.scheme_name, s.category, s.scheme_category, s.subCategory, s.sub_category].filter(Boolean).join(" "));
 export const ELSS_LINE = "ELSS funds carry a statutory lock-in period of 3 years.";
+export const isIdcw = (s = {}) => /\bidcw\b|dividend/i.test([s.name, s.scheme_name, s.payout].filter(Boolean).join(" "));
 
 const ORDER_LABEL = {
   lumpsum: "lumpsum investment", sip: "SIP", topup: "SIP top-up", switch: "switch", stp: "STP", swp: "SWP",
@@ -181,11 +182,13 @@ const ORDER_LABEL = {
 };
 
 export const SIP_CONSENT = "I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above.";
+export const BASKET_CONSENT = "I have read the SID, SAI & KIM for all basket schemes and agree to the disclosures and basket order terms above";
 
 /** QA I40 — the one consent sentence, built from the order type, single/basket, and the schemes' risk. */
 export function masterConsent(orderType, schemes = []) {
   // Client 2026-12-08 — the SIP screen's own wording (the riskometer is in its header).
   if (orderType === "sip") return SIP_CONSENT;
+  if (orderType === "basket") return BASKET_CONSENT;
   const funds = schemes.filter((s) => s && (s.name || s.scheme_name || s.code));
   const what = ORDER_LABEL[orderType] || "order";
   const order = funds.length > 1 ? `basket ${what} across ${funds.length} schemes` : what;
@@ -198,7 +201,7 @@ export function masterConsent(orderType, schemes = []) {
 }
 
 // Client 2026-12-08 — order screens whose disclosures start folded.
-export const FOLDED = new Set(["sip", "lumpsum"]);
+export const FOLDED = new Set(["sip", "lumpsum", "basket"]);
 
 const liClass = "text-[13px] leading-snug text-slate-700 dark:text-[var(--text-secondary)]";
 
@@ -278,6 +281,9 @@ export default function OrderDisclaimers({
   const allTicked = declKeys.length > 0 && declKeys.every((k) => ticked.includes(k));
   // toggle() flips one key; flip exactly the ones that differ from the target state.
   const tickAll = () => declKeys.filter((k) => ticked.includes(k) === allTicked).forEach(toggle);
+  // Client 2026-12-08 — the basket checkout's own wording; ELSS/IDCW lines only when a leg is one.
+  const basket = orderType === "basket";
+  const firm = distributor?.legal_entity || "the distributor";
   return (
     <div className={`rounded-lg border border-slate-200 dark:border-[var(--border-color)] p-3 space-y-2 ${className}`}>
       {offerRm && !lockRm ? <AssistedBy rms={rms} rmEuin={rmEuin} setRmEuin={setRmEuin} /> : null}
@@ -295,15 +301,21 @@ export default function OrderDisclaimers({
             {/* Client 2026-12-08 — the SIP and lumpsum wording. The execution-only (or RM) line
                 and the SID/SAI/KIM links stay: the order still declares both, so they are shown. */}
             <li className={liClass}>
-              Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing. Past performance is not indicative of future returns, and returns are neither assured nor guaranteed.
+              {basket
+                ? "Mutual fund investments are subject to market risks; read all scheme documents (SID, SAI & KIM) for every scheme in this basket carefully before investing. Past performance is not indicative of future returns."
+                : "Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing. Past performance is not indicative of future returns, and returns are neither assured nor guaranteed."}
               <ConsentExtra consentKey="scheme_documents" schemeName={scheme} documents={documents} />
             </li>
             <li className={liClass}>
-              {`Offered under Regular Plans via ${distributor?.legal_entity || "the distributor"} (AMFI-Registered Mutual Fund Distributor${distributor?.arn ? `, ${distributor.arn}` : ""}). No separate platform fee is charged to investors; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} receives trail commission from the AMC.`}
+              {basket
+                ? `Offered under Regular Plans via ${firm.replace(/Private Limited$/, "Pvt. Ltd.")} (AMFI-Reg. MFD${distributor?.arn ? `, ${distributor.arn}` : ""}). ₹0 platform fee; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} earns trail commission from the respective AMCs.`
+                : `Offered under Regular Plans via ${firm} (AMFI-Registered Mutual Fund Distributor${distributor?.arn ? `, ${distributor.arn}` : ""}). No separate platform fee is charged to investors; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} receives trail commission from the AMC.`}
               <ConsentExtra consentKey="regular_plan_commission" commissionUrl={commissionUrl} commissionPublished={commissionPublished} />
             </li>
             <li className={liClass}>
-              Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms. Units are allotted at the applicable NAV once funds are realized, which may differ from any indicative NAV displayed.
+              {basket
+                ? "Basket orders place individual scheme orders via exchange/RTA rails according to your selected weights, subject to scheme minimums, cut-off times, exit loads, and valid mandate/2FA approval. Units are allotted per scheme at applicable NAV upon fund realization."
+                : "Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms. Units are allotted at the applicable NAV once funds are realized, which may differ from any indicative NAV displayed."}
             </li>
             {required.includes(EXEC_KEY) ? <li className={liClass}>{rm ? fill(text[RM_KEY], rm) : text[EXEC_KEY]}</li> : null}
           </>
@@ -324,14 +336,28 @@ export default function OrderDisclaimers({
           );
         })}
         {selected.some(isElss) ? (
-          <li className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">{ELSS_LINE}</li>
+          <li className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">
+            {basket ? "ELSS schemes in this basket carry a 3-year statutory lock-in from unit allotment." : ELSS_LINE}
+          </li>
+        ) : null}
+        {basket && selected.some(isIdcw) ? (
+          <li className={liClass}>IDCW payouts/reinvestments depend on distributable surplus and AMC declaration; not assured.</li>
         ) : null}
       </ul>
       </details>
       <label className="flex items-start gap-2 cursor-pointer pt-2 border-t border-slate-100 dark:border-[var(--border-color)]">
         <input type="checkbox" checked={allTicked} onChange={tickAll} className="mt-0.5 shrink-0" aria-label="Accept all of the above" />
         <span className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">
-          {masterConsent(orderType, selected)}
+          {orderType === "basket" ? (
+            <>
+              {/* Client 2026-12-08 — the mockup links "SID, SAI & KIM" to SEBI's register. */}
+              {BASKET_CONSENT.split("SID, SAI & KIM")[0]}
+              <a href={SEBI_SID_REGISTER} target="_blank" rel="noopener noreferrer" className={linkClass}>SID, SAI &amp; KIM</a>
+              {BASKET_CONSENT.split("SID, SAI & KIM")[1]}
+            </>
+          ) : (
+            <>{masterConsent(orderType, selected)}</>
+          )}
         </span>
       </label>
     </div>

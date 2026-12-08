@@ -27,7 +27,8 @@ export async function mismatchRisk(schemeCode) {
 const primary = "w-full py-2.5 rounded-lg bg-blue-600 text-white font-medium dark:bg-blue-500";
 const secondary = "w-full py-2.5 rounded-lg border border-slate-300 text-slate-700 dark:border-[var(--border-color)] dark:text-[var(--text-secondary)]";
 
-export default function RiskMismatchModal({ risk, profile, onAssess, onConfirm, onChooseAnother, onClose }) {
+// Client 2026-12-08 — `basket` (its scheme count) switches to the basket-checkout wording.
+export default function RiskMismatchModal({ risk, profile, basket = 0, onAssess, onConfirm, onChooseAnother, onClose }) {
   const [alert, setAlert] = useState(false);
   const fundRisk = risk ? `${risk} Risk` : "a higher risk level";
   return (
@@ -37,19 +38,34 @@ export default function RiskMismatchModal({ risk, profile, onAssess, onConfirm, 
           <>
             <h2 id="risk-mismatch-title" className="text-base font-semibold text-slate-900 dark:text-[var(--text-primary)]">Higher Risk Alert</h2>
             <p className="text-sm text-slate-600 dark:text-[var(--text-secondary)]">
-              Your current profile is set to <strong>{profile ? `${profile} Risk` : "a lower risk level"}</strong>, while this scheme is rated <strong>{fundRisk}</strong> on the SEBI Risk-o-meter.
+              {basket ? "Your recorded profile is" : "Your current profile is set to"} <strong>{profile ? `${profile} Risk` : "a lower risk level"}</strong>, while{" "}
+              {basket ? "one or more schemes in this basket are" : "this scheme is"} rated <strong>{fundRisk}</strong> on the SEBI Risk-o-meter.
             </p>
-            <p className="text-sm text-slate-600 dark:text-[var(--text-secondary)]">You can still invest if you feel confident with higher volatility.</p>
-            <button type="button" onClick={onConfirm} className={primary}>Confirm &amp; Place Order</button>
-            <button type="button" onClick={onChooseAnother} className={secondary}>Choose Another Fund</button>
+            <p className="text-sm text-slate-600 dark:text-[var(--text-secondary)]">
+              {basket ? "You can still proceed if you are comfortable with higher volatility." : "You can still invest if you feel confident with higher volatility."}
+            </p>
+            {basket ? (
+              <button type="button" onClick={onConfirm} className={primary}>Confirm &amp; Place Basket Order</button>
+            ) : (
+              <button type="button" onClick={onConfirm} className={primary}>Confirm &amp; Place Order</button>
+            )}
+            <button type="button" onClick={onChooseAnother} className={secondary}>{basket ? "Review Basket Schemes" : "Choose Another Fund"}</button>
           </>
         ) : (
           <>
             <h2 id="risk-mismatch-title" className="text-base font-semibold text-slate-900 dark:text-[var(--text-primary)]">Risk Assessment Recommended</h2>
             <p className="text-sm text-slate-600 dark:text-[var(--text-secondary)]">
-              This fund is rated <strong>{fundRisk}</strong>. Completing a lightning-fast 30-second assessment helps verify if this fund matches your comfort zone.
+              {basket ? (
+                <>
+                  This basket includes schemes rated up to <strong>{fundRisk}</strong> ({basket} Regular schemes). Completing a quick 30-second assessment helps verify alignment with your risk comfort.
+                </>
+              ) : (
+                <>
+                  This fund is rated <strong>{fundRisk}</strong>. Completing a lightning-fast 30-second assessment helps verify if this fund matches your comfort zone.
+                </>
+              )}
             </p>
-            <button type="button" onClick={onAssess} className={primary}>Take 30 Sec Assessment</button>
+            <button type="button" onClick={onAssess} className={primary}>{basket ? "Take 30-Sec Assessment" : "Take 30 Sec Assessment"}</button>
             <button type="button" onClick={() => setAlert(true)} className={secondary}>Skip &amp; Continue Investing</button>
           </>
         )}

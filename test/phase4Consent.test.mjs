@@ -22,7 +22,7 @@ test("I40: the consent sentence names the order type, single vs basket, and the 
     "src/pages/mutual_fund/MutualFundInvestPage.jsx": "lumpsum",
     "src/pages/mutual_fund/SIPSetupPage.jsx": "sip",
     "src/pages/mutual_fund/SpreadInvest.jsx": "spread",
-    "src/pages/basket/Invest.jsx": "lumpsum",
+    "src/pages/basket/Invest.jsx": "basket",
     "src/components/sip/ManageSipPage.jsx": "sip_modify",
   };
   for (const [file, type] of Object.entries(checkouts)) {
@@ -52,6 +52,15 @@ test("I41: the ELSS line appears only when an ELSS scheme is in the order", () =
 test("client 2026-12-08: the SIP screen carries the client's own consent sentence", () => {
   assert.ok(consent.includes('"I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above."'));
   assert.match(consent, /if \(orderType === "sip"\) return SIP_CONSENT;/, "every other order keeps the built sentence");
+});
+
+test("client 2026-12-08: the basket checkout has its own wording; ELSS / IDCW lines only when a leg is one", () => {
+  assert.ok(consent.includes('"I have read the SID, SAI & KIM for all basket schemes and agree to the disclosures and basket order terms above"'));
+  assert.match(consent, /if \(orderType === "basket"\) return BASKET_CONSENT;/);
+  assert.ok(consent.includes("Basket orders place individual scheme orders via exchange/RTA rails"));
+  assert.match(consent, /\{basket && selected\.some\(isIdcw\) \? \(/, "the IDCW line needs an IDCW leg");
+  const idcw = /\bidcw\b|dividend/i;
+  assert.ok(idcw.test("SBI ESG FUND REGULAR IDCW PAYOUT") && !idcw.test("HDFC FLEXICAP FUND - GROWTH OPTION"));
 });
 
 test("client 2026-12-08: SIP and lumpsum show the client\'s three disclosure paragraphs, plus the declarations the order sends", () => {

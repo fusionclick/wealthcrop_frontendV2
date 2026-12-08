@@ -153,7 +153,8 @@ test("QA B6 — an AMC logo covers every scheme of that AMC; the scheme logo is 
 
 test("client 2026-12-08: SIP and lumpsum disclosures start folded, the consent tick stays outside the fold", () => {
   const src = code("src/components/mutual_fund/OrderDisclaimers.jsx");
-  assert.match(src, /export const FOLDED = new Set\(\["sip", "lumpsum"\]\)/);
+  // The basket checkout was a "lumpsum" (folded) before it got its own wording; it stays folded.
+  assert.match(src, /export const FOLDED = new Set\(\["sip", "lumpsum", "basket"\]\)/);
   assert.match(src, /<details open=\{!FOLDED\.has\(orderType\)\}/, "every other order type still opens unfolded");
   const afterFold = src.slice(src.indexOf("</details>"));
   assert.match(afterFold, /type="checkbox" checked=\{allTicked\}/, "the one consent tick is never hidden inside the fold");

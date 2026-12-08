@@ -282,10 +282,10 @@ export const driftedSleeves = (gaps, points = 10) => gaps.filter((g) => Math.abs
  */
 export const DEFAULT_RISK_POLICY = Object.freeze({ conservative: 3, moderate: 4, aggressive: 6 });
 
-const RISK_LEVELS = ["Low", "Low to Moderate", "Moderate", "Moderately High", "High", "Very High"];
+export const RISK_LEVELS = ["Low", "Low to Moderate", "Moderate", "Moderately High", "High", "Very High"];
 
 /** Backend/src/mf/kuvera.js normaliseRisk — the same spellings, the same answers. */
-function normaliseRisk(raw) {
+export function normaliseRisk(raw) {
   const s = String(raw || "").replace(/\brisk\b/gi, "").replace(/\s+/g, " ").trim().toLowerCase();
   if (!s) return null;
   if (s === "low to moderate" || s === "low to moderately high") return "Low to Moderate";
