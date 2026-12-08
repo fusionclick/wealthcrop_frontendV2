@@ -9,6 +9,7 @@ import { z } from "zod";
 import BrandLogo from "../components/BrandLogo";
 import DistributorIdentity from "../components/DistributorIdentity";
 import AppSplash from "../components/AppSplash";
+import ThemeToggle from "../utils/ThemeToggle";
 import ResetPin from "./ResetPin";
 import { toastError, toastSuccess } from "../utils/notifyCustom";
 import axios from "axios";
@@ -141,8 +142,12 @@ export default function AppEntry() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white px-4 pt-4 text-blue-950 dark:bg-none dark:bg-[var(--app-bg)] dark:text-gray-100">
       <div className="mx-auto flex h-full max-w-md flex-col gap-2">
-        <header className="flex shrink-0 flex-col items-center text-center">
+        <header className="relative flex shrink-0 flex-col items-center text-center">
           <BrandLogo className="h-11 w-auto" />
+          {/* Theme switch before sign-in too. Absolute, so the logo stays centred and the screen gains no height. */}
+          <div className="absolute right-0 top-1/2 -translate-y-1/2">
+            <ThemeToggle />
+          </div>
         </header>
 
         <AppSplash cagr={CAGR} />
