@@ -78,9 +78,10 @@ export function TxnBadges({ txn, className = "" }) {
 // Audit #11 — no Physical / Demat wording reaches the investor: physical is the platform's
 // silent default, so the "PHYSICAL ONLY" pill that used to sit here is gone.
 // showRisk={false}: the Explore list has its own Risk column.
-export default function FundBadges({ fund, className = "", showTxn = true, showRisk = true }) {
+// showPlan={false}: the Explore list is Regular-only, so "REGULAR" on every row says nothing.
+export default function FundBadges({ fund, className = "", showTxn = true, showRisk = true, showPlan = true }) {
   const sip = fund?.sip_allowed;
-  const plan = fund?.plan;
+  const plan = showPlan ? fund?.plan : null;
   const risk = showRisk ? fund?.risk : null;
   const payout = fund?.payout;
   const lockIn = fund?.lockIn?.label;

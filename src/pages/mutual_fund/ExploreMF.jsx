@@ -815,10 +815,10 @@ const ExploreMF = () => {
                         {fund.subType || fund.category || "Mutual Fund"}
                       </span>
                     </p>
-                    <FundBadges fund={fund} showRisk={false} showTxn={false} className="mt-1.5" />
+                    <FundBadges fund={fund} showRisk={false} showPlan={false} className="mt-1.5" />
                   </div>
 
-                  {/* Columns: NAV, the return for the period picked in the filters, risk. */}
+                  {/* Columns: NAV, the return for the period picked in the filters, fund size, risk. */}
                   <div className="hidden lg:block w-28 shrink-0 text-right">
                     <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">{navLabel(fund, navs)}</p>
                     <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5">{navDate(fund, navs) || ""}</p>
@@ -840,6 +840,12 @@ const ExploreMF = () => {
                       </div>
                     );
                   })()}
+                  <div className="hidden md:block w-24 shrink-0 text-right">
+                    <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">Fund size</p>
+                    <p className="text-sm text-slate-900 dark:text-[var(--text-primary)]">
+                      {fund.aum > 0 ? `₹${Number(fund.aum).toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr` : "—"}
+                    </p>
+                  </div>
                   <div className="hidden sm:block w-28 shrink-0">
                     <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">Risk</p>
                     <p className="text-sm text-slate-900 dark:text-[var(--text-primary)]">{fund.risk || "—"}</p>
