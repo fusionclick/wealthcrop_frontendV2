@@ -40,7 +40,9 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
     });
   }, [fundsProp, isin, code]);
 
-  const schemeCode = fundsList?.scheme_bse_code || code;
+  // Owner 2026-12-09 — an NSE-only NFO has no BSE code: its ISIN is the scheme, and Node
+  // places it straight on NSE (see purchaseNewOrder).
+  const schemeCode = fundsList?.scheme_bse_code || code || (fundsList?.nseNfo ? fundsList.scheme_isin : "");
   const name = fundsList?.name || "Mutual Fund";
   const nav = Number(fundsList?.nav || 0);
   // QA 13.7 — "changing of lumpsum is not working". Admin -> Settings saved
@@ -86,7 +88,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
         bse_order_id,
         mem_ord_ref_id,
         scheme_name: name,
-        scheme_bse_code: schemeCode,
+        scheme_bse_code: fundsList?.nseNfo ? null : schemeCode,
         scheme_isin: fundsList?.scheme_isin || fundsList?.isin || isin,
         inv_amo: amount,
         ret_percentage: fundsList?.returns?.["1Y"] ?? 0,

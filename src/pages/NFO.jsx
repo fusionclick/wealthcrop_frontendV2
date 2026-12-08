@@ -6,6 +6,7 @@ import { getApi } from "../api/api";
 import { fundPath, nodeUrl } from "../utils/nodeApi";
 import { titleCase } from "../utils/schemeName";
 import { daysToClose, groupNfos, mergeNfos } from "../utils/nfo";
+import MutualFundInvestPage from "./mutual_fund/MutualFundInvestPage";
 
 // Client 2026-12-06 — NFOs fed from BSE's scheme master (Node /nfos), with the ones operations
 // enter in Admin → New Fund Offers as the backup; mergeNfos lets the admin's row win. Either
@@ -32,9 +33,11 @@ const fmt = (d) => {
 
 export function NfoCard({ nfo, status }) {
   const navigate = useNavigate();
+  const [buying, setBuying] = useState(false);
   const left = daysToClose(nfo);
-  // NSE-listed NFOs are shown, not bought: orders go to BSE, and NSE orders are not live yet.
-  const canApply = status === "open" && nfo.source !== "nse" && (nfo.scheme_isin || nfo.scheme_bse_code);
+  // Owner 2026-12-09 — an NSE-listed NFO has no BSE code, so it is bought here, on NSE.
+  const nseOnly = nfo.source === "nse" && !nfo.scheme_bse_code;
+  const canApply = status === "open" && (nfo.scheme_isin || nfo.scheme_bse_code);
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-5 flex flex-col">
       <div className="flex items-center justify-between gap-2">
@@ -76,11 +79,24 @@ export function NfoCard({ nfo, status }) {
         {canApply && (
           <button
             type="button"
-            onClick={() => navigate(fundPath(nfo.scheme_isin, nfo.scheme_bse_code), { state: { code: nfo.scheme_bse_code, buy: true } })}
+            onClick={() => (nseOnly ? setBuying(true) : navigate(fundPath(nfo.scheme_isin, nfo.scheme_bse_code), { state: { code: nfo.scheme_bse_code, buy: true } }))}
             className="flex-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5"
           >
-            Apply for NFO
+            {nseOnly ? "Subscribe" : "Apply for NFO"}
           </button>
+        )}
+        {buying && (
+          <div className="fixed inset-0 z-50 flex items-start lg:items-center justify-center bg-black/50 p-4 pt-5" onClick={() => setBuying(false)}>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-2 shadow-2xl dark:border dark:border-[var(--border-color)] dark:bg-[var(--card-bg)] sm:p-4"
+            >
+              <MutualFundInvestPage
+                fundsList={{ name: titleCase(nfo.scheme_name), scheme_isin: nfo.scheme_isin, minLumpsum: nfo.min_investment, category: nfo.category, nseNfo: true }}
+                setBuyModal={setBuying}
+              />
+            </div>
+          </div>
         )}
         {nfo.sid_url && (
           <a href={nfo.sid_url} target="_blank" rel="noopener noreferrer" className="flex-1 text-center rounded-lg border border-slate-300 dark:border-[var(--border-color)] text-sm font-medium py-2.5 text-slate-700 dark:text-[var(--text-primary)]">
