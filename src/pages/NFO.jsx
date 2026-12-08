@@ -33,7 +33,8 @@ const fmt = (d) => {
 export function NfoCard({ nfo, status }) {
   const navigate = useNavigate();
   const left = daysToClose(nfo);
-  const canApply = status === "open" && (nfo.scheme_isin || nfo.scheme_bse_code);
+  // NSE-listed NFOs are shown, not bought: orders go to BSE, and NSE orders are not live yet.
+  const canApply = status === "open" && nfo.source !== "nse" && (nfo.scheme_isin || nfo.scheme_bse_code);
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-5 flex flex-col">
       <div className="flex items-center justify-between gap-2">
