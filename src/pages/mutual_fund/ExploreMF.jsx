@@ -824,7 +824,8 @@ const ExploreMF = () => {
                     <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5">{navDate(fund, navs) || ""}</p>
                   </div>
                   {(() => {
-                    const p = filters.returnPeriod;
+                    // A return sort ("5Y return: high to low") shows the period it ranks by.
+                    const p = sortField.startsWith("returns_") ? sortField.slice(8).toUpperCase() : filters.returnPeriod;
                     const r = fund.returns?.[p];
                     return (
                       <div className="w-24 shrink-0 text-right">
