@@ -20,6 +20,7 @@ import {
 } from "../utils/taxlots";
 import { TaxShield } from "../components/home/HomeSections";
 import { titleCase } from "../utils/schemeName";
+import { DEMO_HOLDINGS, DEMO_ORDERS } from "../content/demoReport";
 
 /**
  * SRS §11 — Statements of Account, Profit and Loss, and Capital Gain reports.
@@ -61,6 +62,8 @@ const METHODS = [
 export default function Reports() {
   const { data: investorData } = useSelector((state) => state.investorData);
   const ucc = investorData?.kyc?.ucc_code;
+  // Client demo: /reports?demo=1 shows the labelled sample portfolio; no real data is fetched.
+  const demo = new URLSearchParams(window.location.search).has("demo");
 
   const [tab, setTab] = useState("summary");
   const [method, setMethod] = useState("fifo");
@@ -68,25 +71,28 @@ export default function Reports() {
   const [picks, setPicks] = useState({});
   const [slabRate, setSlabRate] = useState(null);
 
-  const { data: orders, isLoading } = useQuery({
+  const { data: liveOrders, isLoading } = useQuery({
     queryKey: ["mfOrderHistory", ucc],
     queryFn: () => postApiWithToken(nodeUrl("/orderHistory"), { ucc }),
     select: (res) => (Array.isArray(res?.data?.orders) ? res.data.orders : []),
-    enabled: !!ucc,
+    enabled: !!ucc && !demo,
   });
+  const orders = demo ? DEMO_ORDERS : liveOrders;
 
   const { data: laravelOrders } = useQuery({
     queryKey: ["investedFunds"],
     queryFn: () => getApiWithToken(laravelUrl(import.meta.env.VITE_GET_FUNDLIST)),
     select: (res) => (Array.isArray(res?.data?.data) ? res.data.data : []),
+    enabled: !demo,
   });
 
-  const { data: bseHoldings } = useQuery({
+  const { data: liveHoldings } = useQuery({
     queryKey: ["bsePortfolio", ucc],
     queryFn: () => postApiWithToken(nodeUrl("/getClientPortfolio"), { data: { ucc } }),
     select: (res) => res?.data?.holdings || [],
-    enabled: !!ucc,
+    enabled: !!ucc && !demo,
   });
+  const bseHoldings = demo ? DEMO_HOLDINGS : liveHoldings;
 
   // Category decides whether a gain turns long-term at one year or three, and today's NAV
   // is what values the units still held. Both come from the portfolio the app already has.
@@ -212,7 +218,7 @@ export default function Reports() {
       };
     });
 
-  if (!ucc) {
+  if (!ucc && !demo) {
     return (
       <Shell>
         <Empty title="No account linked yet" body="Reports are built from your transactions. Complete KYC and place an order, and they will appear here." />
@@ -238,6 +244,11 @@ export default function Reports() {
 
   return (
     <Shell>
+      {demo && (
+        <p role="note" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+          Sample data: a demonstration portfolio, not your account. Remove <code>?demo=1</code> from the address to see your own reports.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2 mb-5 print:hidden">
         {[
           ["summary", "Summary"],

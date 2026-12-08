@@ -3,7 +3,7 @@ import { MdChevronRight } from "react-icons/md";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
-import { getApi, postApi } from "../../api/api";
+import { getApi, postApi, getApiWithToken, postApiWithToken } from "../../api/api";
 import { useEffect, useMemo, useState } from "react";
 import FundListSkeleton from "../../components/ui/skeleton/main/FundListSkeleton";
 import { nodeUrl, laravelUrl, fundPath, fundSipPath } from "../../utils/nodeApi";
@@ -216,8 +216,6 @@ const Rail = ({ children }) => (
 
 const ExploreMF = () => {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [params] = useSearchParams();
   const [sort, setSort] = useState(() => (SORTS.some(([v]) => v && v === params.get("sort")) ? params.get("sort") : ""));
@@ -244,12 +242,11 @@ const ExploreMF = () => {
   const [sortField, sortOrder] = sort ? sort.split(":") : ["", ""];
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["FUNDS", query, page, filters, sort],
+    queryKey: ["FUNDS", page, filters, sort],
     queryFn: () =>
       postApi(url, {
         start: page * PAGE_SIZE,
         length: PAGE_SIZE,
-        search: query,
         ...filters,
         // The Supports and Income-option controls are one AND-combined list on the server.
         txn: [filters.txn, filters.idcw].filter(Boolean).join(","),
@@ -272,6 +269,26 @@ const ExploreMF = () => {
     enabled: Boolean(profile),
   });
   const allowedRisks = allowedRiskLevels(profile, policy);
+
+  // Client 2026-12-08 — "Don't know where to start?" is for newcomers: hidden once the investor
+  // has any order (BSE history) or any platform order (Laravel). Same query keys as the MF
+  // dashboard, so usually served from cache. Hidden while loading so it does not flash.
+  const token = useSelector((state) => state.auth.token);
+  const ucc = investorData?.kyc?.ucc_code;
+  const on = !!token && !!ucc;
+  const { data: bseOrders = [], isPending: bsePending } = useQuery({
+    queryKey: ["mfOrderHistory", ucc],
+    queryFn: () => postApiWithToken(nodeUrl("/orderHistory"), { ucc }),
+    select: (res) => (Array.isArray(res?.data?.orders) ? res.data.orders : []),
+    enabled: on,
+  });
+  const { data: platformOrders = [], isPending: platformPending } = useQuery({
+    queryKey: ["investedFunds"],
+    queryFn: () => getApiWithToken(laravelUrl(import.meta.env.VITE_GET_FUNDLIST)),
+    select: (res) => (Array.isArray(res?.data?.data) ? res.data.data : []),
+    enabled: on,
+  });
+  const hasTransacted = on && (bsePending || platformPending || bseOrders.length > 0 || platformOrders.length > 0);
 
   const curated = useQueries({
     queries: CURATED.map((c) => ({
@@ -362,12 +379,6 @@ const ExploreMF = () => {
     });
   };
 
-  const submitSearch = (e) => {
-    e.preventDefault();
-    setPage(0);
-    setQuery(search.trim());
-  };
-
   const setFilter = (key, value) => {
     setPage(0);
     setFilters((f) => {
@@ -387,12 +398,10 @@ const ExploreMF = () => {
   };
 
   const activeFilters = Object.entries(filters).filter(([k, v]) => v !== DEFAULT_FILTERS[k]).length;
-  const narrowed = Boolean(query || sort) || activeFilters > 0;
+  const narrowed = Boolean(sort) || activeFilters > 0;
   const clearAll = () => {
     setFilters(DEFAULT_FILTERS);
     setSort("");
-    setSearch("");
-    setQuery("");
     setPage(0);
   };
 
@@ -457,22 +466,10 @@ const ExploreMF = () => {
 
   return (
     <div className="w-full py-6 px-5 md:px-10 lg:px-14">
-      {/* N18 (client p.34) — one search on a phone: the global search above already finds
-          schemes, so this in-page box is desktop only. */}
-      <form onSubmit={submitSearch} className="hidden lg:flex gap-2 w-full mb-8">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search schemes, categories…"
-          className="flex-1 border border-slate-200 rounded-full px-5 py-2.5 text-sm bg-white shadow-sm dark:bg-[var(--white-10)] dark:border-[var(--border-color)]"
-        />
-        <button type="submit" className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-sm font-medium">
-          Search
-        </button>
-      </form>
-
+      {/* Client 2026-12-08 — the in-page search box is gone; the global search in the header
+          already finds schemes. */}
       {/* Kotak ki tarah: bayen taraf fund rail, dayen taraf SIP promo */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 mb-8">
+      <div className={`grid gap-6 mb-8 ${hasTransacted ? "" : "lg:grid-cols-[minmax(0,1fr)_320px]"}`}>
         <div className="min-w-0">
           {/* ponytail: "Top performing" nahi — master-scheme-list har row par
               returns null deta hai (mapScheme), to ranking banti hi nahi. Returns
@@ -488,7 +485,7 @@ const ExploreMF = () => {
         </div>
 
         {/* Neo ke side panels flat hote hain — gradient hata diya, hairline hi separator hai. */}
-        <aside className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-6 flex flex-col items-center justify-center text-center">
+        {!hasTransacted && <aside className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-6 flex flex-col items-center justify-center text-center">
           <div className="text-5xl mb-3">🚀</div>
           <p className="font-semibold text-slate-900 dark:text-[var(--text-primary)]">Don&apos;t know where to start?</p>
           {/* Was a link straight to /mutual_fund/sip-setup, which passes no fund — so the
@@ -508,7 +505,7 @@ const ExploreMF = () => {
           >
             Browse funds to SIP
           </a>
-        </aside>
+        </aside>}
       </div>
 
       {CURATED.map((c, i) => {

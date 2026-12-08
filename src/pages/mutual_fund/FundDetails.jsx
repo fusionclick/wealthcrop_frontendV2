@@ -429,11 +429,12 @@ const pctOf = (key) => {
 
     <div className="w-full bg-gray-50 dark:bg-[var(--app-bg)] text-[#1A1A1A] dark:text-[var(--text-primary)] py-10 px-5 lg:px-24 space-y-10">
       {/* HEADER */}
- <header className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"> 
+ {/* Client 2026-12-08 — the stats sat in a tall side column beside a short card, leaving a
+     blank gap under the card; they are now a compact strip under it. */}
+ <header className="space-y-4">
 
   {/* LEFT MAIN SECTION */}
   <div className="
-  col-span-2
   bg-[var(--white-10)]
   backdrop-blur-sm
   dark:border border-[var(--border-color)]
@@ -580,11 +581,10 @@ const pctOf = (key) => {
     bg-[var(--white-10)]
     backdrop-blur-sm
     dark:border border-[var(--border-color)]
-    rounded-2xl p-4 shadow-md
-    h-full mt-4 lg:mt-0
+    rounded-2xl p-3 shadow-md
   "
 >
-  <div className="flex flex-col gap-4">
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
 
     {fundsList?.expense ? (
     <div className="bg-[var(--white-5)] p-3 rounded-lg dark:border border-[var(--border-color)]">

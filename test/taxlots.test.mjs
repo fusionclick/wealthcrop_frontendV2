@@ -286,3 +286,17 @@ test("LTCG shield inputs: this FY's booked equity LTCG and today's long-term equ
   assert.deepEqual(ltcgShieldInputs(realised, unrealised, categories, today), { booked: 35000, unrealised: 60000 });
   assert.deepEqual(ltcgShieldInputs([{ tax_basis: "equity", term: "long", gain: -1, sell_date: today }], [], {}, today), { booked: 0, unrealised: 0 });
 });
+
+test("client demo: the /reports?demo=1 sample fills the statement and the LTCG shield", async () => {
+  const { DEMO_ORDERS, DEMO_HOLDINGS } = await import("../src/content/demoReport.js");
+  const { categoriesAndNav, ltcgShieldInputs } = await import("../src/utils/taxlots.js");
+  const { categories, navByScheme } = categoriesAndNav(DEMO_HOLDINGS);
+  const { realised, openLots } = matchLots(DEMO_ORDERS, { categories });
+  assert.equal(statementRows(DEMO_ORDERS).length, DEMO_ORDERS.length);
+  // Flexi: 500@55 + 100@64 sold at 92 on 20 Aug 2026 → 18,500 + 2,800 long-term, this FY.
+  // Open equity lots at today's sample NAV: 300×31 + 200×17 + 1000×16 + 800×8 = 35,100.
+  assert.deepEqual(
+    ltcgShieldInputs(realised, unrealisedFromLots(openLots, navByScheme), categories, new Date("2026-12-08")),
+    { booked: 21300, unrealised: 35100 }
+  );
+});

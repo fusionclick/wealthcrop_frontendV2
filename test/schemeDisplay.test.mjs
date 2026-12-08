@@ -139,7 +139,9 @@ test("ticket 9: the Mutual Fund combos rail and its API call are gone", () => {
   const code = readCode("../src/pages/mutual_fund/ExploreMF.jsx");
   assert.equal(/MF_COMBOS/.test(code), false, "the combos query is still there");
   assert.equal(/\/baskets`/.test(code), false, "Explore still fetches baskets");
-  assert.equal(/getApiWithToken/.test(code), false, "the authenticated combos fetch is still imported");
+  // getApiWithToken itself is back (2026-12-08, the newcomer card reads the investor's orders),
+  // so the check is on what it fetches.
+  assert.equal(/getApiWithToken\([^)]*basket/i.test(code), false, "the authenticated combos fetch is still there");
   assert.equal(/combos/.test(code), false, "combos still referenced in code");
   // Baskets themselves were not part of the ticket and must still exist.
   assert.ok(fs.existsSync(new URL("../src/pages/basket/CreateBasket.jsx", import.meta.url)));
