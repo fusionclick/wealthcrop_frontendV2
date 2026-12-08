@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Chart as ChartJS, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip } from "chart.js";
 import { Line } from "react-chartjs-2";
-import { useDistributorIdentity } from "../../components/DistributorIdentity";
 import { inr } from "../../utils/calcSafe";
 import { PRESETS, QUICK, SHOCKS, fmtAmt, fmtShort, simulateGoalDip } from "../../utils/goalDip";
 
@@ -27,9 +26,6 @@ const Slider = ({ label, value, shown, min, max, step, onChange, accent = "accen
 
 export default function GoalDipCalculator() {
   const navigate = useNavigate();
-  const id = useDistributorIdentity();
-  const arn = id?.arn ? (/^ARN/i.test(id.arn) ? id.arn : `ARN-${id.arn}`) : "";
-  const firm = (id?.entity || "").replace(/Private Limited$/i, "Pvt. Ltd.");
 
   const [preset, setPreset] = useState("EQUITY");
   const [sip, setSip] = useState(15000);
@@ -69,11 +65,8 @@ export default function GoalDipCalculator() {
       {/* Top bar */}
       <div className="flex items-center justify-between mb-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="bg-blue-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-md">WC</span>
-            <h2 className="text-base font-bold text-blue-950 dark:text-white">Goal &amp; Dip Check</h2>
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Illustrative planner • Wealthcrop{arn ? ` (${arn})` : ""}</p>
+          <h2 className="text-base font-bold text-blue-950 dark:text-white">Goal &amp; Dip Check</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Illustrative calculator</p>
         </div>
         <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800 px-2 py-1 rounded-full font-semibold">AMFI Capped</span>
       </div>
@@ -191,17 +184,10 @@ export default function GoalDipCalculator() {
         </div>
       )}
 
-      <button type="button" onClick={() => navigate("/user/mutual_fund/explore")} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold mb-3">
-        Explore Regular Plan Funds →
+      <button type="button" onClick={() => navigate("/goals")} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+        Explore Funds →
       </button>
 
-      <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed border-t border-slate-200 dark:border-slate-800 pt-2.5">
-        <p className="text-slate-700 dark:text-slate-300 font-semibold">Mutual Fund investments are subject to market risks, read all scheme related documents carefully.</p>
-        <p className="mt-1">
-          Past performance may or may not be sustained in future and is not a guarantee of any future returns. Mathematical illustration only (AMFI Circular 135/BP/109/2023-24 benchmark caps); not investment advice or a scheme recommendation.
-          {firm || arn ? ` ${[firm, arn && `(${arn})`].filter(Boolean).join(" ")} •` : ""} Regular Plans • ₹0 platform fee.
-        </p>
-      </div>
       </div>
     </div>
   );
