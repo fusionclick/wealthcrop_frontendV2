@@ -77,7 +77,10 @@ export default function Reports() {
     select: (res) => (Array.isArray(res?.data?.orders) ? res.data.orders : []),
     enabled: !!ucc && !demo,
   });
-  const orders = demo ? DEMO_ORDERS : liveOrders;
+  // Client 2026-12-08 — an account with nothing to report shows the labelled sample instead of
+  // a blank page, so the report layout is visible before the first investment.
+  const sample = demo || (!isLoading && (!ucc || statementRows(liveOrders || []).length === 0));
+  const orders = sample ? DEMO_ORDERS : liveOrders;
 
   const { data: laravelOrders } = useQuery({
     queryKey: ["investedFunds"],
@@ -92,13 +95,13 @@ export default function Reports() {
     select: (res) => res?.data?.holdings || [],
     enabled: !!ucc && !demo,
   });
-  const bseHoldings = demo ? DEMO_HOLDINGS : liveHoldings;
+  const bseHoldings = sample ? DEMO_HOLDINGS : liveHoldings;
 
   // Category decides whether a gain turns long-term at one year or three, and today's NAV
   // is what values the units still held. Both come from the portfolio the app already has.
   const { categories, navByScheme } = useMemo(
-    () => categoriesAndNav(mergePortfolio(laravelOrders || [], bseHoldings || [])),
-    [laravelOrders, bseHoldings]
+    () => categoriesAndNav(mergePortfolio(sample ? [] : laravelOrders || [], bseHoldings || [])),
+    [sample, laravelOrders, bseHoldings]
   );
 
   const { realised, openLots, unmatched } = useMemo(
@@ -218,14 +221,6 @@ export default function Reports() {
       };
     });
 
-  if (!ucc && !demo) {
-    return (
-      <Shell>
-        <Empty title="No account linked yet" body="Reports are built from your transactions. Complete KYC and place an order, and they will appear here." />
-      </Shell>
-    );
-  }
-
   if (isLoading) {
     return (
       <Shell>
@@ -234,19 +229,18 @@ export default function Reports() {
     );
   }
 
-  if (!statement.length) {
-    return (
-      <Shell>
-        <Empty title="No transactions yet" body="Once you invest, your statement, profit and loss, and capital gains reports appear here." />
-      </Shell>
-    );
-  }
-
   return (
     <Shell>
-      {demo && (
+      {sample && (
         <p role="note" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
-          Sample data: a demonstration portfolio, not your account. Remove <code>?demo=1</code> from the address to see your own reports.
+          Sample data: a demonstration portfolio, not your account.{" "}
+          {demo ? (
+            <>
+              Remove <code>?demo=1</code> from the address to see your own reports.
+            </>
+          ) : (
+            "Your own statement, profit and loss, and capital gains reports replace it once you invest."
+          )}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 mb-5 print:hidden">
@@ -637,20 +631,6 @@ function Table({ head, rows }) {
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function Empty({ title, body }) {
-  return (
-    <div className="min-h-[50vh] flex items-center justify-center">
-      <div className="text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-[#94a3b8]">
-          <BarChart3 size={26} />
-        </span>
-        <h2 className="mt-4 text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
-        <p className="mt-2 text-sm text-slate-500 dark:text-[#94a3b8] max-w-sm">{body}</p>
-      </div>
     </div>
   );
 }

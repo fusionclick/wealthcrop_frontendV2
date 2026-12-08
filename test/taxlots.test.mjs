@@ -300,3 +300,14 @@ test("client demo: the /reports?demo=1 sample fills the statement and the LTCG s
     { booked: 21300, unrealised: 35100 }
   );
 });
+
+// Client 2026-12-08 — /reports was a blank "No transactions yet"; with nothing to report the
+// labelled sample fills the layout instead, and a real statement always wins over it.
+test("reports fall back to the labelled sample only when the account has nothing to show", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../src/pages/Reports.jsx", import.meta.url), "utf8");
+  assert.match(page, /const sample = demo \|\| \(!isLoading && \(!ucc \|\| statementRows\(liveOrders \|\| \[\]\)\.length === 0\)\)/);
+  assert.match(page, /const orders = sample \? DEMO_ORDERS : liveOrders/);
+  assert.match(page, /\{sample && \(\s*<p role="note"/);
+  assert.doesNotMatch(page, /No transactions yet/);
+});
