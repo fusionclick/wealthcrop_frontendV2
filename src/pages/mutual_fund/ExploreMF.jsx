@@ -78,7 +78,14 @@ const FILTER_GROUPS = [
   {
     title: "Returns",
     filters: [
-      { key: "returnPeriod", label: "Return period", options: [["1Y", "1Y return"], ["3Y", "3Y return"], ["5Y", "5Y return"]] },
+      {
+        key: "returnPeriod",
+        label: "Return period",
+        options: [["1Y", "1Y return"], ["3Y", "3Y return"], ["5Y", "5Y return"], ["10Y", "10Y return"], ["CUSTOM", "Custom dates"]],
+      },
+      // Custom dates: the server reads AMFI's NAV on each date (CAGR from a year up).
+      { key: "returnFrom", label: "From", date: true, when: "CUSTOM" },
+      { key: "returnTo", label: "To", date: true, when: "CUSTOM" },
       { key: "minReturn", label: "Minimum return (%)", input: true, suffix: "% or more", placeholder: "e.g. 12" },
     ],
   },
@@ -138,6 +145,8 @@ const SORTS = [
   ["returns_1y:desc", "1Y return: high to low"],
   ["returns_3y:desc", "3Y return: high to low"],
   ["returns_5y:desc", "5Y return: high to low"],
+  ["returns_10y:desc", "10Y return: high to low"],
+  ["returns_custom:desc", "Custom dates return: high to low"],
   ["rating:desc", "Rating: high to low"],
   ["aum:desc", "Fund size: high to low"],
   ["aum:asc", "Fund size: low to high"],
@@ -184,6 +193,8 @@ const DEFAULT_FILTERS = {
   minReturn: "",
   minRating: "",
   returnPeriod: "1Y",
+  returnFrom: "",
+  returnTo: "",
   schemeCategory: "",
   subCategory: "",
   category: "",
@@ -264,6 +275,8 @@ const ExploreMF = () => {
       }),
     placeholderData: (prev) => prev,
     staleTime: 5 * 60 * 1000,
+    // 10Y / custom returns: the server is still downloading AMFI's NAV history (~2-3 min).
+    refetchInterval: (q) => (q.state.data?.data?.returnsPending ? 10000 : false),
   });
 
   // MH2 — "Funds for You" reads the saved risk profile and the admin's ceilings (same query
@@ -338,6 +351,7 @@ const ExploreMF = () => {
   const total = Number(data?.data?.total ?? data?.data?.count ?? 0);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const facets = data?.data?.facets || [];
+  const returnsPending = data?.data?.returnsPending === true;
 
   // Audit #11 — picking a category narrows the sub-categories to the ones under it; with no
   // category picked every sub-category is on offer.
@@ -676,8 +690,18 @@ const ExploreMF = () => {
             <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)]">{group.title}</h3>
             <div className="space-y-3">
               {group.filters.map((f) => {
-                const opts = f.input ? [] : optionsFor(f);
-                const control = f.input ? (
+                if (f.when && filters.returnPeriod !== f.when) return null;
+                const opts = f.input || f.date ? [] : optionsFor(f);
+                const control = f.date ? (
+                  <input
+                    type="date"
+                    aria-label={f.label}
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={filters[f.key]}
+                    onChange={(e) => setFilter(f.key, e.target.value)}
+                    className={`w-full ${filterClass(f)}`}
+                  />
+                ) : f.input ? (
                   <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[var(--text-secondary)]">
                     <input
                       type="number"
@@ -779,6 +803,11 @@ const ExploreMF = () => {
       </aside>
 
       <div className="min-w-0">
+      {returnsPending && (
+        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          Calculating returns from AMFI's NAV history for these dates. The first time takes 2-3 minutes; this list updates on its own.
+        </p>
+      )}
       {isLoading ? (
         FundListSkeleton()
       ) : (
@@ -826,10 +855,10 @@ const ExploreMF = () => {
                   {(() => {
                     // A return sort ("5Y return: high to low") shows the period it ranks by.
                     const p = sortField.startsWith("returns_") ? sortField.slice(8).toUpperCase() : filters.returnPeriod;
-                    const r = fund.returns?.[p];
+                    const r = p === "10Y" || p === "CUSTOM" ? fund.periodReturn : fund.returns?.[p];
                     return (
                       <div className="w-24 shrink-0 text-right">
-                        <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">{p} return</p>
+                        <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">{p === "CUSTOM" ? "Period return" : `${p} return`}</p>
                         <p
                           className={`text-sm font-semibold inline-flex items-center gap-0.5 ${
                             r == null ? "text-slate-400" : r >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
