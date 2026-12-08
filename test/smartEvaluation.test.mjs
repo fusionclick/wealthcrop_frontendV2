@@ -22,9 +22,11 @@ test("Smart Evaluation: similar-funds drawer with Load Next 5, and the server's 
   assert.match(s, /if \(!token\) return navigate\("\/login"\)/);
   // D10 (client p.40) — "Top 5 peer schemes sorted by 3-Year CAGR".
   assert.match(s, /sort: "returns_3y", order: "desc"/);
-  // D10 — the declared risk profile with a link to update it, and a plain-SVG peer chart.
+  // D10 — the declared risk profile with a link to update it, and a peer chart drawn by hand
+  // (plain HTML bars since 2026-12-08), never a chart library.
   assert.match(s, /<Link to="\/risk"/);
-  assert.match(s, /function ReturnsChart[\s\S]*<svg/);
+  assert.match(s, /function ReturnsChart/);
+  assert.doesNotMatch(s, /from "(recharts|chart\.js|react-chartjs-2|apexcharts|react-apexcharts)"/);
   // D10 (client p.39) — directly below the scheme overview, before the chart and tabs.
   assert.ok(fd.indexOf('<Section title="Smart Evaluation">') > fd.indexOf("</header>"));
   assert.ok(fd.indexOf('<Section title="Smart Evaluation">') < fd.indexOf("{/* Chart Section */}"));

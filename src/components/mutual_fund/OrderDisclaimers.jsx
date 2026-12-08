@@ -271,7 +271,14 @@ export default function OrderDisclaimers({
   return (
     <div className={`rounded-lg border border-slate-200 dark:border-[var(--border-color)] p-3 space-y-2 ${className}`}>
       {offerRm && !lockRm ? <AssistedBy rms={rms} rmEuin={rmEuin} setRmEuin={setRmEuin} /> : null}
-      <ul className="list-disc pl-5 space-y-1.5">
+      {/* Client 2026-12-08 — the notices fold under one heading (open by default: these are the
+          statements the investor signs, so they are never hidden until the investor hides them). */}
+      <details open className="group">
+        <summary className="flex items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold text-slate-800 dark:text-[var(--text-primary)]">
+          Important Regulatory Disclosures &amp; Information
+          <span className="text-[13px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
+        </summary>
+      <ul className="list-disc pl-5 space-y-1.5 mt-2">
         {keys.map((key) => {
           const declKey = key === EXEC_KEY && rm ? RM_KEY : key;
           // Audit #32 — 13px, not 11: these are the statements the investor signs.
@@ -292,6 +299,7 @@ export default function OrderDisclaimers({
           <li className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">{ELSS_LINE}</li>
         ) : null}
       </ul>
+      </details>
       <label className="flex items-start gap-2 cursor-pointer pt-2 border-t border-slate-100 dark:border-[var(--border-color)]">
         <input type="checkbox" checked={allTicked} onChange={tickAll} className="mt-0.5 shrink-0" aria-label="Accept all of the above" />
         <span className="text-[13px] leading-snug font-medium text-slate-800 dark:text-[var(--text-primary)]">

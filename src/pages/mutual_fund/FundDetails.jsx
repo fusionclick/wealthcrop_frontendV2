@@ -1287,23 +1287,27 @@ pt-5 p-4
   <div
     onClick={(e) => e.stopPropagation()}
     className="
-      w-full max-w-2xl h-[86vh] lg:h-[90vh]
+      w-full max-w-lg max-h-[85vh] lg:max-h-[90vh]
       bg-white
       dark:bg-[var(--card-bg)]
       backdrop-blur-lg
       rounded-2xl
       shadow-2xl
       overflow-y-auto
-      p-6
+      p-2 sm:p-4
       relative
       dark:border border-[var(--border-color)]
     "
   >
+    {/* Client 2026-12-08 — the close button stays in view while the form scrolls (a zero-height
+        sticky row, so it takes no space). */}
+    <div className="sticky top-0 z-10 h-0 flex justify-end">
     <button
       onClick={closeModal}
       className="
-        absolute top-5 right-6
-        text-3xl
+        mt-1 mr-1 w-9 h-9 rounded-full flex items-center justify-center
+        text-2xl leading-none
+        bg-slate-100 dark:bg-[var(--white-10)] shadow
         text-[var(--text-secondary)]
         hover:text-[var(--text-primary)]
         transition
@@ -1313,6 +1317,7 @@ pt-5 p-4
     >
       ×
     </button>
+    </div>
 
               <MutualFundInvestPage fundsList={fundsList} setBuyModal={setBuyModal}  />
   </div>

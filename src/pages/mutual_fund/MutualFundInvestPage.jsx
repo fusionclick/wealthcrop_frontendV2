@@ -215,10 +215,12 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
   }
 
   return (
-    <div className="min-h-screen rounded-2xl bg-slate-100 dark:bg-[var(--app-bg)] flex justify-center px-4 py-6">
-      <div className="w-full max-w-xl bg-white dark:bg-[var(--card-bg)] rounded-2xl border border-slate-200 dark:border-[var(--border-color)] p-6 space-y-5">
-        <div>
-          <h1 className="text-xl font-semibold">Invest in Mutual Fund</h1>
+    // In the fund page's pop-up (setBuyModal) the pop-up is the card: no full-screen backdrop,
+    // no second border, tighter spacing on a phone.
+    <div className={setBuyModal ? "" : "min-h-screen rounded-2xl bg-slate-100 dark:bg-[var(--app-bg)] flex justify-center px-4 py-6"}>
+      <div className={setBuyModal ? "w-full p-3 sm:p-4 space-y-4" : "w-full max-w-xl bg-white dark:bg-[var(--card-bg)] rounded-2xl border border-slate-200 dark:border-[var(--border-color)] p-6 space-y-5"}>
+        <div className={setBuyModal ? "pr-10" : ""}>
+          <h1 className="text-lg sm:text-xl font-semibold">Invest in Mutual Fund</h1>
           <p className="text-sm text-slate-500 mt-1">{name}</p>
           <p className="text-xs text-slate-400 mt-1">{fundsList.subType || fundsList.category}</p>
         </div>

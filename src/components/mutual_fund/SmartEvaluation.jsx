@@ -23,41 +23,47 @@ const PAGE = 5;
 const subCategoryOf = (subType = "") =>
   (String(subType).split(" • ")[1] || "").replace(/\s+(fund|scheme)s?$/i, "").trim();
 
-/** Horizontal bars of 3Y annualised return; handles negative returns with a zero line. */
+/** Horizontal bars of 3Y annualised return; handles negative returns with a zero line.
+ *  Plain HTML bars (no chart library), so they fill the card at any width. */
 function ReturnsChart({ fund }) {
   const rows = [
-    { label: "This fund", v: fund?.returns?.["3Y"], fill: "fill-emerald-500" },
-    { label: fund?.benchmarkReturns?.name ? `Benchmark: ${fund.benchmarkReturns.name}` : "", v: fund?.benchmarkReturns?.["3Y"], fill: "fill-slate-500" },
-    ...(fund?.topPeers || []).map((p) => ({ label: titleCase(p.name), v: p.returns?.["3Y"], fill: "fill-sky-500" })),
-    { label: "Category average", v: fund?.categoryAvg?.["3Y"], fill: "fill-amber-500" },
+    { label: "This fund", v: fund?.returns?.["3Y"], bar: "bg-emerald-500", own: true },
+    { label: fund?.benchmarkReturns?.name ? `Benchmark: ${fund.benchmarkReturns.name}` : "", v: fund?.benchmarkReturns?.["3Y"], bar: "bg-slate-500" },
+    ...(fund?.topPeers || []).map((p) => ({ label: titleCase(p.name), v: p.returns?.["3Y"], bar: "bg-sky-500" })),
+    { label: "Category average", v: fund?.categoryAvg?.["3Y"], bar: "bg-amber-500" },
   ].filter((r) => r.label && r.v != null && Number.isFinite(Number(r.v)));
   if (rows.length < 2) return null;
   const vals = rows.map((r) => Number(r.v));
   const lo = Math.min(0, ...vals);
   const hi = Math.max(0, ...vals);
-  const LABEL = 170, BAR = 180, ROW = 26;
-  const x = (v) => LABEL + ((v - lo) / (hi - lo || 1)) * BAR;
-  const short = (s) => (s.length > 28 ? `${s.slice(0, 27)}…` : s);
+  const pct = (v) => ((v - lo) / (hi - lo || 1)) * 100;
   return (
-    <figure className="mt-4">
-      <figcaption className="text-xs text-[var(--text-secondary)] mb-1">
-        3-year return (annualised): this fund against its benchmark, top peers and category. Past performance is not a guide to future returns.
-      </figcaption>
-      <svg viewBox={`0 0 400 ${rows.length * ROW}`} className="w-full max-w-xl" role="img" aria-label={rows.map((r) => `${r.label} ${Number(r.v).toFixed(2)}%`).join(", ")}>
-        <line x1={x(0)} x2={x(0)} y1={0} y2={rows.length * ROW} className="stroke-slate-300" />
+    <figure className="min-w-0">
+      <figcaption className="text-sm font-semibold text-[var(--text-primary)]">3-year return (annualised)</figcaption>
+      <p className="text-xs text-[var(--text-secondary)] mt-0.5">This fund against its benchmark, top peers and category average.</p>
+      <ul className="mt-4 space-y-3">
         {rows.map((r, i) => {
           const v = Number(r.v);
-          const y = i * ROW;
           return (
-            <g key={`${r.label}-${i}`}>
-              <title>{`${r.label}: ${v.toFixed(2)}%`}</title>
-              <text x={0} y={y + 17} fontSize="11" fill="currentColor" className="text-[var(--text-secondary)]">{short(r.label)}</text>
-              <rect x={Math.min(x(0), x(v))} y={y + 6} width={Math.max(1, Math.abs(x(v) - x(0)))} height={14} rx={2} className={r.fill} />
-              <text x={Math.max(x(0), x(v)) + 4} y={y + 17} fontSize="11" fill="currentColor" className="text-[var(--text-primary)]">{`${v.toFixed(1)}%`}</text>
-            </g>
+            <li key={`${r.label}-${i}`} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3.5rem] sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_4rem] items-center gap-3 text-sm">
+              <span className={`truncate ${r.own ? "font-semibold text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`} title={r.label}>
+                {r.label}
+              </span>
+              <span className="relative h-2.5 rounded-full bg-slate-200/70 dark:bg-white/10">
+                {lo < 0 && <span className="absolute inset-y-[-3px] w-px bg-slate-400" style={{ left: `${pct(0)}%` }} />}
+                <span
+                  className={`absolute inset-y-0 rounded-full ${r.bar}`}
+                  style={{ left: `${pct(Math.min(0, v))}%`, width: `${Math.max(0.5, Math.abs(pct(v) - pct(0)))}%` }}
+                />
+              </span>
+              <span className={`text-right tabular-nums font-semibold ${v < 0 ? "text-red-600 dark:text-red-400" : "text-[var(--text-primary)]"}`}>
+                {`${v.toFixed(1)}%`}
+              </span>
+            </li>
           );
         })}
-      </svg>
+      </ul>
+      <p className="text-[11px] text-[var(--text-secondary)] mt-4">Past performance is not a guide to future returns.</p>
     </figure>
   );
 }
@@ -103,33 +109,42 @@ export default function SmartEvaluation({ fund }) {
   const btn = "px-4 py-2 rounded-lg text-sm font-medium transition";
   return (
     <>
-      {/* D10 — the declared profile, with the way to change it. */}
-      <p className="text-sm text-[var(--text-secondary)] mb-3">
-        {!token ? (
-          <>
-            <Link to="/login" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Sign in</Link> to see this fund against your risk profile.
-          </>
-        ) : profile ? (
-          <>
-            Your risk profile: <span className="font-semibold text-[var(--text-primary)]">{profile}</span>{" "}
-            <Link to="/risk" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Update</Link>
-          </>
-        ) : (
-          <>
-            No risk profile yet.{" "}
-            <Link to="/risk" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Take the risk assessment</Link>
-          </>
-        )}
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={findSimilar} className={`${btn} border border-[var(--border-color)] text-[var(--text-primary)] hover:border-emerald-500`}>
-          Find Similar &amp; Compare
-        </button>
-        <button type="button" onClick={pickSuitable} disabled={checking} className={`${btn} bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-60`}>
-          {checking ? "Checking…" : "Pick Suitable for Me"}
-        </button>
+      {/* Client 2026-12-08 — an action panel (profile + the two checks) beside a full-width
+          chart, instead of a small chart floating in an empty card. */}
+      <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--white-5)] p-4 space-y-4">
+          {/* D10 — the declared profile, with the way to change it. */}
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-[var(--text-secondary)] mb-1">Your risk profile</p>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {!token ? (
+                <>
+                  <Link to="/login" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Sign in</Link> to see this fund against your risk profile.
+                </>
+              ) : profile ? (
+                <>
+                  <span className="text-base font-semibold text-[var(--text-primary)]">{profile}</span>{" "}
+                  <Link to="/risk" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Update</Link>
+                </>
+              ) : (
+                <>
+                  No risk profile yet.{" "}
+                  <Link to="/risk" className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline">Take the risk assessment</Link>
+                </>
+              )}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <button type="button" onClick={pickSuitable} disabled={checking} className={`${btn} w-full bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-60`}>
+              {checking ? "Checking…" : "Pick Suitable for Me"}
+            </button>
+            <button type="button" onClick={findSimilar} className={`${btn} w-full border border-[var(--border-color)] text-[var(--text-primary)] hover:border-emerald-500`}>
+              Find Similar &amp; Compare
+            </button>
+          </div>
+        </div>
+        <ReturnsChart fund={fund} />
       </div>
-      <ReturnsChart fund={fund} />
 
       {mismatch && (
         <div className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Suitability">
