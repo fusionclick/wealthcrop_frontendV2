@@ -6,8 +6,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import Footer from "./components/Footer";
-import CompactFooter from "./components/CompactFooter";
-import DistributorIdentity from "./components/DistributorIdentity";
+import CompactFooter, { FooterLines } from "./components/CompactFooter";
 import { goToAppHost } from "./utils/appHost";
 import WebsiteAccessGate from "./components/WebsiteAccessGate";
 import MutualFundCarousel from "./carousel/MutualFundCarousel";
@@ -719,7 +718,9 @@ useEffect(() => {
           marketing pages live on their own host, QA I76) and, per report p.35, on the phone's
           home page. */}
       {appEntry ? null : CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p)) ? (
-        <DistributorIdentity className="px-4 pb-6 text-center" />
+        <footer className="flex flex-col gap-2 px-4 pb-6 text-center text-xs leading-relaxed text-slate-600 dark:text-gray-400">
+          <FooterLines />
+        </footer>
       ) : token || (!isLg && showsTicker(pathname)) ? (
         <CompactFooter />
       ) : (

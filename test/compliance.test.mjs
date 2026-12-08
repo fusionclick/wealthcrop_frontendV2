@@ -95,7 +95,9 @@ test("§1.B: the footer's 'commission' opens the site's own commission page", ()
 
 test("§1.A: the identity line appears on onboarding screens too, not only under the footer", () => {
   const app = readCode("../src/App.jsx");
-  assert.match(app, /DistributorIdentity/, "onboarding routes drop the footer and get no identity line");
+  // Client 2026-12-08: onboarding gets the app sign-in footer, whose first line is the identity.
+  assert.match(app, /CHROME_FREE_ROUTES\.some[\s\S]{0,300}<FooterLines \/>/, "onboarding routes drop the footer and get no identity line");
+  assert.match(readCode("../src/components/CompactFooter.jsx"), /<DistributorIdentity short \/>/);
 });
 
 test("§2: no EUIN, ARN or bank fixture is left anywhere in the bundle", () => {
