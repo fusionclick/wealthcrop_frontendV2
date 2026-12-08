@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
-  ArrowRight,
   TrendingUp,
   Layers,
   CandlestickChart,
@@ -10,10 +9,9 @@ import {
   Percent,
   PieChart,
 } from "lucide-react";
-import stockMenu from "../../assets/menu/stockMenu.svg";
 
 import MenuItem from "./MenuItem";
-import { MenuDisclaimer } from "./MenuItem";
+import { MenuDisclaimer, MenuIntro, MENU_PANEL } from "./MenuItem";
 import { useGatedNavigate } from "./GatedTeaser";
 import KotakNeoButton from "../KotakNeoButton";
 
@@ -63,49 +61,17 @@ const StocksMenu = ({ token }) => {
 
       {/* MEGA MENU */}
       {openMenu && !token && (
-        <div
-          className="
-            fixed left-0 right-0 top-full z-50
-            bg-white dark:bg-gray-900
-            shadow-md dark:shadow-white/5
-            border-t border-gray-200 dark:border-white/10
-          "
-        >
-          <div className="max-w-[1280px] mx-auto px-10 py-8">
-            <div className="grid grid-cols-[320px_1fr] gap-12">
+        <div className={MENU_PANEL}>
+          <div className="max-w-[1280px] mx-auto px-10 py-6">
+            <div className="grid grid-cols-[260px_1fr] gap-10">
 
-              {/* ========= LEFT INFO PANEL ========= */}
-              <div className="pr-8 border-r border-slate-300 dark:border-white/10">
-                <div className="w-58 h-28 mb-4 rounded-xl flex items-center justify-center overflow-hidden">
-                  <img
-                    src={stockMenu}
-                    alt="Stock menu"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-
-                <h2 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-2">
-                  Stocks &amp; ETFs
-                </h2>
-
-                <p className="text-sm leading-relaxed mb-4 text-slate-600 dark:text-gray-400">
-                  Prices, charts and watchlists for stocks, ETFs and IPOs.
-                </p>
-
-                <button
-                  onClick={() => navigate("/user/stocks")}
-                  className="
-                    inline-flex items-center gap-1 mt-2
-                    px-4 py-1.5 rounded-full
-                    bg-gray-200 dark:bg-white/10
-                    text-blue-900 dark:text-gray-200
-                    text-sm font-medium
-                    hover:bg-gray-300 dark:hover:bg-white/15
-                  "
-                >
-                  Explore Stocks <ArrowRight size={14} />
-                </button>
-              </div>
+              <MenuIntro
+                icon={CandlestickChart}
+                title="Stocks & ETFs"
+                text="Prices, charts and watchlists for stocks, ETFs and IPOs."
+                cta="Explore Stocks"
+                onClick={() => navigate("/user/stocks")}
+              />
 
               {/* ========= RIGHT MENU GRID ========= */}
               <div className="grid grid-cols-3 gap-10 text-sm">
@@ -191,7 +157,7 @@ const StocksMenu = ({ token }) => {
             {/* Client report N12 — the Authorised Person strip, "Equity & Markets" in the client's
                 words. ponytail: INZ000200137 is Kotak Securities' own SEBI registration, quoted
                 from the client's brief; move it to /disclaimers if it ever needs to vary. */}
-            <div className="mt-6 flex items-center gap-4 rounded-lg px-4 py-3 bg-emerald-50 dark:bg-emerald-500/10">
+            <div className="mt-5 flex items-center gap-4 rounded-lg px-4 py-3 bg-emerald-50 dark:bg-emerald-500/10">
               <div className="text-sm">
                 <p className="font-semibold text-blue-950 dark:text-gray-100">Equity &amp; Markets via Kotak Neo</p>
                 <p className="text-xs text-slate-600 dark:text-gray-400">

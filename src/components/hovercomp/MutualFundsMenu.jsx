@@ -19,12 +19,12 @@ import {
   Banknote,
   Receipt,
   Layers,
+  Coins,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import mfMenuImg from "../../assets/menu/fundMenu.svg";
 
 import MenuItem from "./MenuItem";
-import { MenuDisclaimer, MF_RISK_LINE } from "./MenuItem";
+import { MenuDisclaimer, MenuIntro, MENU_PANEL, MF_RISK_LINE } from "./MenuItem";
 import { useGatedNavigate } from "./GatedTeaser";
 import { MF_EXPLORE_PATH } from "../../utils/nodeApi";
 import { MF_CATEGORY_MENU } from "../../utils/mfCollections";
@@ -51,12 +51,6 @@ const CALCULATORS = { icon: Calculator, title: "All calculators", desc: "SIP, lu
 // Client report N15 — the compare page's pairwise "Portfolio overlap" is the scheme overlap check.
 const OVERLAP = { icon: Layers, title: "Scheme Overlap Checker", desc: "Identify duplicate stock holdings in funds.", to: "/mutual_fund/compare" };
 
-const panel = `
-  fixed left-0 right-0 top-full z-50 max-h-[80vh] overflow-y-auto
-  bg-white dark:bg-gray-900
-  shadow-md dark:shadow-white/5
-  border-t border-gray-200 dark:border-white/10
-`;
 const column = "space-y-3 pr-6 border-r border-slate-300 dark:border-white/10";
 const heading = "font-semibold text-blue-950 dark:text-gray-100";
 
@@ -70,13 +64,13 @@ const categories = (navigate) => (
       <div key={group.id}>
         <h3 className={heading}>{group.name}</h3>
         <p className="text-[11px] text-slate-500 dark:text-gray-400 mb-1.5">{group.subtext}</p>
-        <ul className="space-y-1">
+        <ul className="space-y-0.5">
           {group.items.map((it) => (
             <li key={it.slug}>
               <button
                 type="button"
                 onClick={() => navigate(`/mutual_fund/collections/${it.slug}`)}
-                className="w-full text-left rounded-md px-1.5 py-1 hover:bg-blue-50/70 dark:hover:bg-[var(--white-5)]"
+                className="w-full text-left rounded-md px-1.5 py-0.5 hover:bg-blue-50/70 dark:hover:bg-[var(--white-5)]"
               >
                 <span className="text-[13px] font-medium text-blue-950 dark:text-gray-100">{it.name}</span>
                 {it.badge && (
@@ -96,11 +90,11 @@ const categories = (navigate) => (
 
 // Client: "suitable category of schemes based on your risk profile". Worded as a
 // suitability check, not a recommendation — a distributor may not advise.
-const riskStrip = (navigate) => (
+const riskStrip = (navigate, className = "mt-6") => (
   <button
     type="button"
     onClick={() => navigate("/risk")}
-    className="mt-6 w-full flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm text-left bg-blue-50 dark:bg-white/5 text-blue-900 dark:text-gray-200 hover:bg-blue-100 dark:hover:bg-white/10"
+    className={`${className} w-full flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm text-left bg-blue-50 dark:bg-white/5 text-blue-900 dark:text-gray-200 hover:bg-blue-100 dark:hover:bg-white/10`}
   >
     <ShieldCheck size={16} className="text-blue-700 dark:text-blue-400 shrink-0" />
     See which scheme categories suit your risk profile
@@ -216,7 +210,7 @@ const MutualFundsMenu = ({ token }) => {
 
       {/* SIGNED-IN PANEL — portfolio first, then the shared investing / tools / categories. */}
       {openMenu && token && (
-        <div className={panel}>
+        <div className={MENU_PANEL}>
           <div className="max-w-[1280px] mx-auto px-10 py-6">
             <SignedInMfSections />
             <MenuDisclaimer>{MF_RISK_LINE}</MenuDisclaimer>
@@ -226,31 +220,16 @@ const MutualFundsMenu = ({ token }) => {
 
       {/* MEGA MENU */}
       {openMenu && !token && (
-        <div className={panel}>
+        <div className={MENU_PANEL}>
           <div className="max-w-[1280px] mx-auto px-10 py-6">
             <div className="grid grid-cols-[240px_220px_220px_1fr] gap-8 text-sm">
-              {/* ===== LEFT INFO PANEL ===== */}
-              <div className="pr-6 border-r border-slate-300 dark:border-white/10">
-                <div className="w-full h-24 mb-3 rounded-xl overflow-hidden">
-                  <img src={mfMenuImg} alt="Mutual Funds" className="w-full h-full object-contain" />
-                </div>
-                <h2 className="text-lg font-semibold text-blue-950 dark:text-gray-100 mb-2">Mutual Funds</h2>
-                <p className="text-sm leading-relaxed mb-4 text-slate-600 dark:text-gray-400">
-                  Regular plans across equity, debt and hybrid categories, through an AMFI-registered distributor.
-                </p>
-                <button
-                  onClick={() => navigate("/user/mutual_fund/explore")}
-                  className="
-                    inline-flex items-center gap-1 px-4 py-1.5 rounded-full
-                    bg-gray-200 dark:bg-white/10
-                    text-blue-900 dark:text-gray-200
-                    text-sm font-medium
-                    hover:bg-gray-300 dark:hover:bg-white/15
-                  "
-                >
-                  Explore Funds <ArrowRight size={14} />
-                </button>
-              </div>
+              <MenuIntro
+                icon={Coins}
+                title="Mutual Funds"
+                text="Regular plans across equity, debt and hybrid categories, through an AMFI-registered distributor."
+                cta="Explore Funds"
+                onClick={() => navigate("/user/mutual_fund/explore")}
+              />
 
               {/* Investing */}
               <div className={column}>
@@ -286,13 +265,14 @@ const MutualFundsMenu = ({ token }) => {
 
               {categories(navigate)}
             </div>
-            {riskStrip(navigate)}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+            {riskStrip(navigate, "")}
             {/* Client report N15 — the mock-up's "Import & Audit" banner. /track is the public CAS
                 page: signed in it opens the import, otherwise it asks the visitor to register. */}
             <button
               type="button"
               onClick={() => navigate("/track")}
-              className="mt-3 w-full flex items-center gap-3 rounded-lg px-4 py-3 text-left bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/15"
+              className="w-full flex items-center gap-3 rounded-lg px-4 py-2.5 text-left bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/15"
             >
               <FileUp size={18} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
               <span className="text-sm">
@@ -305,6 +285,7 @@ const MutualFundsMenu = ({ token }) => {
                 Import External Portfolio <ArrowRight size={14} />
               </span>
             </button>
+            </div>
             <MenuDisclaimer>{MF_RISK_LINE}</MenuDisclaimer>
           </div>
         </div>

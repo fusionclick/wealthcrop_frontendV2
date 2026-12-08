@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Landmark, PiggyBank, ShieldCheck, Wallet } from "lucide-react";
+import { Landmark, PiggyBank, ShieldCheck, Umbrella, Wallet } from "lucide-react";
 
 import MenuItem from "./MenuItem";
-import { MenuDisclaimer } from "./MenuItem";
+import { MenuDisclaimer, MenuIntro, MENU_PANEL } from "./MenuItem";
 import { WEALTH_PROTECT, wealthProtectPath } from "../../utils/wealthProtect";
 
 // QA I11 — the third top-level menu, between Stocks & ETFs and Markets & Insights. Columns and
@@ -38,26 +38,20 @@ const WealthProtectMenu = ({ token }) => {
 
       {/* QA I69 — signed in, the public "coming soon" panel stays shut; the button still opens the page. */}
       {openMenu && !token && (
-        <div className="fixed left-0 right-0 top-full z-50 bg-white dark:bg-gray-900 shadow-md dark:shadow-white/5 border-t border-gray-200 dark:border-white/10">
-          <div className="max-w-[1280px] mx-auto px-10 py-8">
-            <div className="grid grid-cols-[280px_1fr] gap-10">
-              <div className="pr-8 border-r border-slate-300 dark:border-white/10">
-                <h2 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-2">Wealth &amp; Protect</h2>
-                <p className="text-sm leading-relaxed mb-4 text-slate-600 dark:text-gray-400">
-                  Expand your financial strategy beyond equities with fixed income deposits, tax-saving
-                  retirement plans, insurance cover and liquidity solutions. Coming soon.
-                </p>
-                <button
-                  onClick={() => navigate("/wealth-protect")}
-                  className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-gray-200 dark:bg-white/10 text-blue-900 dark:text-gray-200 text-sm font-medium hover:bg-gray-300 dark:hover:bg-white/15"
-                >
-                  Explore All <ArrowRight size={14} />
-                </button>
-              </div>
+        <div className={MENU_PANEL}>
+          <div className="max-w-[1280px] mx-auto px-10 py-6">
+            <div className="grid grid-cols-[260px_1fr] gap-10">
+              <MenuIntro
+                icon={Umbrella}
+                title="Wealth & Protect"
+                text="Expand your financial strategy beyond equities with fixed income deposits, tax-saving retirement plans, insurance cover and liquidity solutions. Coming soon."
+                cta="Explore All"
+                onClick={() => navigate("/wealth-protect")}
+              />
 
               <div className="grid grid-cols-4 gap-6 text-sm">
                 {WEALTH_PROTECT.map((col) => (
-                  <div key={col.id} className="space-y-3">
+                  <div key={col.id} className="space-y-3 pr-5 border-r border-slate-300 dark:border-white/10 last:border-r-0 last:pr-0">
                     <div>
                       <h3 className="font-semibold text-blue-950 dark:text-gray-100">{col.title}</h3>
                       <p className="text-[11px] text-slate-500 dark:text-gray-400">{col.subtitle}</p>

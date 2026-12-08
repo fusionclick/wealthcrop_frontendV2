@@ -4,7 +4,6 @@ import {
   Newspaper,
   HelpCircle,
   Calculator,
-  ArrowRight,
   MessagesSquare,
   Bot,
   ShieldCheck,
@@ -12,12 +11,12 @@ import {
   Video,
   ClipboardList,
   Gift,
+  Globe,
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
-import moreMenuImg from "../../assets/menu/moreMenu.svg";
 
 import MenuItem from "./MenuItem";
-import { MenuDisclaimer } from "./MenuItem";
+import { MenuDisclaimer, MenuIntro, MENU_PANEL } from "./MenuItem";
 import { useGatedNavigate } from "./GatedTeaser";
 const MoreMenu = ({ token }) => {
   const [openMenu, setOpenMenu] = useState(false);
@@ -48,58 +47,25 @@ const MoreMenu = ({ token }) => {
 
       {/* MEGA MENU */}
       {openMenu && !token && (
-        <div
-          className="
-            fixed left-0 right-0 top-full z-50
-            bg-white dark:bg-gray-900
-            shadow-md dark:shadow-white/5
-            border-t border-gray-200 dark:border-white/10
-          "
-        >
-          <div className="max-w-[1280px] mx-auto px-10 py-8">
+        <div className={MENU_PANEL}>
+          <div className="max-w-[1280px] mx-auto px-10 py-6">
 
             {/* ================= ONE ROW LAYOUT ================= */}
-            <div className="grid grid-cols-[320px_1fr] gap-12">
+            <div className="grid grid-cols-[260px_1fr] gap-10">
 
-              {/* ========= LEFT INFO PANEL ========= */}
-              <div className="pr-8 border-r border-slate-300 dark:border-white/10">
-                <div className="w-58 h-28 mb-4 rounded-xl overflow-hidden">
-                  <img
-                    src={moreMenuImg}
-                    alt="More menu"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-
-                <h2 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-2">
-                  Markets &amp; Insights
-                </h2>
-
-                <p className="text-sm leading-relaxed mb-4
-                              text-slate-600 dark:text-gray-400">
-                  Market news, analysis tools, investor education and
-                  support in one place.
-                </p>
-
-                <button
-                  onClick={() => navigate("/calculators")}
-                  className="
-                    inline-flex items-center gap-1 px-4 py-1.5 rounded-full
-                    bg-gray-200 dark:bg-white/10
-                    text-blue-900 dark:text-gray-200
-                    text-sm font-medium
-                    hover:bg-gray-300 dark:hover:bg-white/15
-                  "
-                >
-                  Explore All <ArrowRight size={14} />
-                </button>
-              </div>
+              <MenuIntro
+                icon={Globe}
+                title="Markets & Insights"
+                text="Market news, analysis tools, investor education and support in one place."
+                cta="Explore All"
+                onClick={() => navigate("/calculators")}
+              />
 
               {/* ========= RIGHT MENU GRID ========= */}
               <div className="grid grid-cols-4 gap-6 text-sm">
 
-                {/* Analysis Tools */}
-                <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
+                {/* Analysis Tools, then Market Pulse below it in the same column */}
+                <div className="space-y-3 pr-6 border-r border-slate-300 dark:border-white/10">
                   <div>
                     <h3 className="font-semibold text-blue-950 dark:text-gray-100">
                       Analysis Tools
@@ -120,11 +86,8 @@ const MoreMenu = ({ token }) => {
                     desc="Estimate capital gains tax on a sale."
                     onClick={() => navigate("/calculator/ltcg-calculator")}
                   />
-                </div>
 
-                {/* Market Pulse */}
-                <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
-                  <div>
+                  <div className="pt-2">
                     <h3 className="font-semibold text-blue-950 dark:text-gray-100">
                       Market Pulse
                     </h3>
@@ -139,14 +102,15 @@ const MoreMenu = ({ token }) => {
                   />
                 </div>
 
-                {/* Academy & Blogs */}
-                <div className="space-y-4 pr-6 border-r border-slate-300 dark:border-white/10">
-                  <div>
+                {/* Academy & Blogs — seven items, two columns wide */}
+                <div className="col-span-2 pr-6 border-r border-slate-300 dark:border-white/10">
+                  <div className="mb-3">
                     <h3 className="font-semibold text-blue-950 dark:text-gray-100">
                       Academy &amp; Blogs
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-gray-400">Education &amp; Guidance</p>
                   </div>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-3">
 
                   <MenuItem
                     icon={BookOpen}
@@ -196,10 +160,11 @@ const MoreMenu = ({ token }) => {
                     desc="Your rights and responsibilities as an investor."
                     onClick={() => navigate("/investor-charter")}
                   />
+                  </div>
                 </div>
 
                 {/* Investor Support */}
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
                     <h3 className="font-semibold text-blue-950 dark:text-gray-100">
                       Investor Support
