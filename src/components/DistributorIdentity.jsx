@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getApi } from "../api/api";
 import { nodeUrl } from "../utils/nodeApi";
 
@@ -72,14 +73,22 @@ export default function DistributorIdentity({ className = "" }) {
     return null;
   }
 
+  // ponytail: the strip drops the server text's "to us as an AMFI-registered…" tail (the line
+  // above already names us), and its last "commission" opens our own disclosure page.
+  const regular = (info.regularPlan || "").replace(/\s+to us as an AMFI-registered Mutual Fund Distributor(?=\.?$)/i, "");
+  const at = regular.lastIndexOf("commission");
+
   return (
     <div className={`text-gray-700 dark:text-gray-300 ${className}`} style={{ fontSize: 16, lineHeight: 1.5 }}>
       {/* §1.A.1 — legal entity | AMFI-registered Mutual Fund Distributor | ARN */}
       <p className="font-semibold">{info.line}</p>
-      {info.validFrom && info.validUntil ? <p>ARN validity: {info.validFrom} to {info.validUntil}</p> : null}
-      {info.address ? <p>Registered office: {info.address}</p> : null}
+      {info.validFrom && info.validUntil ? <p>validity: {info.validFrom} to {info.validUntil}</p> : null}
       {/* §1.A.2 — the Regular Plan and trail commission disclosure. */}
-      {info.regularPlan ? <p className="mt-1">{info.regularPlan}</p> : null}
+      {regular ? (
+        <p className="mt-1">
+          {at < 0 ? regular : <>{regular.slice(0, at)}<Link to="/commission-structure" className="underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">commission</Link>{regular.slice(at + "commission".length)}</>}
+        </p>
+      ) : null}
     </div>
   );
 }

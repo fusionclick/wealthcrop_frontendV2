@@ -83,6 +83,16 @@ test("§1.A: the distributor identity renders at no less than 16px, from the ser
   assert.doesNotMatch(code, /ARN-\d/, "an ARN is hardcoded in the bundle");
 });
 
+test("§1.B: the footer's 'commission' opens the site's own commission page", () => {
+  const code = readCode("../src/components/DistributorIdentity.jsx");
+  assert.match(code, /to="\/commission-structure"/, "the word commission does not link to the page");
+  assert.doesNotMatch(code, /Registered office|ARN validity/, "client 2026-12-08: no office line, label reads 'validity'");
+  const app = readCode("../src/App.jsx");
+  assert.match(app, /path="\/commission-structure" element=\{<CommissionStructure \/>\}/);
+  assert.match(app, /PUBLIC_LEGAL_ROUTES = \[[^\]]*"\/commission-structure"/, "the disclosure would sit behind the PIN lock");
+  assert.match(readCode("../src/pages/CommissionStructure.jsx"), /\/commission-structure`/, "the rows are not read from the server");
+});
+
 test("§1.A: the identity line appears on onboarding screens too, not only under the footer", () => {
   const app = readCode("../src/App.jsx");
   assert.match(app, /DistributorIdentity/, "onboarding routes drop the footer and get no identity line");

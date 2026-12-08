@@ -17,6 +17,7 @@ import Home from "./pages/Home";
 import AboutSection from "./components/home/AboutSection";
 import GrievanceRedressal from "./pages/GrievanceRedressal";
 import LegalDocument from "./pages/LegalDocument";
+import CommissionStructure from "./pages/CommissionStructure";
 import FloatingContact from "./components/FloatingContact";
 import Portfolio from "./pages/Portfolio";
 import Profile from "./pages/Profile";
@@ -114,7 +115,7 @@ import { isPinExpired } from "./utils/pinExpireChecker";
 // PIN gate sirf dashboard par lagta hai. Onboarding (signup -> verify -> KYC) ke
 // beech user ko PIN nahi poochhna — wahan uska PIN hota hi nahi.
 const PIN_FREE_ROUTES = ["/login", "/signup", "/verify-otp", "/kyc", "/reset-password"];
-const PUBLIC_LEGAL_ROUTES = ["/terms", "/privacy", "/investor-charter"];
+const PUBLIC_LEGAL_ROUTES = ["/terms", "/privacy", "/investor-charter", "/commission-structure"];
 
 // Onboarding screens ek viewport me rehni chahiye — footer/disclaimer wahan sirf
 // scroll banate hain. Wahi routes jinme PIN gate nahi lagta.
@@ -577,6 +578,7 @@ useEffect(() => {
             <Route path="/terms" element={<LegalDocument document="terms" />} />
             <Route path="/privacy" element={<LegalDocument document="privacy" />} />
             <Route path="/investor-charter" element={<LegalDocument document="investor-charter" />} />
+            <Route path="/commission-structure" element={<CommissionStructure />} />
 
             {/* §4.4 — the grievance module. Behind ProtectRoute because a complaint is filed
                 against an account: an anonymous one cannot be traced to an order, answered,
