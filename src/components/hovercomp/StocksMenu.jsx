@@ -46,7 +46,7 @@ const StocksMenu = ({ token }) => {
     >
       {/* NAV ITEM */}
       <button
-        onClick={() => navigate("/user/stocks/explore")}
+        onClick={() => token && navigate("/user/stocks/explore")}
         className={`
           h-16 px-4 font-semibold cursor-pointer transition
           ${

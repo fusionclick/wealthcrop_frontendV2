@@ -39,7 +39,7 @@ const MoreMenu = ({ token }) => {
           insurance live under Wealth & Protect instead. Only items with a page are listed.
           Client report N16 — signed in, the panel stays shut and the label opens Market News;
           the other pages are in the account drawer. */}
-      <button onClick={() => navigate("/market-news")} className="h-16 px-4 font-semibold cursor-pointer
+      <button onClick={() => token && navigate("/market-news")} className="h-16 px-4 font-semibold cursor-pointer
                          text-blue-900 dark:text-white
                          hover:text-blue-600 dark:hover:text-blue-400">
         Markets &amp; Insights

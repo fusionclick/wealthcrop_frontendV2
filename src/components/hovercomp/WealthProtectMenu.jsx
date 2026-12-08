@@ -26,7 +26,7 @@ const WealthProtectMenu = ({ token }) => {
       onMouseLeave={() => setOpenMenu(false)}
     >
       <button
-        onClick={() => navigate("/wealth-protect")}
+        onClick={() => token && navigate("/wealth-protect")}
         className={`h-16 px-4 font-semibold cursor-pointer transition ${
           location.pathname === "/wealth-protect"
             ? "text-blue-600 dark:text-blue-400"
