@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Target, Plus, Pencil, Trash2, TrendingUp, Wallet, Link2 } from "lucide-react";
 import { deleteApiWithToken, getApiWithToken, postApiWithToken, putApiWithToken } from "../api/api";
 import { laravelUrl, nodeUrl, mergePortfolio, mapXspToSip, xspItems, fundSipPath } from "../utils/nodeApi";
-import { linkedValue, linksOverlap, planVsActual, splitBudget } from "../utils/goals";
+import { basketForType, goalMath, goalPath, linkedValue, linksOverlap, planVsActual, splitBudget } from "../utils/goals";
 import { toastError, toastSuccess } from "../utils/notifyCustom";
 import { titleCase } from "../utils/schemeName";
 
@@ -16,11 +16,11 @@ import { titleCase } from "../utils/schemeName";
  * The calculators already answered "how much a month?"; nothing kept the answer. A goal is
  * that calculation, saved, measured, and watched by alerts:run.
  *
- * The projection arithmetic is deliberately NOT repeated here — the server sends
- * progress_pct / projected_amount / required_monthly / advice with every goal, and the
- * alert emails are generated from those same numbers. A second copy in the browser is a
- * second answer waiting to disagree with the one that emails the investor. The same goes for
- * Audit #60's stored plan: planned_now, behind_pct and plan_curve all come from the server.
+ * The server sends progress_pct / projected_amount / required_monthly / advice with every
+ * goal, and the alert emails are generated from those same numbers. goalMath() mirrors that
+ * arithmetic only so the form and the card's monthly box answer while the investor types;
+ * saving hands the numbers back to the server. Audit #60's stored plan (planned_now,
+ * behind_pct, plan_curve) comes from the server only.
  */
 const api = (path) => `${import.meta.env.VITE_URL}${path}`;
 const money = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -34,6 +34,9 @@ const TYPES = [
   ["emergency", "Emergency fund"],
   ["custom", "Something else"],
 ];
+
+// The investor can still change it on step 2. Emergency money is today's expenses, so none.
+const TYPE_INFLATION = { education: 9, emergency: 0 };
 
 const BLANK = {
   name: "",
@@ -155,6 +158,7 @@ export default function Goals() {
   }, [budget]);
 
   const split = useMemo(() => (Number(budget) > 0 ? splitBudget(goals, budget) : null), [goals, budget]);
+  const formMath = goalMath(form);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -247,6 +251,15 @@ export default function Goals() {
     }
   };
 
+  // The card's monthly box: save the figure the investor settled on.
+  const saveMonthly = async (goal, monthly) => {
+    const res = await putApiWithToken(api(`/goals/${goal.id}`), { monthly_contribution: monthly });
+    if (res?.status) {
+      setGoals((prev) => prev.map((g) => (g.id === goal.id ? res.data : g)));
+      toastSuccess("Monthly saving updated");
+    }
+  };
+
   const remove = async (id) => {
     await deleteApiWithToken(api(`/goals/${id}`));
     setGoals((prev) => prev.filter((g) => g.id !== id));
@@ -291,7 +304,13 @@ export default function Goals() {
             </label>
             <label className="text-xs text-slate-500">
               Type
-              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={field}>
+              <select
+                value={form.type}
+                // Client 2026-12-08 (mockup) — each type starts at its own inflation, education 9%.
+                // Editing keeps the goal's stored rate: changing type is not changing the plan.
+                onChange={(e) => setForm({ ...form, type: e.target.value, ...(editingId ? {} : { inflation_pct: TYPE_INFLATION[e.target.value] ?? 6 }) })}
+                className={field}
+              >
                 {TYPES.map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>
                 ))}
@@ -338,6 +357,39 @@ export default function Goals() {
               <input type="number" step="0.5" value={form.expected_return} onChange={(e) => setForm({ ...form, expected_return: e.target.value })} className={field} />
             </label>
               </>
+            )}
+
+            {/* Client 2026-12-08 — the mockup's roadmap, live: every keystroke above redraws it. */}
+            {step > 1 && formMath && Number(form.target_amount) > 0 && (
+              <div className="md:col-span-3 space-y-2">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                  <Stat
+                    icon={<Target size={13} />}
+                    label={`Target in ${form.target_date.slice(0, 4)}${Number(form.inflation_pct) > 0 ? ` (at ${form.inflation_pct}% inflation)` : ""}`}
+                    value={money(formMath.target)}
+                  />
+                  <Stat icon={<Wallet size={13} />} label="Already saved" value={money(form.saved_amount)} />
+                  <Stat icon={<TrendingUp size={13} />} label={`Monthly SIP needed (${formMath.months} months)`} value={`${money(formMath.required)}/mo`} />
+                  <Stat
+                    icon={<TrendingUp size={13} />}
+                    label={Number(form.monthly_contribution) > 0 ? `You reach, at ${money(form.monthly_contribution)}/mo` : "You reach, at the SIP needed"}
+                    value={money(Number(form.monthly_contribution) > 0 ? formMath.projected : formMath.target)}
+                  />
+                </div>
+                <div className="rounded-lg bg-slate-50 dark:bg-white/5 p-2">
+                  <ResponsiveContainer width="100%" height={180}>
+                    <LineChart data={goalPath(form, Number(form.monthly_contribution) > 0 ? Number(form.monthly_contribution) : formMath.required, formMath.months)} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
+                      <XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="#94a3b8" />
+                      <YAxis tickFormatter={inLakh} tick={{ fontSize: 10 }} width={52} stroke="#94a3b8" />
+                      <Tooltip formatter={(v) => [money(v), "Value"]} contentStyle={{ backgroundColor: "#020617", border: "1px solid rgba(255,255,255,0.1)", color: "#e5e7eb", fontSize: 12 }} />
+                      <ReferenceLine y={formMath.target} stroke="#94a3b8" strokeDasharray="5 4" label={{ value: "Target", fontSize: 10, fill: "#94a3b8", position: "insideTopLeft" }} />
+                      <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                  <p className="text-[11px] text-slate-400 px-1">At {form.expected_return || 0}% a year assumed return.</p>
+                </div>
+              </div>
             )}
 
             <div className="md:col-span-3 flex items-center gap-2">
@@ -452,6 +504,7 @@ export default function Goals() {
                 suggested={split?.rows.find((r) => r.id === g.id)}
                 onContribute={contribute}
                 onLink={link}
+                onSaveMonthly={saveMonthly}
                 onEdit={startEdit}
                 onRemove={remove}
               />
@@ -463,9 +516,23 @@ export default function Goals() {
   );
 }
 
-function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, onContribute, onLink, onEdit, onRemove }) {
+function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, onContribute, onLink, onSaveMonthly, onEdit, onRemove }) {
   const [amount, setAmount] = useState("");
   const [picking, setPicking] = useState(null); // the links being chosen, or null
+  // The monthly box works like a calculator: type a figure and the projection follows.
+  const saved = Math.round(Number(goal.monthly_contribution || 0));
+  const [monthly, setMonthly] = useState(String(saved));
+  useEffect(() => setMonthly(String(saved)), [saved]);
+  const changed = Math.round(Number(monthly) || 0) !== saved;
+  const live = goalMath({ ...goal, monthly_contribution: monthly });
+  const projected = live ? live.projected : Number(goal.projected_amount || 0);
+  const required = live ? live.required : Number(goal.required_monthly || 0);
+  const target = live ? live.target : Number(goal.target_future || goal.target_amount || 0);
+  const advice = !changed
+    ? goal.advice
+    : projected >= target
+    ? `On track at ${money(monthly)} a month.`
+    : `Short by ${money(target - projected)} at ${money(monthly)} a month — ${money(required)} a month would close it.`;
   const pct = Number(goal.progress_pct || 0);
   const links = goal.links || [];
   const linked = links.length > 0;
@@ -476,7 +543,7 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
   // SIP has to rise, and offer the one click that does it: a SIP (top-up / step-up) on the
   // goal's own linked scheme, pre-filled with the gap, through the normal BSE SIP flow.
   // Client G2 — Goal::shortfallMonthly() mirrors this for the alert email; change both together.
-  const shortfall = goal.status === "achieved" ? 0 : Math.max(0, Math.round(Number(goal.required_monthly || 0) - Number(goal.monthly_contribution || 0)));
+  const shortfall = goal.status === "achieved" ? 0 : Math.max(0, Math.round(required - (Number(monthly) || 0)));
   const stepUp = () => {
     const code = links[0]?.scheme_bse_code;
     navigate(`${code ? fundSipPath("", code) : "/mutual_fund/sip-setup"}?amount=${shortfall}`);
@@ -492,7 +559,9 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
       return "";
     }
   });
-  const chosenBasket = baskets.find((b) => String(b.id) === String(basketId)) || baskets[0];
+  // A basket the investor picked wins; otherwise the one that suits the goal's type, so an
+  // Education goal no longer opens on the first basket in the list (Retirement Fund).
+  const chosenBasket = baskets.find((b) => String(b.id) === String(basketId)) || basketForType(goal.type, baskets) || baskets[0];
   const pickBasket = (id) => {
     setBasketId(id);
     try {
@@ -501,7 +570,7 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
       /* private mode: not remembered */
     }
   };
-  const monthlyNeed = Math.round(Number(goal.required_monthly || 0));
+  const monthlyNeed = Math.round(required);
   const investBasket = () => navigate(`/invest/${chosenBasket.id}${monthlyNeed > 0 ? `?amount=${monthlyNeed}` : ""}`);
 
   // What can be linked: every holding (scheme + folio) and every active SIP (its scheme).
@@ -614,12 +683,42 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
       )}
 
       <div className="mt-3 grid sm:grid-cols-3 gap-2 text-xs">
-        <Stat icon={<TrendingUp size={13} />} label="Projected at target date" value={money(goal.projected_amount)} />
-        <Stat icon={<Wallet size={13} />} label="Saving now" value={`${money(goal.monthly_contribution)}/mo`} />
-        <Stat icon={<Target size={13} />} label="Needed to land on target" value={`${money(goal.required_monthly)}/mo`} />
+        <Stat icon={<TrendingUp size={13} />} label="Projected at target date" value={money(projected)} />
+        <div className="rounded-lg bg-slate-50 dark:bg-white/5 px-3 py-2">
+          <label className="flex items-center gap-1 text-[11px] text-slate-400">
+            <Wallet size={13} /> Saving each month
+          </label>
+          <div className="flex items-center gap-1">
+            <span className="font-semibold text-slate-900 dark:text-white">₹</span>
+            <input
+              type="number"
+              min="0"
+              step="500"
+              value={monthly}
+              onChange={(e) => setMonthly(e.target.value)}
+              aria-label={`Monthly saving for ${goal.name}`}
+              className="w-full min-w-0 bg-transparent font-semibold text-slate-900 dark:text-white border-b border-dashed border-slate-300 dark:border-[var(--border-color)] focus:outline-none focus:border-blue-600"
+            />
+            <span className="text-slate-400">/mo</span>
+          </div>
+        </div>
+        <Stat icon={<Target size={13} />} label="Needed to land on target" value={`${money(required)}/mo`} />
       </div>
 
-      <p className="mt-2 text-xs text-slate-600 dark:text-[#94a3b8]">{goal.advice}</p>
+      <p className="mt-2 text-xs text-slate-600 dark:text-[#94a3b8]">
+        {advice}
+        {changed && (
+          <>
+            {" "}
+            <button type="button" onClick={() => onSaveMonthly(goal, Math.round(Number(monthly) || 0))} className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+              Save {money(monthly)}/mo
+            </button>{" "}
+            <button type="button" onClick={() => setMonthly(String(saved))} className="text-slate-400 hover:underline">
+              Reset
+            </button>
+          </>
+        )}
+      </p>
       {suggested && (
         <p className="mt-1 text-xs text-slate-600 dark:text-[#94a3b8]">
           From your monthly budget: <b>{money(suggested.suggested)}/mo</b> as a SIP{suggested.short > 0 ? ` (${money(suggested.short)} short of what it needs)` : ""}.

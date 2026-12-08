@@ -140,3 +140,44 @@ test("goal form is a 3-step wizard: each step checks its own fields, Save only o
   // Closing or editing starts again at step 1.
   assert.equal((g.match(/setStep\(1\);/g) || []).length, 2);
 });
+
+// Client 2026-12-08 — the card recalculates while the investor types, so goalMath() must give
+// Goal.php's answer. These are the live server's numbers for a real goal (₹25,000 at 4%
+// inflation by Oct 2030, ₹1,500/mo at 8%): projected ₹80,439, needed ₹542/mo, 46 months.
+test("goalMath gives the server's projection and monthly need", async () => {
+  const { goalMath } = await import("../src/utils/goals.js");
+  const g = { target_amount: 25000, target_date: "2030-10-10", inflation_pct: 4, saved_amount: 0, monthly_contribution: 1500, expected_return: 8 };
+  const x = goalMath(g, new Date(2026, 11, 8));
+  assert.equal(x.months, 46);
+  assert.equal(Math.round(x.projected), 80439);
+  assert.equal(Math.round(x.required), 542);
+
+  // No return: plain sums. Past the date: what is missing, now.
+  const flat = goalMath({ ...g, expected_return: 0, inflation_pct: 0 }, new Date(2026, 11, 8));
+  assert.equal(flat.projected, 1500 * 46);
+  assert.equal(Math.round(flat.required), Math.round(25000 / 46));
+  assert.deepEqual(goalMath({ ...g, target_date: "2020-01-01", saved_amount: 5000, inflation_pct: 0 }), { months: 0, target: 25000, projected: 5000, required: 20000 });
+  assert.equal(goalMath({ ...g, target_date: "" }), null);
+});
+
+// Client 2026-12-08 — an Education goal opened on "Retirement Fund", the first basket in the list.
+test("a goal's basket defaults to the one that suits its type", async () => {
+  const { basketForType } = await import("../src/utils/goals.js");
+  const baskets = [{ id: 1, name: "Retirement Fund" }, { id: 2, name: "Child Education" }];
+  assert.equal(basketForType("education", baskets).id, 2);
+  assert.equal(basketForType("retirement", baskets).id, 1);
+  assert.equal(basketForType("custom", baskets), undefined);
+  assert.match(read("src/pages/Goals.jsx"), /basketForType\(goal\.type, baskets\) \|\| baskets\[0\]/);
+});
+
+// Client 2026-12-08 — the wizard's live trajectory ends where goalMath says the plan lands.
+test("goalPath runs year by year and ends on the projection", async () => {
+  const { goalMath, goalPath } = await import("../src/utils/goals.js");
+  const g = { target_amount: 25000, target_date: "2030-10-10", inflation_pct: 4, saved_amount: 1000, monthly_contribution: 1500, expected_return: 8 };
+  const x = goalMath(g, new Date(2026, 11, 8));
+  const path = goalPath(g, 1500, x.months);
+  assert.deepEqual(path.map((p) => p.label), ["Year 0", "Year 1", "Year 2", "Year 3", "46 mo"]);
+  assert.equal(path[0].value, 1000);
+  assert.equal(path.at(-1).value, Math.round(x.projected));
+  assert.match(read("src/pages/Goals.jsx"), /TYPE_INFLATION = \{ education: 9/);
+});

@@ -89,3 +89,53 @@ export function planVsActual(planCurve = [], history = []) {
   }
   return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
+
+/**
+ * Goal.php's calculator (monthsLeft, targetFuture, projectedAmount, requiredMonthly), so the
+ * card and the form answer while the investor types, like the calculators do.
+ * ponytail: a copy of Goal.php — change both together. The server's numbers still drive the
+ * alert emails, and they replace these the moment the goal is saved.
+ */
+export function goalMath(g, now = new Date()) {
+  const [y, m, d] = String(g?.target_date || "").slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = (new Date(y, m - 1, d) - today) / 86400000;
+  const months = Math.max(0, Math.round(days / 30.4375));
+  const saved = Number(g.saved_amount) || 0;
+  const monthly = Number(g.monthly_contribution) || 0;
+  const rate = (Number(g.expected_return) || 0) / 1200;
+  const inflation = Number(g.inflation_pct) || 0;
+  const target = (Number(g.target_amount) || 0) * (inflation > 0 ? (1 + inflation / 100) ** Math.max(0, days / 365.25) : 1);
+
+  if (months === 0) return { months, target, projected: saved, required: Math.max(0, target - saved) };
+
+  const growth = (1 + rate) ** months;
+  const annuity = rate > 0 ? (growth - 1) / rate : months;
+  const gap = target - saved * growth;
+  return { months, target, projected: saved * growth + monthly * annuity, required: gap > 0 ? gap / annuity : 0 };
+}
+
+// The curated basket that suits a goal type, matched on the basket's name.
+const TYPE_BASKET = {
+  retirement: /retire|pension/i,
+  education: /educat|child|school|college/i,
+  vacation: /vacation|travel|holiday/i,
+  purchase: /house|home|car|purchase/i,
+  emergency: /emergenc|liquid/i,
+};
+export const basketForType = (type, baskets = []) => baskets.find((b) => TYPE_BASKET[type]?.test(b.name || ""));
+
+/** Year-by-year value of savings plus a monthly SIP, for the goal wizard's trajectory chart. */
+export function goalPath(g, sip, months) {
+  const rate = (Number(g.expected_return) || 0) / 1200;
+  const saved = Number(g.saved_amount) || 0;
+  const at = (k) => {
+    const growth = (1 + rate) ** k;
+    return Math.round(saved * growth + sip * (rate > 0 ? (growth - 1) / rate : k));
+  };
+  const points = [];
+  for (let k = 0; k < months; k += 12) points.push({ label: `Year ${k / 12}`, value: at(k) });
+  points.push({ label: months % 12 ? `${months} mo` : `Year ${months / 12}`, value: at(months) });
+  return points;
+}
