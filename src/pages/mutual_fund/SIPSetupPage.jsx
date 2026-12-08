@@ -415,7 +415,7 @@ const SIPSetupPage = () => {
                     onClick={() => setEndOn(true)}
                     className="w-full border border-dashed rounded-lg px-3 py-2 text-sm font-medium text-green-600 dark:text-green-400 dark:border-[var(--border-color)] hover:border-green-600"
                   >
-                    + Set end date
+                    Until Cancel
                   </button>
                   <p className="text-xs text-gray-400 mt-1">Optional. Runs until you stop it.</p>
                 </>

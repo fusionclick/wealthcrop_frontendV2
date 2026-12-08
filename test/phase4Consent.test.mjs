@@ -48,3 +48,8 @@ test("I41: the ELSS line appears only when an ELSS scheme is in the order", () =
   for (const name of ["Axis ELSS Tax Saver Fund - Regular Growth", "SBI Long Term Equity Fund", "Mirae Asset Tax Saver Fund"]) assert.ok(elss.test(name), name);
   for (const name of ["Parag Parikh Flexi Cap Fund", "HDFC Liquid Fund"]) assert.ok(!elss.test(name), name);
 });
+
+test("client 2026-12-08: the SIP screen carries the client's own consent sentence", () => {
+  assert.ok(consent.includes('"I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above."'));
+  assert.match(consent, /if \(orderType === "sip"\) return SIP_CONSENT;/, "every other order keeps the built sentence");
+});

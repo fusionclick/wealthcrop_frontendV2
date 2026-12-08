@@ -180,8 +180,12 @@ const ORDER_LABEL = {
   redeem: "redemption", sip_modify: "SIP change", sip_cancel: "SIP cancellation", spread: "spread investment", purchase: "lumpsum investment",
 };
 
+export const SIP_CONSENT = "I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above.";
+
 /** QA I40 — the one consent sentence, built from the order type, single/basket, and the schemes' risk. */
 export function masterConsent(orderType, schemes = []) {
+  // Client 2026-12-08 — the SIP screen's own wording (the riskometer is in its header).
+  if (orderType === "sip") return SIP_CONSENT;
   const funds = schemes.filter((s) => s && (s.name || s.scheme_name || s.code));
   const what = ORDER_LABEL[orderType] || "order";
   const order = funds.length > 1 ? `basket ${what} across ${funds.length} schemes` : what;
