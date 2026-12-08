@@ -47,13 +47,15 @@ test("ticket 1: the investor-facing identifier is the ISIN, never the BSE code",
   // the LABEL, not on the variable.
   for (const file of [
     "../src/pages/mutual_fund/FundDetails.jsx",
-    "../src/pages/mutual_fund/SIPSetupPage.jsx",
+    // Client 2026-12-08 — the SIP and lumpsum screens print it through the shared header.
+    "../src/components/mutual_fund/OrderHeader.jsx",
     "../src/components/mutual_fund/HoldingSheet.jsx",
   ]) {
     const code = readCode(file);
     assert.equal(/["'>]Scheme code/.test(code), false, `${file} still labels something "Scheme code"`);
     assert.ok(/ISIN/.test(code), `${file} should show the ISIN instead`);
   }
+  assert.ok(/<OrderHeader /.test(readCode("../src/pages/mutual_fund/SIPSetupPage.jsx")), "the SIP screen shows the ISIN through OrderHeader");
 });
 
 test("ticket 1: percentages say p.a. only when they are annualised", () => {

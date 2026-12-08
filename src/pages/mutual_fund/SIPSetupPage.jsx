@@ -12,6 +12,7 @@ import EnachAuthorization from "../../components/mutual_fund/EnachAuthorization"
 import SipCalendar from "../../components/sip/SipCalendar";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import Combo from "../../components/ui/Combo";
+import OrderHeader from "../../components/mutual_fund/OrderHeader";
 
 // The ceiling the server enforces (MANDATE_MAX_LIMIT). Shown, not chosen: the screen must
 // display the same number the backend will accept, or the investor authorises one thing and
@@ -300,28 +301,9 @@ const SIPSetupPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[var(--app-bg)] flex justify-center items-start p-6">
       <div className="w-full max-w-lg bg-white dark:bg-[var(--card-bg)] rounded-2xl shadow-lg p-8 space-y-6 dark:border dark:border-[var(--border-color)]">
-        {/* One line: which scheme, at what NAV. The three-row detail card that used to sit
-            under it is gone — ISIN and the minimum are a caption, not a table. */}
-        <div>
-          <div className="flex items-baseline justify-between gap-3">
-            <h1 className="text-base font-semibold text-gray-800 dark:text-[var(--text-primary)] truncate">
-              {titleCase(fund.name) || "Set Up SIP"}
-            </h1>
-            {currentNav != null && (
-              <span className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] whitespace-nowrap">
-                ₹{Number(currentNav).toFixed(4)}
-                <span className="text-[11px] font-normal text-slate-400 ml-1">NAV</span>
-              </span>
-            )}
-          </div>
-          {/* ISIN, not the BSE scheme code: the code is our routing detail and still goes
-              out in the registration payload, it just is not an investor-facing id. */}
-          <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-1">
-            {[fund.scheme_isin ? `ISIN ${fund.scheme_isin}` : null, minSip > 0 ? `Min ${money(minSip)}` : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
+        {/* One line: which scheme, at what NAV; ISIN (not the BSE code, our routing detail)
+            and the minimum as a caption; the riskometer chip. Shared with lumpsum. */}
+        <OrderHeader name={fund.name} nav={currentNav} isin={fund.scheme_isin} min={minSip} risk={fund.risk} fallbackTitle="Set Up SIP" />
 
         {/* Reached without a fund — say so up front rather than after a failed submit. */}
         {pickingScheme && (

@@ -8,6 +8,7 @@ import PaymentPromptModal from "../../components/PaymentPromptModal";
 import { apiErrorMessage, nodeUrl, laravelUrl, orderErrorMessage, orderRefId, validateInvestorReady } from "../../utils/nodeApi";
 import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
+import OrderHeader from "../../components/mutual_fund/OrderHeader";
 
 const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
   const { isin, code } = useParams();
@@ -219,19 +220,9 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
     // no second border, tighter spacing on a phone.
     <div className={setBuyModal ? "" : "min-h-screen rounded-2xl bg-slate-100 dark:bg-[var(--app-bg)] flex justify-center px-4 py-6"}>
       <div className={setBuyModal ? "w-full p-3 sm:p-4 space-y-4" : "w-full max-w-xl bg-white dark:bg-[var(--card-bg)] rounded-2xl border border-slate-200 dark:border-[var(--border-color)] p-6 space-y-5"}>
+        {/* Client 2026-12-08 — the same header as the SIP screen (order-window mockup). */}
         <div className={setBuyModal ? "pr-10" : ""}>
-          <h1 className="text-lg sm:text-xl font-semibold">Invest in Mutual Fund</h1>
-          <p className="text-sm text-slate-500 mt-1">{name}</p>
-          <p className="text-xs text-slate-400 mt-1">{fundsList.subType || fundsList.category}</p>
-        </div>
-
-        <div className="flex justify-between text-sm">
-          <span>NAV</span>
-          <span className="font-medium">{nav ? `₹${nav.toFixed(2)}` : "—"}</span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span>Minimum lumpsum</span>
-          <span className="font-medium">₹{minLumpsum.toLocaleString()}</span>
+          <OrderHeader name={fundsList.name} nav={nav} isin={fundsList.scheme_isin || isin} min={minLumpsum} risk={fundsList.risk} fallbackTitle="Invest in Mutual Fund" />
         </div>
 
         <label className="block text-sm">
@@ -280,7 +271,7 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
           <button
             onClick={handleInvest}
             disabled={dematBlocked || !disc.ready}
-            className="flex-1 py-3 rounded-lg bg-emerald-600 text-white font-medium disabled:opacity-50"
+            className="flex-1 py-3 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-50 dark:bg-blue-500"
           >
             Confirm & Invest
           </button>
