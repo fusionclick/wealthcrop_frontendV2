@@ -74,8 +74,9 @@ test("#1 the fund page works from the ISIN alone and canonicalises old addresses
   for (const file of ["../src/pages/mutual_fund/ExploreMF.jsx", "../src/components/SearchPopup.jsx", "../src/pages/mutual_fund/CompareMF.jsx"]) {
     assert.match(read(file), /state: \{ code/, `${file} drops the BSE code instead of passing it in state`);
   }
-  // The comparison URL is ISIN-only too, with the codes in router state.
-  assert.match(code("../src/pages/mutual_fund/ExploreMF.jsx"), /state: \{ codes: Object\.fromEntries/);
+  // The comparison URL is ISIN-only too, with the codes in router state (Explore's compare
+  // tray was removed 2026-12-08; Smart Evaluation is what opens Compare with picks now).
+  assert.match(code("../src/components/mutual_fund/SmartEvaluation.jsx"), /state: \{ codes: Object\.fromEntries/);
   assert.match(code("../src/pages/mutual_fund/CompareMF.jsx"), /code \|\| stateCodes\?\.\[key\]/);
 });
 

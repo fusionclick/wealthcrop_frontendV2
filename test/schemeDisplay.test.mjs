@@ -159,8 +159,9 @@ test("ticket 10: the compare route is registered above the dynamic fund route", 
     compareAt < dynamicAt,
     "/mutual_fund/compare must be declared before /:isin/:code, or 'compare' is matched as an ISIN"
   );
-  // And Explore must actually link to it.
-  assert.ok(/\/mutual_fund\/compare\?funds=/.test(read("../src/pages/mutual_fund/ExploreMF.jsx")));
+  // And something must actually link to it with picks (Smart Evaluation, since Explore's
+  // compare tray was removed 2026-12-08).
+  assert.ok(/\/mutual_fund\/compare\?funds=/.test(read("../src/components/mutual_fund/SmartEvaluation.jsx")));
 });
 
 test("ticket 11: Explore asks the server to filter and rank, not just this page", () => {

@@ -18,7 +18,7 @@ import { DEFAULT_RISK_POLICY, allowedRiskLevels, canonicalRisk, serverSuitabilit
 import FaqList from "../../components/FaqList";
 import { fetchNfos, NfoCard } from "../NFO";
 import { groupNfos } from "../../utils/nfo";
-import { Rocket, X } from "lucide-react";
+import { Rocket } from "lucide-react";
 
 const PAGE_SIZE = 20;
 // Collections are quick filters on the list below (the server's `category` slug). The set
@@ -185,9 +185,6 @@ const filtersFromUrl = (params) => ({
   amc: params.get("amc") || "",
 });
 
-// How many funds can sit in the comparison tray at once. The compare endpoint loads a full
-// NAV history per fund, and more than a handful of overlapping lines is unreadable anyway.
-const MAX_COMPARE = 4;
 
 /** "Min ₹500 (platform)" — Audit #2: a minimum only the platform set says so. */
 const minLabel = (amount, source) => `Min ₹${amount}${source === "platform" ? " (platform)" : ""}`;
@@ -348,37 +345,6 @@ const ExploreMF = () => {
   // Sorting now happens server-side over the whole filtered catalogue and comes back
   // already ordered, so this page renders what it was given.
   const shown = funds;
-
-  // Comparison tray. Held here rather than in the URL because the picks are made while
-  // paging and filtering, and a page change must not drop them.
-  const [compare, setCompare] = useState([]);
-  const inCompare = useMemo(
-    () => new Set(compare.map((c) => `${c.isin}|${c.code}`)),
-    [compare]
-  );
-
-  const toggleCompare = (f) => {
-    const key = `${f.scheme_isin}|${f.scheme_bse_code}`;
-    setCompare((prev) => {
-      if (prev.some((c) => `${c.isin}|${c.code}` === key)) {
-        return prev.filter((c) => `${c.isin}|${c.code}` !== key);
-      }
-      if (prev.length >= MAX_COMPARE) {
-        toastInfo(`You can compare up to ${MAX_COMPARE} funds at a time.`);
-        return prev;
-      }
-      return [...prev, { isin: f.scheme_isin, code: f.scheme_bse_code, name: f.name }];
-    });
-  };
-
-  const openCompare = () => {
-    // Audit #1 — the ISIN alone in the address bar ("~code" only for a fund without one). The
-    // exact codes ride in router state: an IDCW payout and reinvestment option share an ISIN.
-    const ids = compare.map((c) => c.isin || `~${c.code || ""}`).join(",");
-    navigate(`/mutual_fund/compare?funds=${encodeURIComponent(ids)}`, {
-      state: { codes: Object.fromEntries(compare.filter((c) => c.isin).map((c) => [c.isin, c.code])) },
-    });
-  };
 
   const setFilter = (key, value) => {
     setPage(0);
@@ -729,27 +695,14 @@ const ExploreMF = () => {
         FundListSkeleton()
       ) : (
         <div className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] divide-y divide-slate-200 dark:divide-[var(--border-color)] overflow-hidden">
-          {/* A checkbox cannot live inside a <button> (invalid HTML, and the click would be
-              swallowed by the row), so the row is a flex container with the checkbox beside
-              a button that fills the rest of it — and the actions beside that. */}
+          {/* The row is a flex container: a button that fills it, and the actions beside that. */}
           {shown.map((fund) => {
             const key = `${fund.scheme_isin}|${fund.scheme_bse_code}`;
-            const picked = inCompare.has(key);
             return (
               <div
                 key={key}
-                className={`w-full flex flex-wrap sm:flex-nowrap items-center gap-x-3 px-4 transition ${
-                  picked ? "bg-emerald-50/60 dark:bg-emerald-500/5" : "hover:bg-slate-50 dark:hover:bg-[var(--white-5)]"
-                }`}
+                className="w-full flex flex-wrap sm:flex-nowrap items-center gap-x-3 px-4 transition hover:bg-slate-50 dark:bg-transparent dark:hover:bg-[var(--white-5)]"
               >
-                <input
-                  type="checkbox"
-                  checked={picked}
-                  onChange={() => toggleCompare(fund)}
-                  aria-label={`Add ${titleCase(fund.name)} to comparison`}
-                  title="Compare this fund"
-                  className="shrink-0 h-4 w-4 accent-emerald-600 cursor-pointer"
-                />
                 <button
                   onClick={() => openFund(fund)}
                   className="min-w-0 flex-1 text-left flex items-center gap-3 py-3"
@@ -792,11 +745,11 @@ const ExploreMF = () => {
                     SIP only where BSE says the scheme takes one, as on the fund page.
                     Compliance #31 — a Direct plan gets the reason instead of buy actions. */}
                 {isDirectPlan(fund) ? (
-                  <p className="w-full sm:w-36 pb-3 sm:py-3 pl-7 sm:pl-0 shrink-0 text-[11px] text-amber-700 dark:text-amber-400">
+                  <p className="w-full sm:w-36 pb-3 sm:py-3 shrink-0 text-[11px] text-amber-700 dark:text-amber-400">
                     {DIRECT_NOT_OFFERED}
                   </p>
                 ) : (
-                <div className="w-full sm:w-auto flex sm:flex-col gap-1.5 pb-3 sm:py-3 pl-7 sm:pl-0 shrink-0">
+                <div className="w-full sm:w-auto flex sm:flex-col gap-1.5 pb-3 sm:py-3 shrink-0">
                   {fund.txn?.lumpsum !== false && (
                     <button
                       type="button"
@@ -859,47 +812,6 @@ const ExploreMF = () => {
 
       {/* SP1 — the operational FAQs on the fund list too. */}
       <FaqList className="mt-10" />
-
-      {/* Comparison tray. Survives paging and filtering, because funds worth comparing are
-          rarely on the same page. */}
-      {compare.length > 0 && (
-        <div className="sticky bottom-4 mt-6 z-20">
-          <div className="mx-auto max-w-3xl rounded-2xl border border-emerald-300 dark:border-emerald-500/30 bg-white dark:bg-[var(--card-bg)] shadow-lg p-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-[var(--text-secondary)] px-1">
-              Comparing {compare.length}/{MAX_COMPARE}
-            </span>
-            {compare.map((c) => (
-              <button
-                key={`${c.isin}|${c.code}`}
-                type="button"
-                onClick={() => setCompare((prev) => prev.filter((x) => `${x.isin}|${x.code}` !== `${c.isin}|${c.code}`))}
-                title="Remove from comparison"
-                className="text-xs px-2 py-1 rounded-full bg-slate-100 dark:bg-[var(--white-10)] text-slate-700 dark:text-[var(--text-secondary)] max-w-[220px] truncate"
-              >
-                {titleCase(c.name)} <X className="inline-block align-[-0.15em]" size="1em" aria-hidden="true" />
-              </button>
-            ))}
-            <div className="ml-auto flex gap-2">
-              <button
-                type="button"
-                onClick={() => setCompare([])}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[var(--border-color)] text-sm"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                disabled={compare.length < 2}
-                onClick={openCompare}
-                title={compare.length < 2 ? "Pick at least two funds" : "Compare these funds"}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-medium"
-              >
-                Compare
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
