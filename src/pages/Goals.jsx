@@ -6,7 +6,7 @@ import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContai
 import { Target, Plus, Pencil, Trash2, TrendingUp, Wallet, Link2 } from "lucide-react";
 import { deleteApiWithToken, getApiWithToken, postApiWithToken, putApiWithToken } from "../api/api";
 import { laravelUrl, nodeUrl, mergePortfolio, mapXspToSip, xspItems, fundSipPath } from "../utils/nodeApi";
-import { basketForType, goalMath, goalPath, linkedValue, linksOverlap, planVsActual, splitBudget } from "../utils/goals";
+import { basketsForType, goalMath, goalPath, linkedValue, linksOverlap, planVsActual, splitBudget } from "../utils/goals";
 import { toastError, toastSuccess } from "../utils/notifyCustom";
 import { titleCase } from "../utils/schemeName";
 
@@ -559,11 +559,11 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
       return "";
     }
   });
-  // A basket the investor picked wins; otherwise the one that suits the goal's type, so an
-  // Education goal no longer opens on the first basket in the list (Retirement Fund).
-  // ponytail: no match = no pick. Defaulting to baskets[0] showed "Retirement Fund" on a
-  // Marriage goal; the investor chooses instead.
-  const chosenBasket = baskets.find((b) => String(b.id) === String(basketId)) || basketForType(goal.type, baskets) || null;
+  // Client 2026-12-08 — only the baskets of this goal's type are offered: a Marriage or
+  // Education goal never shows "Retirement Fund". No basket for the type = no basket row,
+  // until an admin creates one (Admin → Curated Baskets, Goal-Based, type word in the name).
+  const typeBaskets = basketsForType(goal.type, baskets);
+  const chosenBasket = typeBaskets.find((b) => String(b.id) === String(basketId)) || typeBaskets[0] || null;
   const pickBasket = (id) => {
     setBasketId(id);
     try {
@@ -641,18 +641,17 @@ function GoalCard({ goal, holdings, sips, baskets = [], otherLinks, suggested, o
         </div>
       )}
 
-      {goal.status !== "achieved" && baskets.length > 0 && (
+      {goal.status !== "achieved" && chosenBasket && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
           <label className="text-slate-500 dark:text-[#94a3b8]">
             Goal basket{" "}
-            <select value={chosenBasket?.id ?? ""} onChange={(e) => pickBasket(e.target.value)} className="ml-1 border border-slate-200 rounded px-1 py-0.5 bg-white dark:bg-[var(--white-10)] dark:border-[var(--border-color)] dark:text-[var(--text-primary)]">
-              {!chosenBasket && <option value="" disabled>Select a basket</option>}
-              {baskets.map((b) => (
+            <select value={chosenBasket.id} onChange={(e) => pickBasket(e.target.value)} className="ml-1 border border-slate-200 rounded px-1 py-0.5 bg-white dark:bg-[var(--white-10)] dark:border-[var(--border-color)] dark:text-[var(--text-primary)]">
+              {typeBaskets.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
           </label>
-          <button type="button" onClick={investBasket} disabled={!chosenBasket} className="font-semibold px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="button" onClick={investBasket} className="font-semibold px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white">
             Invest{monthlyNeed > 0 ? ` ${money(monthlyNeed)}` : ""}
           </button>
         </div>

@@ -161,17 +161,17 @@ test("goalMath gives the server's projection and monthly need", async () => {
 });
 
 // Client 2026-12-08 — an Education goal opened on "Retirement Fund", the first basket in the list.
-test("a goal's basket defaults to the one that suits its type", async () => {
-  const { basketForType } = await import("../src/utils/goals.js");
+test("a goal offers only the baskets of its own type", async () => {
+  const { basketsForType } = await import("../src/utils/goals.js");
   const baskets = [{ id: 1, name: "Retirement Fund" }, { id: 2, name: "Child Education" }];
-  assert.equal(basketForType("education", baskets).id, 2);
-  assert.equal(basketForType("retirement", baskets).id, 1);
-  assert.equal(basketForType("custom", baskets), undefined);
-  // No match falls back to nothing (the investor picks), never to the first basket in the list.
+  assert.deepEqual(basketsForType("education", baskets).map((b) => b.id), [2]);
+  assert.deepEqual(basketsForType("retirement", baskets).map((b) => b.id), [1]);
+  assert.deepEqual(basketsForType("custom", baskets), []);
+  // The card lists typeBaskets, never the full list, and shows no row when the type has none.
   const page = read("src/pages/Goals.jsx");
-  assert.match(page, /basketForType\(goal\.type, baskets\) \|\| null/);
-  assert.doesNotMatch(page, /\|\| baskets\[0\]/);
-  assert.match(page, /disabled=\{!chosenBasket\}/);
+  assert.match(page, /typeBaskets\.map\(/);
+  assert.doesNotMatch(page, /\bbaskets\.map\(/);
+  assert.match(page, /goal\.status !== "achieved" && chosenBasket && \(/);
 });
 
 // Client 2026-12-08 — the wizard's live trajectory ends where goalMath says the plan lands.

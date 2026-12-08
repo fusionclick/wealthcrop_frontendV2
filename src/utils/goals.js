@@ -116,7 +116,8 @@ export function goalMath(g, now = new Date()) {
   return { months, target, projected: saved * growth + monthly * annuity, required: gap > 0 ? gap / annuity : 0 };
 }
 
-// The curated basket that suits a goal type, matched on the basket's name.
+// The curated baskets that suit a goal type, matched on the basket's name. A type with no
+// basket of its own (or "Something else") gets none: never another goal's basket.
 const TYPE_BASKET = {
   retirement: /retire|pension/i,
   education: /educat|child|school|college/i,
@@ -124,7 +125,7 @@ const TYPE_BASKET = {
   purchase: /house|home|car|purchase/i,
   emergency: /emergenc|liquid/i,
 };
-export const basketForType = (type, baskets = []) => baskets.find((b) => TYPE_BASKET[type]?.test(b.name || ""));
+export const basketsForType = (type, baskets = []) => baskets.filter((b) => TYPE_BASKET[type]?.test(b.name || ""));
 
 /** Year-by-year value of savings plus a monthly SIP, for the goal wizard's trajectory chart. */
 export function goalPath(g, sip, months) {
