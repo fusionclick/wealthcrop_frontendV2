@@ -5,6 +5,8 @@ import { Target, ShieldCheck, ShoppingBasket, Wallet, LineChart, IdCard, Users, 
 import { useDistributorIdentity } from "../DistributorIdentity";
 import { MF_CATEGORY_MENU } from "../../utils/mfCollections";
 import { useAppLinks } from '../../hooks/useAppLinks';
+import { QRCodeSVG } from 'qrcode.react';
+import { FaAndroid, FaApple } from 'react-icons/fa';
 
 // Client 2026-10-09 — the homepage sections between the hero and the FAQ, in the client's
 // order: trust strip, 5-step journey, (planner), category grid, LTCG tax shield, service
@@ -247,27 +249,44 @@ export function CasBanner() {
 export function AppBanner() {
   const { appStore, playStore, androidLabel } = useAppLinks();
   const stores = [
-    ["App Store (iOS)", appStore],
-    [androidLabel, playStore],
+    ["App Store (iOS)", appStore, FaApple],
+    [androidLabel, playStore, FaAndroid],
   ].filter(([, url]) => url);
   // H15 — no store listing yet, so no banner at all (the client asked for no APK placeholder).
   if (!stores.length) return null;
+  const perks = [
+    [LineChart, "Track your portfolio"],
+    [Target, "Start SIPs & goals"],
+    [MessageSquareWarning, "Raise requests"],
+  ];
   return (
-    <section className="px-6 py-12 bg-slate-50 dark:bg-[#020617]">
-      <div className={`${card} max-w-6xl mx-auto p-8 flex flex-col md:flex-row md:items-center gap-6 justify-between`}>
-        <div className="flex items-start gap-4">
-          <Smartphone size={36} className="text-blue-800 dark:text-blue-300 shrink-0" />
-          <div>
-            <h2 className="text-2xl font-bold text-blue-950 dark:text-gray-100">Wealthcrop on your phone</h2>
-            <p className={sub}>Open Wealthcrop on your phone to invest, track and raise requests.</p>
+    <section className="px-6 py-16 bg-slate-50 dark:bg-[#020617]">
+      <div className="max-w-6xl mx-auto rounded-3xl border border-blue-100 dark:border-white/10 bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-blue-950/40 dark:via-white/5 dark:to-indigo-950/30 p-8 md:p-12 grid md:grid-cols-[1fr_auto] gap-10 items-center">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 dark:bg-blue-500/15 px-3 py-1 text-xs font-semibold text-blue-800 dark:text-blue-300">
+            <Smartphone size={14} /> Mobile app
+          </span>
+          <h2 className="mt-4 text-3xl md:text-4xl font-bold text-blue-950 dark:text-gray-100">Wealthcrop on your phone</h2>
+          <p className="mt-3 max-w-lg text-slate-600 dark:text-gray-400">Invest, track and raise requests from anywhere, in one app.</p>
+          <ul className="mt-6 flex flex-wrap gap-3">
+            {perks.map(([Icon, t]) => (
+              <li key={t} className="inline-flex items-center gap-2 rounded-lg bg-white/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-3 py-2 text-sm font-medium text-blue-950 dark:text-gray-200">
+                <Icon size={16} className="text-blue-700 dark:text-blue-300" /> {t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {stores.map(([label, url, Icon]) => (
+              <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-950 hover:bg-blue-900 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-sm font-semibold transition">
+                <Icon size={18} /> {label}
+              </a>
+            ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          {stores.map(([label, url]) => (
-            <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-lg bg-blue-950 dark:bg-blue-500 text-white text-sm font-semibold">
-              {label}
-            </a>
-          ))}
+        {/* Desktop only: a phone cannot scan its own screen. White in dark mode too, so scanners read it. */}
+        <div className="hidden md:flex flex-col items-center gap-3 no-glass rounded-2xl bg-white dark:bg-white p-5 shadow-lg border border-slate-200 dark:border-white/10">
+          <QRCodeSVG value={playStore || appStore} size={140} />
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-700">Scan to get the app</p>
         </div>
       </div>
     </section>

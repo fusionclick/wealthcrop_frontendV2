@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { FaChevronDown } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
 const faqs = [
@@ -53,131 +53,90 @@ const handleRedirect = (url)=>{
 
 
   return (
- <section
-  className="
-    py-16 px-6
-    bg-gray-50
-    dark:bg-[#020617]
-  "
->
-  <h2
-    className="
-      text-3xl font-semibold
-      lg:pl-25 text-center lg:text-left
-      text-blue-950 dark:text-gray-100
-      mb-12
-    "
-  >
-    Frequently Asked Questions
-  </h2>
+    <section className="py-20 px-6 bg-gray-50 dark:bg-[#020617]">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center">
+          <span className="inline-block rounded-full bg-blue-100 dark:bg-blue-500/15 px-3 py-1 text-xs font-semibold tracking-wide text-blue-800 dark:text-blue-300">
+            FAQ
+          </span>
+          <h2 className="mt-4 text-3xl md:text-4xl font-bold text-blue-950 dark:text-gray-100">
+            Frequently Asked Questions
+          </h2>
+          <p className="mt-3 text-slate-600 dark:text-gray-400">
+            Quick answers about investing with Wealthcrop.
+          </p>
+        </div>
 
-  <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-10">
-    {/* LEFT — FAQ LIST */}
-    <div className="lg:col-span-2 space-y-4">
-      {faqs.map((item, i) => (
-        <div
-          key={i}
-          className="
-            rounded-xl p-4
-            bg-white dark:bg-white/5
-            shadow dark:shadow-white/5
-            border border-gray-100 dark:border-white/10
-          "
-        >
-          <button
-            className="
-              w-full flex justify-between items-center text-left
-              text-blue-950 dark:text-gray-100
-              font-medium
-            "
-            onClick={() => setOpen(open === i ? null : i)}
-          >
-            {item.question}
-            {open === i ? <FaChevronUp /> : <FaChevronDown />}
-          </button>
+        <div className="mt-10 space-y-3">
+          {faqs.map((item, i) => {
+            const isOpen = open === i;
+            return (
+              <div
+                key={i}
+                className={`rounded-2xl border bg-white dark:bg-white/5 transition-colors ${
+                  isOpen ? "border-blue-300 dark:border-blue-400/40 shadow-sm" : "border-slate-200 dark:border-white/10 hover:border-blue-200 dark:hover:border-white/20"
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-blue-950 dark:text-gray-100"
+                >
+                  {item.question}
+                  <span className={`shrink-0 grid place-items-center w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 text-blue-800 dark:text-blue-300 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}>
+                    <FaChevronDown size={12} />
+                  </span>
+                </button>
+                {isOpen && (
+                  <p className="px-5 pb-5 -mt-1 text-sm leading-relaxed text-slate-600 dark:text-gray-400">
+                    {item.answer}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
 
-          {open === i && (
-            <p
-              className="
-                mt-2 pt-2
-                text-gray-600 dark:text-gray-400
-                border-t border-gray-200 dark:border-white/10
-              "
+        <div className="mt-12 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 p-8 text-center">
+          <h3 className="text-xl font-bold text-blue-950 dark:text-gray-100">Still have questions?</h3>
+          <p className="mt-2 text-sm text-slate-600 dark:text-gray-400">
+            Our support team is here to help. Reach out anytime.
+          </p>
+          <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleRedirect("/support")}
+              className="px-6 py-2.5 rounded-lg font-semibold text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
             >
-              {item.answer}
-            </p>
+              Contact Support
+            </button>
+            {/* A "Live Chat" button here only opened /support again — there was no chat behind
+                it. The WhatsApp chat box (FloatingContact) is the chat now. */}
+            <a
+              href="mailto:support@wealthcrop.in?subject=%5BOther%5D%20Help%20request"
+              onClick={() => setEmailOpen(true)}
+              className="px-6 py-2.5 rounded-lg font-semibold border border-slate-300 dark:border-white/20 dark:bg-transparent text-blue-950 dark:text-gray-100 hover:bg-slate-50 dark:hover:bg-white/10"
+            >
+              Email Support
+            </a>
+          </div>
+          {emailOpen && (
+            <div className="mt-4 text-sm text-slate-600 dark:text-gray-300" role="status">
+              <p className="break-all">support@wealthcrop.in</p>
+              <p className="mt-1">No mail app opened? Use Gmail or copy the address.</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-4">
+                <a className="text-blue-700 dark:text-blue-300 underline" href="https://mail.google.com/mail/?view=cm&fs=1&to=support%40wealthcrop.in&su=%5BOther%5D%20Help%20request" target="_blank" rel="noopener noreferrer">Open Gmail</a>
+                <button type="button" className="text-blue-700 dark:text-blue-300 underline" onClick={async () => {
+                  try { await navigator.clipboard.writeText("support@wealthcrop.in"); setCopied(true); }
+                  catch { setCopied(false); }
+                }}>{copied ? "Copied" : "Copy email"}</button>
+              </div>
+            </div>
           )}
         </div>
-      ))}
-    </div>
-
-    {/* RIGHT — SIDE INFO CARD */}
-    <div
-      className="
-        h-fit p-6 rounded-xl
-        bg-white dark:bg-white/5
-        shadow-xl dark:shadow-white/5
-        border border-gray-100 dark:border-white/10
-      "
-    >
-      <h3 className="text-xl font-semibold text-blue-950 dark:text-gray-100 mb-4">
-        Need More Help?
-      </h3>
-
-      <p className="text-gray-600 dark:text-gray-400 mb-4">
-        If your questions are not covered in the FAQ section, you can reach out
-        to our support team anytime.
-      </p>
-
-      <div className="space-y-3">
-        <button
-          onClick={() => handleRedirect("/support")}
-          className="
-            w-full py-2 rounded-lg font-medium
-            bg-blue-600 hover:bg-blue-700
-            dark:bg-blue-500 dark:hover:bg-blue-600
-            text-white
-          "
-        >
-          Contact Support
-        </button>
-
-        {/* A "Live Chat" button here only opened /support again — there was no chat behind
-            it. The WhatsApp chat box (FloatingContact) is the chat now. */}
-        <a
-          href="mailto:support@wealthcrop.in?subject=%5BOther%5D%20Help%20request"
-          onClick={() => setEmailOpen(true)}
-          className="
-            block text-center
-            w-full py-2 rounded-lg font-medium
-            bg-green-600 hover:bg-green-700
-            dark:bg-green-500 dark:hover:bg-green-600
-            text-white
-          "
-        >
-          Email Support
-        </a>
-        {emailOpen && (
-          <div className="text-sm text-slate-600 dark:text-gray-300" role="status">
-            <p className="break-all">support@wealthcrop.in</p>
-            <p className="mt-1">No mail app opened? Use Gmail or copy the address.</p>
-            <div className="mt-2 flex flex-wrap gap-4">
-              <a className="text-blue-700 dark:text-blue-300 underline" href="https://mail.google.com/mail/?view=cm&fs=1&to=support%40wealthcrop.in&su=%5BOther%5D%20Help%20request" target="_blank" rel="noopener noreferrer">Open Gmail</a>
-              <button type="button" className="text-blue-700 dark:text-blue-300 underline" onClick={async () => {
-                try { await navigator.clipboard.writeText("support@wealthcrop.in"); setCopied(true); }
-                catch { setCopied(false); }
-              }}>{copied ? "Copied" : "Copy email"}</button>
-            </div>
-          </div>
-        )}
       </div>
-
-      <hr className="my-6 border-gray-200 dark:border-white/10" />
-    </div>
-  </div>
-</section>
-
-
+    </section>
   );
 };
 
