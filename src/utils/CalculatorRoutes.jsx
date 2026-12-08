@@ -20,10 +20,12 @@ import RentCalculator from "../pages/calculators/RentCalculator";
 import EpfCalculator from "../pages/calculators/EpfCalculator";
 import EmergencyFundCalculator from "../pages/calculators/EmergencyFundCalculator";
 import GoalBasedCalculator from "../pages/calculators/GoalBasedCalculator";
+import GoalDipCalculator from "../pages/calculators/GoalDipCalculator";
 
 
 export const calculatorRoutes = [
   { path: "sip-calculator", element: <SipCalculator /> },
+  { path: "goal-dip-check", element: <GoalDipCalculator /> },
   { path: "lumpsum-calculator", element: <LumpsumCalculator /> },
   { path: "fd-calculator", element: <FDCalculator /> },
   { path: "nps-calculator", element: <NPSCalculator /> },

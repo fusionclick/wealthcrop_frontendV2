@@ -15,7 +15,8 @@ import {
   HandCoins,
   IndianRupee,
   CreditCard,
-  WalletMinimal
+  WalletMinimal,
+  TrendingDown
 } from "lucide-react";
 
 const calculators = [
@@ -29,6 +30,12 @@ const calculators = [
     name: "Goal-Based Calculator",
     path: "/calculator/goal-based-calculator",
     icon: PiggyBank,
+    bg: "from-blue-100 via-indigo-100 to-emerald-100",
+  },
+  {
+    name: "Goal & Dip Check",
+    path: "/calculator/goal-dip-check",
+    icon: TrendingDown,
     bg: "from-blue-100 via-indigo-100 to-emerald-100",
   },
   {

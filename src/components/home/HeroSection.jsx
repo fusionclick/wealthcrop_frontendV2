@@ -139,6 +139,10 @@ const HeroSection = () => {
           <p className="mt-3 text-[11px] text-slate-500 dark:text-gray-400">
             An illustration at a constant assumed return, not a promise of returns. Mutual fund investments are subject to market risks.
           </p>
+          {/* Client 2026-12-09 — every calculator, signed in or not. */}
+          <Link to="/calculators" className="mt-4 block w-full rounded-lg border border-blue-600 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-600 hover:text-white dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-500 transition">
+            See more calculators →
+          </Link>
         </div>
       </div>
     </section>
