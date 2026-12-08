@@ -9,7 +9,7 @@ import { apiErrorMessage, nodeUrl, laravelUrl, orderErrorMessage, orderRefId, va
 import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import OrderHeader from "../../components/mutual_fund/OrderHeader";
-import RiskMismatchModal, { isRiskMismatch } from "../../components/mutual_fund/RiskMismatchModal";
+import RiskMismatchModal, { isRiskMismatch, mismatchRisk } from "../../components/mutual_fund/RiskMismatchModal";
 
 const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
   const { isin, code } = useParams();
@@ -147,6 +147,14 @@ const MutualFundInvestPage = ({ fundsList: fundsProp, setBuyModal }) => {
       return;
     }
 
+    // Client 2026-12-08 — the risk popup opens before any order is sent.
+    if (!riskAck) {
+      const risk = await mismatchRisk(schemeCode);
+      if (risk !== null) {
+        setRiskPopup(risk);
+        return;
+      }
+    }
     setLoading(true);
     const memRef = generateOrderRefId();
     const payload = {

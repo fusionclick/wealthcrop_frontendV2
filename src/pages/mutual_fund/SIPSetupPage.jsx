@@ -13,7 +13,7 @@ import SipCalendar from "../../components/sip/SipCalendar";
 import { useEffectiveMinimum } from "../../hooks/usePlatformSettings";
 import Combo from "../../components/ui/Combo";
 import OrderHeader from "../../components/mutual_fund/OrderHeader";
-import RiskMismatchModal, { isRiskMismatch } from "../../components/mutual_fund/RiskMismatchModal";
+import RiskMismatchModal, { isRiskMismatch, mismatchRisk } from "../../components/mutual_fund/RiskMismatchModal";
 
 // The ceiling the server enforces (MANDATE_MAX_LIMIT). Shown, not chosen: the screen must
 // display the same number the backend will accept, or the investor authorises one thing and
@@ -236,6 +236,14 @@ const SIPSetupPage = () => {
       return;
     }
 
+    // Client 2026-12-08 — the risk popup opens before any order is sent.
+    if (!riskAck) {
+      const risk = await mismatchRisk(fund.scheme_bse_code);
+      if (risk !== null) {
+        setRiskPopup(risk);
+        return;
+      }
+    }
     setLoading(true);
     // Intent only. The BSE payload is built server-side now — the UCC, member code and
     // demat details come from the session there, not from whatever this page believes.

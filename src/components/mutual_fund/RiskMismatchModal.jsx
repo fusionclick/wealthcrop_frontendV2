@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { postApiWithToken } from "../../api/api";
+import { nodeUrl } from "../../utils/nodeApi";
 
 /**
  * Client 2026-12-08 — shown when the server refuses an order because the fund is above the
@@ -10,6 +12,17 @@ import { useState } from "react";
  */
 export const RISK_MISMATCH = new Set(["risk_level_unsuitable", "risk_category_unsuitable"]);
 export const isRiskMismatch = (error) => RISK_MISMATCH.has(error?.response?.data?.code);
+
+/**
+ * Asked BEFORE the order: the fund's risk (string) when it is above the investor's profile, else
+ * null. Node /suitability runs the order gate's own check without an order, so the popup opens
+ * even while production refuses exchange actions (BSE_LIVE_UNAVAILABLE). Fail-open: if this
+ * cannot answer, the order goes and its gate still refuses, which isRiskMismatch catches.
+ */
+export async function mismatchRisk(schemeCode) {
+  const res = await postApiWithToken(nodeUrl("/suitability"), { scheme_code: schemeCode }, { silent: true }).catch(() => null);
+  return RISK_MISMATCH.has(res?.data?.code) ? res.data.risk || "" : null;
+}
 
 const primary = "w-full py-2.5 rounded-lg bg-blue-600 text-white font-medium dark:bg-blue-500";
 const secondary = "w-full py-2.5 rounded-lg border border-slate-300 text-slate-700 dark:border-[var(--border-color)] dark:text-[var(--text-secondary)]";
