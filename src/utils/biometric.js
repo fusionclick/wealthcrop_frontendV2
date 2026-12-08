@@ -4,9 +4,18 @@
 // every check below is false, so nothing shows.
 const app = () => (typeof window === "undefined" ? undefined : window.WealthcropApp);
 
-export const biometricAvailable = () => Boolean(app()?.biometricAvailable?.());
-export const biometricEnabled = () => Boolean(app()?.biometricEnabled?.());
-export const clearBiometric = () => app()?.biometricClear?.();
+// A bridge method that throws in Java throws here too; during render that blanks the whole
+// app (APK 1.0.4 without USE_BIOMETRIC, 2026-12-08), so a failing check is just "no".
+const safe = (fn) => {
+  try {
+    return fn();
+  } catch {
+    return undefined;
+  }
+};
+export const biometricAvailable = () => Boolean(safe(() => app()?.biometricAvailable?.()));
+export const biometricEnabled = () => Boolean(safe(() => app()?.biometricEnabled?.()));
+export const clearBiometric = () => safe(() => app()?.biometricClear?.());
 
 // The app answers once, through window.onWealthcropBiometric(status, secret);
 // status is "ok", "cancel", "invalidated" (a fingerprint was added) or "error".

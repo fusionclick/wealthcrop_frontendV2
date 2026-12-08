@@ -29,3 +29,13 @@ test("M8 fingerprint: the app saves PAN + PIN and hands them back after the fing
   window.WealthcropApp.biometricEnable = () => window.onWealthcropBiometric("cancel", "");
   assert.equal(await bio.enableBiometric(login), false);
 });
+
+test("M8 fingerprint: a bridge that throws in Java means 'no', never a blank page (APK 1.0.4, 2026-12-08)", () => {
+  const boom = () => {
+    throw new Error("Java exception was raised during method invocation");
+  };
+  window.WealthcropApp = { biometricAvailable: boom, biometricEnabled: boom, biometricClear: boom };
+  assert.equal(bio.biometricAvailable(), false);
+  assert.equal(bio.biometricEnabled(), false);
+  assert.doesNotThrow(() => bio.clearBiometric());
+});

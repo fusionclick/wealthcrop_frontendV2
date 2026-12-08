@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { androidDownloadLabel, isPlayStoreUrl } from '../src/utils/appLinks.js';
+import { BUNDLED_APK_PATH, androidDownloadLabel, isPlayStoreUrl } from '../src/utils/appLinks.js';
 
 // QA row I27 (SEBI CSCRF) — store listings only, never a raw APK.
 test('only a Google Play listing counts as an Android download', () => {
@@ -15,7 +15,7 @@ test('only a Google Play listing counts as an Android download', () => {
   assert.equal(androidDownloadLabel('https://downloads.example.com/Wealthcrop.apk'), 'Android app');
 });
 
-test('no APK is shipped with the website', () => {
-  const apks = readdirSync('public', { recursive: true }).filter((f) => /\.apk$/i.test(String(f)));
-  assert.deepEqual(apks, []);
+test('exactly the APK the app links point at is shipped with the website (owner decision 2026-12-08)', () => {
+  const apks = readdirSync('public', { recursive: true }).filter((f) => /\.apk$/i.test(String(f))).map((f) => '/' + String(f).replaceAll('\\', '/'));
+  assert.deepEqual(apks, [BUNDLED_APK_PATH]);
 });
