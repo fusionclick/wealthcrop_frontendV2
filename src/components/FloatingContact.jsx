@@ -14,27 +14,14 @@ import GuestChatbot from "./GuestChatbot";
 
 const TOPICS = ["KYC or bank update", "Starting a SIP", "Redemption or switch", "Something else"];
 
-const read = (key) => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-const write = (key, value) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* private mode: the card just comes back next visit */
-  }
-};
-
 export default function FloatingContact() {
   const { whatsapp: WHATSAPP, appStore, playStore } = useAppLinks();
   const APP_URL = playStore || appStore;
   const [chatOpen, setChatOpen] = useState(false);
   const guest = !useSelector((state) => state.auth.token);
-  const [qrHidden, setQrHidden] = useState(() => read("wc_app_qr_hidden") === "1");
+  // Client 2026-12-08: the QR must not go away for good. Closing it hides it for this visit only;
+  // it was saved to localStorage before, so one click lost it on that browser forever.
+  const [qrHidden, setQrHidden] = useState(false);
 
   const chat = (topic) =>
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi Wealthcrop, I need help with: ${topic}`)}`, "_blank", "noopener");
@@ -47,10 +34,7 @@ export default function FloatingContact() {
           <button
             type="button"
             aria-label="Hide app QR code"
-            onClick={() => {
-              setQrHidden(true);
-              write("wc_app_qr_hidden", "1");
-            }}
+            onClick={() => setQrHidden(true)}
             className="absolute top-1 right-1 p-1 text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <X size={14} />

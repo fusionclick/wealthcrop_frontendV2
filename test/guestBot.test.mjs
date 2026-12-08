@@ -29,3 +29,10 @@ test("guest assistant shows only to signed-out visitors", () => {
   assert.match(fc, /const guest = !useSelector\(\(state\) => state\.auth\.token\)/);
   assert.match(fc, /\{guest && <GuestChatbot \/>\}/);
 });
+
+test("the app QR comes back on every visit: closing it is not saved", () => {
+  const fc = fs.readFileSync(new URL("../src/components/FloatingContact.jsx", import.meta.url), "utf8");
+  assert.match(fc, /<QRCodeSVG value=\{APP_URL\}/);
+  assert.match(fc, /useState\(false\)/);
+  assert.doesNotMatch(fc, /wc_app_qr_hidden|setItem/);
+});
