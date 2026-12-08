@@ -150,3 +150,11 @@ test("QA B6 — an AMC logo covers every scheme of that AMC; the scheme logo is 
   assert.equal(amcLogoUrl("HDFC Flexi Cap Fund", media, amcs), "https://x.test/scheme.png");
   assert.equal(amcLogoUrl("ICICI Fund", [], [{ amc: "ICICI", logo_url: "http://x.test/a.png" }]), "");
 });
+
+test("client 2026-12-08: SIP and lumpsum disclosures start folded, the consent tick stays outside the fold", () => {
+  const src = code("src/components/mutual_fund/OrderDisclaimers.jsx");
+  assert.match(src, /export const FOLDED = new Set\(\["sip", "lumpsum"\]\)/);
+  assert.match(src, /<details open=\{!FOLDED\.has\(orderType\)\}/, "every other order type still opens unfolded");
+  const afterFold = src.slice(src.indexOf("</details>"));
+  assert.match(afterFold, /type="checkbox" checked=\{allTicked\}/, "the one consent tick is never hidden inside the fold");
+});

@@ -193,6 +193,9 @@ export function masterConsent(orderType, schemes = []) {
   return `I have read and agree to all of the above for this ${order}${risk}.`;
 }
 
+// Client 2026-12-08 — order screens whose disclosures start folded.
+export const FOLDED = new Set(["sip", "lumpsum"]);
+
 const fill = (template, rm) =>
   String(template || "")
     .split("{rm}").join(rm?.name || "your relationship manager")
@@ -271,9 +274,10 @@ export default function OrderDisclaimers({
   return (
     <div className={`rounded-lg border border-slate-200 dark:border-[var(--border-color)] p-3 space-y-2 ${className}`}>
       {offerRm && !lockRm ? <AssistedBy rms={rms} rmEuin={rmEuin} setRmEuin={setRmEuin} /> : null}
-      {/* Client 2026-12-08 — the notices fold under one heading (open by default: these are the
-          statements the investor signs, so they are never hidden until the investor hides them). */}
-      <details open className="group">
+      {/* Client 2026-12-08 — the notices fold under one heading. Open by default, except on the
+          SIP and lumpsum screens, which the client asked to start folded (order-window mockup);
+          the one consent tick below stays in view either way. */}
+      <details open={!FOLDED.has(orderType)} className="group">
         <summary className="flex items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[13px] font-semibold text-slate-800 dark:text-[var(--text-primary)]">
           Important Regulatory Disclosures &amp; Information
           <span className="text-[13px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
