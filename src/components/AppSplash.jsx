@@ -51,8 +51,8 @@ export default function AppSplash({ cagr }) {
   return (
     <>
       <div className="shrink-0 text-center">
-        <p className="text-[9px] font-semibold tracking-[0.22em] text-slate-500 dark:text-gray-400">INVEST SMART, LIVE WEALTHY</p>
-        <p className="mt-1 text-sm font-medium text-blue-700 dark:text-blue-400">{SLIDES[slide].tagline}</p>
+        {/* "INVEST SMART, LIVE WEALTHY" is part of the logo art since the 2026-12-08 logo; printing it again doubled it. */}
+        <p className="text-sm font-medium text-blue-700 dark:text-blue-400">{SLIDES[slide].tagline}</p>
       </div>
 
       <section
@@ -135,7 +135,7 @@ export default function AppSplash({ cagr }) {
           </>
         )}
 
-        <p className="mt-auto text-[10px] text-slate-500 dark:text-gray-500">Illustration only, not a recommendation.</p>
+        <p className="mt-auto text-[10px] text-slate-500 dark:text-gray-500">*Illustration at {cagr}% p.a., not a guarantee or a recommendation.</p>
         <div className="flex justify-center gap-1">
           {SLIDES.map((s, i) => (
             <button key={s.title} type="button" aria-label={`Show ${s.title}`} aria-current={i === slide} onClick={() => setSlide(i)} className="p-1">

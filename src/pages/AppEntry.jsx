@@ -168,7 +168,7 @@ export default function AppEntry() {
               placeholder="ABCDE1234F"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "app-email-error" : undefined}
-              className="no-glass w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base uppercase tracking-wider text-blue-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-100 placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+              className="no-glass w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base uppercase tracking-wider text-blue-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-100 placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
             />
             <label htmlFor="app-pin" className="text-sm font-medium text-slate-700 dark:text-gray-300">
               PIN
@@ -187,7 +187,7 @@ export default function AppEntry() {
               placeholder="4-digit PIN"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "app-email-error" : undefined}
-              className="no-glass w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base tracking-[0.5em] text-blue-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-100 placeholder:tracking-normal placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+              className="no-glass w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base tracking-[0.5em] text-blue-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-100 placeholder:tracking-normal placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
             />
             </>
             ) : mobileMode ? (
@@ -211,7 +211,7 @@ export default function AppEntry() {
                 placeholder="98765 43210"
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? "app-email-error" : undefined}
-                className="no-glass w-full rounded-2xl bg-transparent py-3 pr-4 text-base text-blue-950 dark:text-gray-100 placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none"
+                className="no-glass w-full rounded-2xl bg-transparent py-2.5 pr-4 text-base text-blue-950 dark:text-gray-100 placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none"
               />
             </div>
             </>
@@ -236,7 +236,7 @@ export default function AppEntry() {
                 placeholder="you@example.com"
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? "app-email-error" : undefined}
-                className="no-glass w-full rounded-2xl bg-transparent py-3 pr-4 text-base text-blue-950 dark:text-gray-100 placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none"
+                className="no-glass w-full rounded-2xl bg-transparent py-2.5 pr-4 text-base text-blue-950 dark:text-gray-100 placeholder:text-slate-500 dark:placeholder:text-gray-500 focus:outline-none"
               />
             </div>
             </>
@@ -249,7 +249,7 @@ export default function AppEntry() {
             <button
               type="submit"
               disabled={busy}
-              className="mt-2 rounded-2xl bg-blue-700 py-3 text-base font-semibold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,0.6)] transition hover:bg-blue-800 active:scale-[0.98] disabled:opacity-60"
+              className="mt-1 rounded-2xl bg-blue-700 py-2.5 text-base font-semibold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,0.6)] transition hover:bg-blue-800 active:scale-[0.98] disabled:opacity-60"
             >
               {panMode ? (busy ? "Signing in…" : "Login with PIN") : "Login with OTP"}
             </button>
@@ -299,10 +299,8 @@ export default function AppEntry() {
             By continuing, you accept our{" "}
             <Link to="/terms" className="text-blue-700 underline dark:text-blue-400">Terms</Link> &{" "}
             <Link to="/privacy" className="text-blue-700 underline dark:text-blue-400">Privacy Policy</Link>.
-          </p>
-          <p>
-            *Illustration assumes {CAGR}% p.a. returns and is not a guarantee. Mutual Fund
-            investments are subject to market risks, read all scheme related documents carefully.
+            {/* Client 2026-12-08: footer must fit. The illustration note moved into the carousel card. */}
+            {" "}Mutual Fund investments are subject to market risks, read all scheme related documents carefully.
           </p>
         </footer>
       </div>

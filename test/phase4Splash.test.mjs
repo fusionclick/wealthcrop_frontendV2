@@ -32,7 +32,9 @@ test("M6 exit estimator: load under 12 months, STCG 20% to 12, LTCG 12.5% above 
 test("M1/M5/M6 splash: fixed screen, both taglines, 4.2s rotation that respects reduced motion and pauses", () => {
   const splash = read("../src/components/AppSplash.jsx");
   const entry = read("../src/pages/AppEntry.jsx");
-  assert.match(splash, /INVEST SMART, LIVE WEALTHY/);
+  // The brand line ships inside the logo art (assets/logo.png, 2026-12-08); a text copy doubled it.
+  assert.match(entry, /<BrandLogo /);
+  assert.doesNotMatch(splash, /<p[^>]*>INVEST SMART, LIVE WEALTHY</);
   assert.match(splash, /INTERVAL_MS = 4200/);
   assert.match(splash, /prefers-reduced-motion: reduce/);
   assert.match(splash, /pointerIn \|\| focusIn/);
