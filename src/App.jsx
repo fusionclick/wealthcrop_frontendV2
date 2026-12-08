@@ -717,11 +717,13 @@ useEffect(() => {
           compliance footer inside the signed-in portal (a token means the investor area: the
           marketing pages live on their own host, QA I76) and, per report p.35, on the phone's
           home page. */}
+      {/* Client 2026-12-08 — signed in, the footer shows on the home page (the ticker routes)
+          only; every other portal page has none, by the client's explicit choice. */}
       {appEntry ? null : CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p)) ? (
         <footer className="flex flex-col gap-2 px-4 pb-6 text-center text-xs leading-relaxed text-slate-600 dark:text-gray-400">
           <FooterLines />
         </footer>
-      ) : token || (!isLg && showsTicker(pathname)) ? (
+      ) : token && !showsTicker(pathname) ? null : token || (!isLg && showsTicker(pathname)) ? (
         <CompactFooter />
       ) : (
         <Footer />
