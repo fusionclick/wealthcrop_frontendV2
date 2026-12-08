@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { useSelector } from "react-redux";
 import { useAppLinks } from '../hooks/useAppLinks';
+import GuestChatbot from "./GuestChatbot";
 
 // Client 2026-10-09 — a WhatsApp chat box and a floating "download the app" QR code.
 //
@@ -31,6 +33,7 @@ export default function FloatingContact() {
   const { whatsapp: WHATSAPP, appStore, playStore } = useAppLinks();
   const APP_URL = playStore || appStore;
   const [chatOpen, setChatOpen] = useState(false);
+  const guest = !useSelector((state) => state.auth.token);
   const [qrHidden, setQrHidden] = useState(() => read("wc_app_qr_hidden") === "1");
 
   const chat = (topic) =>
@@ -60,10 +63,10 @@ export default function FloatingContact() {
         </div>
       )}
 
-      {/* WhatsApp chat box */}
-      {WHATSAPP && (
+      {/* WhatsApp chat box, and the assistant for signed-out visitors below it (one column, no overlap). */}
+      {(WHATSAPP || guest) && (
         <div className="fixed right-4 bottom-[168px] lg:bottom-6 z-40 flex flex-col items-end gap-2">
-          {chatOpen && (
+          {WHATSAPP && chatOpen && (
             <div className="w-72 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[var(--card-bg)] shadow-xl overflow-hidden">
               <div className="bg-emerald-600 text-white px-4 py-3">
                 <p className="font-semibold">Chat with Wealthcrop</p>
@@ -84,7 +87,7 @@ export default function FloatingContact() {
               </ul>
             </div>
           )}
-          <button
+          {WHATSAPP && <button
             type="button"
             onClick={() => setChatOpen((v) => !v)}
             aria-expanded={chatOpen}
@@ -92,7 +95,8 @@ export default function FloatingContact() {
             className="h-14 w-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg flex items-center justify-center"
           >
             {chatOpen ? <X size={24} /> : <MessageCircle size={26} />}
-          </button>
+          </button>}
+          {guest && <GuestChatbot />}
         </div>
       )}
     </>
