@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { getApiWithToken, postApiWithToken } from "../../api/api";
@@ -165,7 +165,11 @@ const CombinedMF = () => {
   const yourXirr = useMemo(() => rateOf(viewFlows, viewValue), [viewFlows, viewValue]);
   const missingDates = undated(viewFlows);
   // mergePortfolio leaves unsettled orders out; say so rather than let them vanish.
-  const pendingOrders = filter === "external" ? 0 : laravelOrders.filter((o) => !SETTLED.test(String(o?.status || "")) && !/reject|fail|cancel/i.test(String(o?.status || ""))).length;
+  const pending = useMemo(
+    () => laravelOrders.filter((o) => !SETTLED.test(String(o?.status || "")) && !/reject|fail|cancel/i.test(String(o?.status || ""))),
+    [laravelOrders]
+  );
+  const pendingOrders = filter === "external" ? 0 : pending.length;
 
   // Composite benchmark of the view (Node /portfolio-metrics), Nifty 50 when no fund has one.
   const holdings = useMemo(() => toHoldings(inView), [inView]);
@@ -276,9 +280,9 @@ const CombinedMF = () => {
                   </div>
                   <p className="text-3xl font-semibold mt-1 text-slate-900 dark:text-[var(--text-primary)]">{money(t.current)}</p>
                   {pendingOrders > 0 && (
-                    <button type="button" onClick={() => navigate("/user/mutual_fund/orders")} className="block text-[11px] text-[var(--accent)] mt-1 hover:underline">
-                      {pendingOrders} order{pendingOrders === 1 ? "" : "s"} awaiting allotment — not counted until units are allotted. View orders →
-                    </button>
+                    <a href="#pending-orders" className="block text-[11px] text-[var(--accent)] mt-1 hover:underline">
+                      {pendingOrders} order{pendingOrders === 1 ? "" : "s"} awaiting allotment — not counted until units are allotted ↓
+                    </a>
                   )}
                   {combined.unpriced > 0 && (
                     <p className="text-[11px] text-amber-600 mt-1">{combined.unpriced} holding(s) ki valuation unavailable hai — total aur P&amp;L unavailable.</p>
@@ -406,6 +410,8 @@ const CombinedMF = () => {
             </div>
           </>
         )}
+
+        {pendingOrders > 0 && <PendingOrders orders={pending} navs={navs} />}
       </div>
 
     </div>
@@ -563,6 +569,78 @@ function SchemeCard({ row: r, flows }) {
         </div>
       </div>
     </details>
+  );
+}
+
+// Client 2026-12-09 — orders still awaiting allotment, with the same scheme details a holding shows.
+// The Laravel row carries only code, name, amount and status; the rest comes from the catalogue.
+function PendingOrders({ orders, navs }) {
+  const navigate = useNavigate();
+  const codes = [...new Set(orders.map((o) => o.scheme_bse_code).filter(Boolean))];
+  const lookups = useQueries({
+    queries: codes.map((code) => ({
+      queryKey: ["schemeByCode", code],
+      queryFn: () => postApiWithToken(nodeUrl(import.meta.env.VITE_GET_ALL_FUNDS || "/master-scheme-list"), { scheme_code: code }, { silent: true }),
+      select: (res) => res?.data?.lists?.find((f) => String(f.scheme_bse_code).toUpperCase() === String(code).toUpperCase()) || res?.data?.lists?.[0] || null,
+      staleTime: 6 * 60 * 60 * 1000,
+      retry: false,
+    })),
+  });
+  const scheme = Object.fromEntries(codes.map((c, i) => [c, lookups[i]?.data]));
+  const label = "text-[10px] uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)] block";
+  const strong = "text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] block mt-0.5";
+  const sub = "text-[10px] text-slate-500 dark:text-[var(--text-secondary)]";
+
+  return (
+    <div id="pending-orders" className="space-y-3 scroll-mt-24">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-[var(--text-primary)]">Pending Orders ({orders.length})</h2>
+        <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">Placed, not yet allotted. They join your holdings and totals once the AMC allots units.</p>
+      </div>
+      {orders.map((o, i) => {
+        const f = scheme[o.scheme_bse_code] || {};
+        const amount = Number(o.inv_amo) || 0;
+        const nav = liveNav({ scheme_isin: f.scheme_isin, scheme_bse_code: o.scheme_bse_code, nav: f.nav }, navs);
+        const placed = parseFlowDate(o.created_at);
+        return (
+          <div
+            key={o.id || o.bse_order_id || i}
+            className="rounded-lg bg-white dark:bg-[var(--card-bg)] border border-dashed border-slate-300 dark:border-[var(--border-color)] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+          >
+            <div className="md:col-span-4 min-w-0">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)] truncate">{titleCase(f.name || o.scheme_name || "Fund")}</h3>
+              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 capitalize">
+                  {String(o.status || "pending").toLowerCase()}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)]">
+                  {[o.scheme_category || f.category, f.subType].filter(Boolean).join(" • ") || "—"}
+                </span>
+              </div>
+            </div>
+            <div className="md:col-span-3">
+              <span className={label}>Order Amount</span>
+              <span className={strong}>{money(amount)}</span>
+              <span className={sub}>
+                {String(o.order_type || "purchase").toLowerCase() === "sip" ? "SIP instalment" : "Lump sum"} · placed {day(placed)}
+              </span>
+            </div>
+            <div className="md:col-span-3">
+              <span className={label}>Today&apos;s NAV</span>
+              <span className={strong}>{nav ? `₹${nav.toFixed(2)}` : "—"}</span>
+              <span className={sub}>{nav && amount ? `≈ ${units3(amount / nav)} units at today's NAV (allotted at the allotment-day NAV)` : "Units known on allotment"}</span>
+            </div>
+            <div className="md:col-span-2 md:text-right">
+              <span className={label}>Payment</span>
+              <span className={strong}>{titleCase(String(o.payment_status || "pending"))}</span>
+              <button type="button" onClick={() => navigate("/user/mutual_fund/orders")} className="text-[10px] text-[var(--accent)] hover:underline">
+                View order →
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
