@@ -61,7 +61,9 @@ export function useDistributorIdentity() {
   return info;
 }
 
-export default function DistributorIdentity({ className = "" }) {
+// `short`: the Android sign-in screen's wording (client 2026-12-08) in place of the server's full
+// Regular Plan sentence. Same 16px, same link to the commission page.
+export default function DistributorIdentity({ className = "", short = false }) {
   const info = useDistributorIdentity();
 
   if (!info) return null;
@@ -84,7 +86,11 @@ export default function DistributorIdentity({ className = "" }) {
       <p className="font-semibold">{info.line}</p>
       {info.validFrom && info.validUntil ? <p>Validity: {info.validFrom} to {info.validUntil}</p> : null}
       {/* §1.A.2 — the Regular Plan and trail commission disclosure. */}
-      {regular ? (
+      {short ? (
+        <p className="mt-1">
+          Regular Plans only (Trail <Link to="/commission-structure" className="underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">Commission</Link> Disclosure) • Mutual fund investments are subject to market risks.
+        </p>
+      ) : regular ? (
         <p className="mt-1">
           {at < 0 ? regular : <>{regular.slice(0, at)}<Link to="/commission-structure" className="underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">commission</Link>{regular.slice(at + "commission".length)}</>}
         </p>

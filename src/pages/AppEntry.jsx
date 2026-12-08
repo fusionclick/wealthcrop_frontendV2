@@ -299,13 +299,13 @@ export default function AppEntry() {
         </section>
 
         <footer className="flex min-h-12 flex-1 flex-col gap-2 overflow-y-auto pb-3 text-center text-xs leading-relaxed text-slate-600 dark:text-gray-400">
-          <DistributorIdentity />
+          <DistributorIdentity short />
           <p>
-            By continuing, you accept our{" "}
-            <Link to="/terms" className="text-blue-700 underline dark:text-blue-400">Terms</Link> &{" "}
-            <Link to="/privacy" className="text-blue-700 underline dark:text-blue-400">Privacy Policy</Link>.
-            {/* Client 2026-12-08: footer must fit. The illustration note moved into the carousel card. */}
-            {" "}Mutual Fund investments are subject to market risks, read all scheme related documents carefully.
+            {/* Client 2026-12-08 wording; the risk line sits in DistributorIdentity `short`, the illustration note in the carousel card. */}
+            By continuing, you agree to our{" "}
+            <Link to="/terms" className="text-blue-700 underline dark:text-blue-400">Terms</Link>,{" "}
+            <Link to="/privacy" className="text-blue-700 underline dark:text-blue-400">Privacy Policy</Link> &{" "}
+            <Link to="/commission-structure" className="text-blue-700 underline dark:text-blue-400">Disclosures</Link>.
           </p>
         </footer>
       </div>
