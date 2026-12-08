@@ -82,6 +82,18 @@ const FILTER_GROUPS = [
       { key: "minReturn", label: "Minimum return (%)", input: true, suffix: "% or more", placeholder: "e.g. 12" },
     ],
   },
+  // A star floor: "4★ & above" keeps 4 and 5. An unrated fund drops out (catalogue.query).
+  {
+    title: "Rating",
+    filters: [
+      {
+        key: "minRating",
+        label: "Fund rating",
+        chips: true,
+        options: [["", "Any rating"], ["5", "5★"], ["4", "4★ & above"], ["3", "3★ & above"], ["2", "2★ & above"]],
+      },
+    ],
+  },
   // ₹ crore, matching the backend's minAum band. Any figure can be typed; the datalist only
   // suggests the usual cut-offs. A fund with no published size drops out of an explicit
   // band rather than counting as zero.
@@ -170,6 +182,7 @@ const DEFAULT_FILTERS = {
   minAge: "",
   minAum: "",
   minReturn: "",
+  minRating: "",
   returnPeriod: "1Y",
   schemeCategory: "",
   subCategory: "",
@@ -355,10 +368,10 @@ const ExploreMF = () => {
     if (key === "returnPeriod") setSort(`returns_${String(value).toLowerCase()}:desc`);
     setFilters((f) => {
       const next = { ...f, [key]: value };
-      // A sub-category that does not exist under the new category would match nothing.
-      if (key === "schemeCategory") {
-        const subs = facets.find((x) => x.category === value)?.subCategories;
-        if (value && !subs?.includes(f.subCategory)) next.subCategory = "";
+      // Sub-categories that do not exist under the new category would match nothing.
+      if (key === "schemeCategory" && value) {
+        const subs = facets.find((x) => x.category === value)?.subCategories || [];
+        next.subCategory = f.subCategory.split(",").filter((x) => subs.includes(x)).join(",");
       }
       return next;
     });
@@ -710,8 +723,8 @@ const ExploreMF = () => {
                       })}
                   </div>
                 ) : f.list ? (
-                  // ponytail: one sub-category at a time (the server filters on one); ticking
-                  // another replaces it. Multi-select needs `subCategory` to take a list.
+                  // Multi-select: the ticked sub-categories travel as one comma list (no facet
+                  // name has a comma); the server matches any of them.
                   <div>
                     <input
                       type="search"
@@ -725,10 +738,11 @@ const ExploreMF = () => {
                       {opts
                         .filter(([value, label]) => value && label.toLowerCase().includes(subSearch.trim().toLowerCase()))
                         .map(([value, label]) => {
-                          const on = filters[f.key] === value;
+                          const picked = filters[f.key] ? filters[f.key].split(",") : [];
+                          const on = picked.includes(value);
                           return (
                             <label key={value} className="flex items-start gap-2 text-sm text-slate-700 dark:text-[var(--text-primary)] cursor-pointer">
-                              <input type="checkbox" checked={on} onChange={() => setFilter(f.key, on ? "" : value)} className="mt-0.5 accent-blue-600" />
+                              <input type="checkbox" checked={on} onChange={() => setFilter(f.key, (on ? picked.filter((x) => x !== value) : [...picked, value]).join(","))} className="mt-0.5 accent-blue-600" />
                               {label}
                             </label>
                           );
