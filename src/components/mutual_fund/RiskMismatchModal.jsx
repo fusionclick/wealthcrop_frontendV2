@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { postApiWithToken } from "../../api/api";
 import { nodeUrl } from "../../utils/nodeApi";
-import { normaliseRisk } from "../../utils/advisor";
+import { RISK_LEVELS, normaliseRisk } from "../../utils/advisor";
 
 /**
  * Client 2026-12-09 — the order-checkout mockup v2 (wealthcrop-mf-order-checkout-v2.html), the
@@ -36,6 +36,19 @@ export async function riskCheck(schemeCode) {
   const risk = normaliseRisk(data?.risk);
   if (data?.code === "risk_profile_missing" && SOFT_CHECK.has(risk)) return { kind: "softcheck", risk };
   return null;
+}
+
+/**
+ * Several funds in one checkout (basket, spread): any fund above the profile → the mismatch
+ * popup; else (no profile) any High / Very High fund → the soft check. Names the highest risk.
+ */
+export async function riskCheckAll(schemeCodes) {
+  const checks = (await Promise.all(schemeCodes.map((c) => riskCheck(c)))).filter(Boolean);
+  const kind = checks.some((c) => c.kind === "mismatch") ? "mismatch" : checks.length ? "softcheck" : null;
+  if (!kind) return null;
+  const rank = (r) => RISK_LEVELS.indexOf(normaliseRisk(r));
+  const risk = checks.filter((c) => c.kind === kind).map((c) => c.risk).reduce((top, r) => (rank(r) > rank(top) ? r : top));
+  return { kind, risk };
 }
 
 /** Mockup v2 — shown only while the investor has no risk profile; the order still goes. */

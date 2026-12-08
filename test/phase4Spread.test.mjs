@@ -73,6 +73,6 @@ test("I49: no liquid holding → fresh purchase + saved STPs, never a 'No holdin
 
   // Second half: once the liquid folio holds units, the pending legs register against it.
   assert.match(page, /const sourceFor = \(s\) => holdings\.find\(\(h\) => h\.scheme_bse_code === s\.source_scheme && h\.folio\)/);
-  assert.match(page, /const placed = await placeLegs\(s, sourceFor\(s\), start\)/);
+  assert.match(page, /const placed = await placeLegs\(s, sourceFor\(s\), start, riskAck\)/);
   assert.match(page, /plan\.legs\.filter\(\(l\) => l\.status !== "placed"\)/);
 });

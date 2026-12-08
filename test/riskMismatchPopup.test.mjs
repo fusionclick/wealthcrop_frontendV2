@@ -50,3 +50,16 @@ test("mockup v2: the SIP form's step-up, end date and summary", () => {
   const header = read("src/components/mutual_fund/OrderHeader.jsx");
   for (const t of ["ELSS • 3-Yr Lock-In", "IDCW Option"]) assert.ok(header.includes(t), t);
 });
+
+test("spread: the same risk popup and banner before any order, ack only after confirm", () => {
+  const src = read("src/pages/mutual_fund/SpreadInvest.jsx");
+  // New plan and the later "Register the STPs" both ask first, over every fund they will buy.
+  const pre = src.indexOf("await askRisk(codes, () => submit(true))");
+  assert.ok(pre > 0 && pre < src.indexOf("setSubmitting(true)", pre), "asked before the plan is created");
+  assert.match(src, /await askRisk\(s\.legs\.filter\(\(l\) => l\.status !== "placed"\)\.map\(\(l\) => l\.scheme_code\), \(\) => registerPending\(s, true\)\)\)/);
+  assert.match(src, /\[\.\.\.legs\.map\(\(l\) => l\.scheme_code\), \.\.\.\(staggered && freshLiquid \? \[liquid\.scheme_bse_code\] : \[\]\)\]/, "the liquid fund bought now is checked too");
+  assert.match(src, /return riskAck \? \{ data: \{ \.\.\.payload\.data, risk_mismatch_ack: true \} \} : payload;/);
+  assert.equal((src.match(/withAck\(riskAck, (buildSxpIntent|lumpsumPayload)\(/g) || []).length, 3, "STP leg, lumpsum leg and the liquid purchase all carry it");
+  assert.match(src, /setRiskPopup\(null\);\s*riskPopup\.run\(\);/);
+  assert.match(src, /<SelfSelectedBanner investor=\{investorData\} \/>/);
+});

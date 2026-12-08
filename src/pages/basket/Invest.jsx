@@ -7,7 +7,7 @@ import { apiErrorMessage, nodeUrl, validateInvestorReady } from "../../utils/nod
 import { splitByPercent } from "../../utils/spread";
 import { toastError, toastSuccess } from "../../utils/notifyCustom";
 import OrderDisclaimers, { isElss, isIdcw, useDisclaimers } from "../../components/mutual_fund/OrderDisclaimers";
-import RiskMismatchModal, { SelfSelectedBanner, riskCheck } from "../../components/mutual_fund/RiskMismatchModal";
+import RiskMismatchModal, { SelfSelectedBanner, riskCheckAll } from "../../components/mutual_fund/RiskMismatchModal";
 import { basketMinimum } from "../../utils/basketMath";
 import { FALLBACK_SIP_DAYS, nextOccurrence, ordinal } from "../../utils/sipDates";
 import { RISK_LEVELS, normaliseRisk } from "../../utils/advisor";
@@ -171,11 +171,9 @@ export default function Invest({ baskets }) {
     if (!riskAck) {
       // Any leg above the profile → the mismatch alert; else (no profile) any High/Very High leg →
       // the soft check. Either way the popup names the highest risk among those legs.
-      const checks = (await Promise.all(legs.map((l) => riskCheck(l.code)))).filter(Boolean);
-      const kind = checks.some((c) => c.kind === "mismatch") ? "mismatch" : checks.length ? "softcheck" : null;
-      if (kind) {
-        const risks = checks.filter((c) => c.kind === kind).map((c) => c.risk);
-        setRiskPopup({ kind, risk: risks.reduce((top, r) => (RISK_LEVELS.indexOf(normaliseRisk(r)) > RISK_LEVELS.indexOf(normaliseRisk(top)) ? r : top)) || highest || "" });
+      const check = await riskCheckAll(legs.map((l) => l.code));
+      if (check) {
+        setRiskPopup({ ...check, risk: check.risk || highest || "" });
         return;
       }
     }

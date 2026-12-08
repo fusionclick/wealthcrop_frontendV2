@@ -20,13 +20,13 @@ test("Basket SIP registers through /basketSip on one day every fund accepts; Lum
 });
 
 test("the risk popup opens before anything is sent, and only Confirm carries the ack", () => {
-  const pre = src.indexOf("await Promise.all(legs.map((l) => riskCheck(l.code)))");
+  const pre = src.indexOf("await riskCheckAll(legs.map((l) => l.code))");
   assert.ok(pre > 0 && pre < src.indexOf("setPlacing(true)"));
   assert.match(src, /setRiskPopup\(null\);\s*invest\(true\);/);
   assert.match(src, /const ack = riskAck \? \{ risk_mismatch_ack: true \} : \{\}/);
   const modal = read("src/components/mutual_fund/RiskMismatchModal.jsx");
   for (const t of ["one or more schemes in this basket are", "Confirm &amp; Place Basket Order", "Review Basket Schemes", "Take 30-Sec Assessment", "Regular schemes). Completing a quick 30-second assessment"]) assert.ok(modal.includes(t), t);
-  assert.match(src, /checks\.some\(\(c\) => c\.kind === "mismatch"\) \? "mismatch" : checks\.length \? "softcheck" : null/, "a mismatching leg outranks the soft check");
+  assert.match(modal, /checks\.some\(\(c\) => c\.kind === "mismatch"\) \? "mismatch" : checks\.length \? "softcheck" : null/, "a mismatching leg outranks the soft check");
   assert.match(src, /<SelfSelectedBanner investor=\{investor\} \/>/);
 });
 

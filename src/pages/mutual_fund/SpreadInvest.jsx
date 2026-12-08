@@ -10,6 +10,7 @@ import OrderDisclaimers, { useDisclaimers } from "../../components/mutual_fund/O
 import { buildSxpIntent } from "../../utils/sxp";
 import { buildSpreadPlan, instalmentDates, splitByPercent } from "../../utils/spread";
 import { titleCase } from "../../utils/schemeName";
+import RiskMismatchModal, { SelfSelectedBanner, riskCheckAll } from "../../components/mutual_fund/RiskMismatchModal";
 
 /**
  * SRS §4 "Spread" — dividing a lump sum into smaller, periodic investments across
@@ -78,6 +79,8 @@ export default function SpreadInvest() {
   const [srcMode, setSrcMode] = useState(null); // I49 — "holding" | "buy"; null = decide from holdings
   const [liquidText, setLiquidText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Mockup v2 — the same risk popup as SIP, lumpsum and basket; `run` places the orders once confirmed.
+  const [riskPopup, setRiskPopup] = useState(null); // { kind, risk, count, run }
 
   const staggered = mode === "staggered";
 
@@ -225,7 +228,7 @@ export default function SpreadInvest() {
   // Every leg not yet placed, recorded one by one. A leg that fails is recorded and the rest
   // still go — one rejected fund should not cost the investor the whole plan. `src` is the
   // holding an STP moves money out of; a basket lumpsum has none. Returns the count placed.
-  const placeLegs = async (plan, src, start) => {
+  const placeLegs = async (plan, src, start, riskAck) => {
     const isStp = plan.mode === "staggered";
     const end = instalmentDates(start, plan.instalments, plan.frequency).pop();
     let placed = 0;
@@ -234,7 +237,7 @@ export default function SpreadInvest() {
         const res = isStp
           ? await postApiWithToken(
               nodeUrl(import.meta.env.VITE_XSP_REGISTER || "/xspRegister"),
-              buildSxpIntent({
+              withAck(riskAck, buildSxpIntent({
                 type: "stp",
                 source: src,
                 destCode: leg.scheme_code,
@@ -246,11 +249,11 @@ export default function SpreadInvest() {
                   endDate: end,
                 },
                 acknowledged: disc.acked,
-              })
+              }))
             )
           : await postApiWithToken(
               nodeUrl(import.meta.env.VITE_FUND_ORDER_PLACE || "/purchaseNewOrder"),
-              lumpsumPayload(leg, investorData, disc.acked)
+              withAck(riskAck, lumpsumPayload(leg, investorData, disc.acked))
             );
 
         const ok = res?.status === 200 || res?.status === true || res?.status === "success";
@@ -278,13 +281,14 @@ export default function SpreadInvest() {
   // future start only.
   const sourceFor = (s) => holdings.find((h) => h.scheme_bse_code === s.source_scheme && h.folio);
   const unplaced = (s) => s.mode === "staggered" && s.status !== "cancelled" && s.legs.some((l) => l.status !== "placed");
-  const registerPending = async (s) => {
+  const registerPending = async (s, riskAck = false) => {
     if (!disc.ready) return toastError("Tick the declaration above before registering the STPs.");
+    if (!riskAck && (await askRisk(s.legs.filter((l) => l.status !== "placed").map((l) => l.scheme_code), () => registerPending(s, true)))) return;
     const start = s.start_date > today() ? s.start_date : weekOut();
     setSubmitting(true);
     try {
       const todo = s.legs.filter((l) => l.status !== "placed").length;
-      const placed = await placeLegs(s, sourceFor(s), start);
+      const placed = await placeLegs(s, sourceFor(s), start, riskAck);
       if (placed === todo) toastSuccess(`STPs registered from ${start}. The exchange will run the transfers on schedule.`);
       else toastError(`${placed} of ${todo} STPs registered. Show fund status for the reason on each.`);
     } finally {
@@ -294,7 +298,14 @@ export default function SpreadInvest() {
     }
   };
 
-  const submit = async () => {
+  // True when a popup opened (the orders wait for it); false when there is nothing to ask.
+  const askRisk = async (codes, run) => {
+    const check = await riskCheckAll(codes);
+    if (check) setRiskPopup({ ...check, count: codes.length, run });
+    return Boolean(check);
+  };
+
+  const submit = async (riskAck = false) => {
     const ready = validateInvestorReady(investorData);
     if (ready) return toastError(ready);
     if (errors.length) return toastError(errors[0]);
@@ -305,6 +316,8 @@ export default function SpreadInvest() {
       return toastError(`${titleCase(liquid.name)} takes at least ${money(liquid.minLumpsum)} as a lumpsum.`);
     }
     const src = !staggered ? null : freshLiquid ? { scheme_bse_code: liquid.scheme_bse_code, scheme_name: liquid.name } : source;
+    const codes = [...legs.map((l) => l.scheme_code), ...(staggered && freshLiquid ? [liquid.scheme_bse_code] : [])];
+    if (!riskAck && (await askRisk(codes, () => submit(true)))) return;
 
     setSubmitting(true);
     try {
@@ -336,7 +349,7 @@ export default function SpreadInvest() {
       if (staggered && freshLiquid) {
         const res = await postApiWithToken(
           nodeUrl(import.meta.env.VITE_FUND_ORDER_PLACE || "/purchaseNewOrder"),
-          lumpsumPayload({ scheme_code: liquid.scheme_bse_code, per_instalment: total }, investorData, disc.acked)
+          withAck(riskAck, lumpsumPayload({ scheme_code: liquid.scheme_bse_code, per_instalment: total }, investorData, disc.acked))
         );
         if (!(res?.status === 200 || res?.status === true || res?.status === "success")) {
           await deleteApiWithToken(`${import.meta.env.VITE_URL}/spreads/${plan.id}`);
@@ -355,7 +368,7 @@ export default function SpreadInvest() {
       }
 
       // 2. Place each leg.
-      const placed = await placeLegs(plan, src, startDate);
+      const placed = await placeLegs(plan, src, startDate, riskAck);
 
       queryClient.invalidateQueries({ queryKey: ["bsePortfolio"] });
       refetchSpreads();
@@ -413,10 +426,11 @@ export default function SpreadInvest() {
         </header>
 
         <section className="rounded-2xl bg-white dark:bg-[var(--card-bg)] dark:border dark:border-[var(--border-color)] p-5 space-y-4">
+          <SelfSelectedBanner investor={investorData} />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Plan name (optional)</span>
-              <input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bonus deployment" />
+              <input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Annual Bonus Plan" />
             </label>
             <label className="block">
               <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Total amount</span>
@@ -655,7 +669,7 @@ export default function SpreadInvest() {
           <button
             type="button"
             disabled={submitting || !disc.ready || errors.length > 0 || !picked.length}
-            onClick={submit}
+            onClick={() => submit()}
             className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
             {submitting ? "Placing…" : staggered ? "Register the spread" : "Place the orders"}
@@ -750,8 +764,30 @@ export default function SpreadInvest() {
           </section>
         )}
       </div>
+
+      {riskPopup && (
+        <RiskMismatchModal
+          kind={riskPopup.kind}
+          risk={riskPopup.risk}
+          basket={riskPopup.count > 1 ? riskPopup.count : 0}
+          distributor={disc.distributor}
+          profile={(investorData?.riskProfile || investorData?.risk_profile)?.profile || ""}
+          onAssess={() => navigate("/risk")}
+          onConfirm={() => {
+            setRiskPopup(null);
+            riskPopup.run();
+          }}
+          onChooseAnother={() => setRiskPopup(null)}
+          onClose={() => setRiskPopup(null)}
+        />
+      )}
     </div>
   );
+}
+
+/** The investor confirmed the risk popup: the server records it (Node gateOrder). */
+function withAck(riskAck, payload) {
+  return riskAck ? { data: { ...payload.data, risk_mismatch_ack: true } } : payload;
 }
 
 /** Spread the allocation evenly, with the remainder on the first fund so it totals 100. */
