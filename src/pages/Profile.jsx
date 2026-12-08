@@ -19,7 +19,6 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, logout } from "../redux/authenticationSlice";
 import { clearPushToken } from "../api/notifications";
-import { logoutPath } from "../utils/biometric";
 import { useDispatch } from "react-redux";
 import ThemeToggle from "../utils/ThemeToggle";
 import { useQuery } from "@tanstack/react-query";
@@ -103,7 +102,7 @@ const Profile = () => {
   localStorage.removeItem("currentAccount");
   clearPushToken();
   dispatch(logout());
-  navigate(logoutPath("/"));
+  navigate("/login");
 };
 
   const handleSetting = () => {

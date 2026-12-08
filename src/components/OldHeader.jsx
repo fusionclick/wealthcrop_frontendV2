@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from "react-redux";
 import SearchPopup from "./SearchPopup";
 import { login, logout } from "../redux/authenticationSlice";
 import { clearPushToken } from "../api/notifications";
-import { logoutPath } from "../utils/biometric";
 // stock.jpg / stock1.jpg / stock2.jpg were imported here and never rendered - 18.6 MB
 // of JPEG that Vite emitted into dist/assets on every build because the import alone is
 // enough to pull an asset into the graph. The files are still in src/assets/mutualFund.
@@ -139,7 +138,7 @@ export default function OldHeader() {
   localStorage.removeItem("currentAccount");
   clearPushToken();
   dispatch(logout());
-  navigate(logoutPath("/"));
+  navigate("/login");
 };
 
   const handleSetting = () => {

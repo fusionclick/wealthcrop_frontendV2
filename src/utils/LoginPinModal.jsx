@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { logout } from "../redux/authenticationSlice";
 import { clearPushToken } from "../api/notifications";
-import { logoutPath } from "./biometric";
 import ResetPin from "../pages/ResetPin";
 import { biometricEnabled, unlockBiometric } from "./biometric";
 import { Lock } from "lucide-react";
@@ -142,7 +141,7 @@ function LoginPinModal({ onSuccess }) {
     localStorage.removeItem("currentAccount");
     clearPushToken();
     dispatch(logout());
-    navigate(logoutPath("/login"));
+    navigate("/login");
   };
 
   return (

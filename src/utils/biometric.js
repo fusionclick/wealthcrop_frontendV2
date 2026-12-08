@@ -4,10 +4,6 @@
 // every check below is false, so nothing shows.
 const app = () => (typeof window === "undefined" ? undefined : window.WealthcropApp);
 
-// A manual logout in the Android app goes to /login (owner, 2026-12-08), not the website's home
-// page. A browser keeps webPath.
-export const logoutPath = (webPath) => (app() ? "/login" : webPath);
-
 // A bridge method that throws in Java throws here too; during render that blanks the whole
 // app (APK 1.0.4 without USE_BIOMETRIC, 2026-12-08), so a failing check is just "no".
 const safe = (fn) => {
