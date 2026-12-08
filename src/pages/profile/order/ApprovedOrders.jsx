@@ -184,7 +184,7 @@ export default function ApprovedOrders({ onPlaced }) {
  */
 function AssistedOrder({ row, placing, onPlace }) {
   const queryClient = useQueryClient();
-  const disc = useDisclaimers();
+  const disc = useDisclaimers(row.kind);
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const verified = row.state === "approved";

@@ -54,7 +54,7 @@ test("ticket 22: submit is blocked until the required boxes are ticked", () => {
 // That satisfies QA on the normal path and keeps the outage escape hatch intact.
 test("ticket 22 / QA 3.7: the disclaimer gate binds when the notices loaded, and never traps the exit", () => {
   const src = read("src/pages/mutual_fund/RedeemMF.jsx");
-  assert.match(src, /useDisclaimers\(\)/, "the disclaimers must be read");
+  assert.match(src, /useDisclaimers\(/, "the disclaimers must be read");
   assert.match(src, /<OrderDisclaimers \{\.\.\.disc\}[^>]*\/>/, "they must be rendered");
 
   // The gate is a non-empty required list plus an incomplete acknowledgement — nothing else.
@@ -118,4 +118,23 @@ test("B8: a redemption drops the money-in notices, never a required one", async 
   // A required key stays even if it is one of the money-in notices.
   assert.ok(relevantNotices(["nav_cutoff"], ["nav_cutoff"], "redeem").includes("nav_cutoff"));
   assert.match(read("src/components/mutual_fund/OrderDisclaimers.jsx"), /relevantNotices\(\[\.\.\.new Set\(\[\.\.\.required, \.\.\.Object\.keys\(text\)\]\)\]\.filter\(\(k\) => k !== RM_KEY\), required, orderType\)/);
+});
+
+test("B8: the server's required list is cut per order type, same table as Backend checkDisclaimers", async () => {
+  const { requiredFor, relevantNotices } = await import("../src/utils/disclaimerAcks.js");
+  // The SAME table is pinned in Backend/test/suitability.test.js (requiredAcks) — change both.
+  const BUY = ["market_risk", "past_performance", "execution_only", "regular_plan_commission", "scheme_documents"];
+  const SELL = ["market_risk", "execution_only"];
+  const TABLE = { purchase: BUY, sip: BUY, switch: BUY, stp: BUY, "": BUY, redeem: SELL, swp: SELL };
+  for (const [t, want] of Object.entries(TABLE)) assert.deepEqual(requiredFor(BUY, t), want, t);
+  assert.equal(requiredFor(null, "redeem"), null, "not loaded stays not loaded, so `ready` stays false");
+  // What a redemption then shows: no commission, SID/SAI/KIM, returns or NAV notices.
+  const all = ["market_risk", "past_performance", "no_advice", "nav_cutoff", "execution_only", "regular_plan_commission", "scheme_documents", "no_guarantee"];
+  assert.deepEqual(relevantNotices(all, requiredFor(BUY, "redeem"), "redeem"), ["market_risk", "no_advice", "execution_only"]);
+  assert.deepEqual(relevantNotices(all, requiredFor(BUY, "purchase"), "purchase"), all);
+  // The one consent sentence does not ask a seller to accept a riskometer.
+  assert.match(read("src/components/mutual_fund/OrderDisclaimers.jsx"), /const risk = MONEY_OUT\.has\(orderType\) \? "" :/);
+  // The pages that sell tell the hook what they are.
+  assert.match(read("src/pages/mutual_fund/RedeemMF.jsx"), /useDisclaimers\(sched\.on \? "swp" : "redeem"\)/);
+  assert.match(read("src/pages/profile/order/ApprovedOrders.jsx"), /useDisclaimers\(row\.kind\)/);
 });

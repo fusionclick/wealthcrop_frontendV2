@@ -44,8 +44,21 @@ test("a short horizon cuts equity even for an aggressive investor", () => {
   const short = allocationFor({ risk: "Aggressive", lifeStage: "young", horizonYears: 2 });
 
   assert.equal(long.equity, 85);
-  assert.equal(short.equity, 10, "money needed in two years does not belong in equity");
+  assert.equal(short.equity, 0, "money needed in two years does not belong in equity");
+  assert.equal(short.gold, 0, "under 3 years is 100% debt / liquid");
   assert.ok(short.debt > long.debt);
+});
+
+test("M5: target equity = min(max equity limit, risk score x 0.6 + horizon x 4)", () => {
+  const plan = (riskScore, horizonYears, risk = "Moderate", lifeStage = "mid") =>
+    allocationFor({ risk, lifeStage, horizonYears, riskScore });
+
+  assert.equal(plan(60, 10).equity, 60, "min(60, 36 + 40 = 76) -> the Moderate/mid ceiling");
+  assert.equal(plan(60, 4).equity, 52, "min(60, 36 + 16 = 52) -> the formula");
+  assert.equal(plan(60, 10, "Aggressive", "young").equity, 76, "min(85, 76) -> the formula");
+  assert.deepEqual(plan(60, 2), { equity: 0, debt: 95, gold: 0, cash: 5 }, "under 3 years: all debt / liquid");
+  // No score -> the label's representative score (Moderate 50): min(60, 30 + 16) = 46.
+  assert.equal(allocationFor({ risk: "Moderate", lifeStage: "mid", horizonYears: 4 }).equity, 46);
 });
 
 test("the glide path lowers equity as the investor gets closer to spending it", () => {

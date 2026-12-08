@@ -109,6 +109,8 @@ export default function Advisor() {
   const lifeStage = answers.lifeStage || prefill.lifeStage || "mid";
   const horizonYears = answers.horizonYears || prefill.horizonYears || 10;
   const monthlyAmount = answers.monthlyAmount || 0;
+  // M5 — the stored 0–100 score drives the equity formula, but only for the label it produced.
+  const riskScore = risk === savedRisk ? parseFloat(investorData?.riskProfile?.score) : undefined;
 
   // SRS §16.3 — behaviour read from the investor's own order history, nothing inferred.
   const { data: orders } = useQuery({
@@ -142,8 +144,8 @@ export default function Advisor() {
   const basePlanKey = [risk, lifeStage, horizonYears, monthlyAmount, effectiveTilt].join("|");
 
   const alloc = useMemo(
-    () => allocationFor({ risk, lifeStage, horizonYears, tilt: effectiveTilt }),
-    [risk, lifeStage, horizonYears, effectiveTilt]
+    () => allocationFor({ risk, lifeStage, horizonYears, tilt: effectiveTilt, riskScore }),
+    [risk, lifeStage, horizonYears, effectiveTilt, riskScore]
   );
   // SRS §8 — Modern Portfolio Theory. The glide path above decides what this investor may
   // hold; mean-variance optimisation decides where inside that band the money sits, by

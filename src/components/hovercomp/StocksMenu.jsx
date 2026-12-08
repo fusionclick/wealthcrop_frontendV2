@@ -8,6 +8,7 @@ import {
   Download,
   Activity,
   Percent,
+  PieChart,
 } from "lucide-react";
 import stockMenu from "../../assets/menu/stockMenu.svg";
 
@@ -17,9 +18,12 @@ import { useGatedNavigate } from "./GatedTeaser";
 import KotakNeoButton from "../KotakNeoButton";
 
 // QA I11 — "Stocks & ETFs", second after Mutual Funds, with the column headings of the
-// client's stocks-etfs-mega-menu mock-up. Only items with a page in the app are listed: the
-// mock-up's eCAS equity sync and Equity + MF overlap are not built. The Kotak Neo gateway is
-// the shared KotakNeoButton (client report N12).
+// client's stocks-etfs-mega-menu mock-up. Only items with a page in the app are listed. The
+// mock-up's "Equity + MF Overlap View" is the CAS health-check's stock overlap (QA I24, H14):
+// which stocks the investor's funds share. ponytail: funds only — direct equity joins it once
+// demat holdings are imported. The mock-up's "eCAS Equity Portfolio Sync" is not listed: /track
+// imports the mutual-fund CAS, not an NSDL/CDSL demat eCAS, and no demat parser exists. The
+// Kotak Neo gateway is the shared KotakNeoButton (client report N12).
 //
 // Signed out, a /user/* item opens the "Login to Access" teaser (QA I71, GatedTeaser) instead
 // of a silent bounce to the login screen. Signed in, the panel stays shut (client report N16):
@@ -145,6 +149,13 @@ const StocksMenu = ({ token }) => {
                     title="Interactive Technical Charts"
                     desc="Price charts, moving averages and volume."
                     onClick={() => navigate("/terminal")}
+                  />
+
+                  <MenuItem
+                    icon={PieChart}
+                    title="Stock Overlap View"
+                    desc="Stocks your funds hold in common — concentration check."
+                    onClick={() => navigate("/user/mutual_fund/external?overlap=1")}
                   />
                 </div>
 

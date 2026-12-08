@@ -5,7 +5,7 @@ import { getApi } from "../../api/api";
 import { nodeUrl } from "../../utils/nodeApi";
 import { schemeDocsFor, selectedSchemeDocuments, SEBI_SID_REGISTER } from "../../utils/schemeDocs";
 import { usePlatformSettings } from "../../hooks/usePlatformSettings";
-import { EXEC_KEY, RM_KEY, isAcknowledged, relevantNotices, wireAcks } from "../../utils/disclaimerAcks";
+import { EXEC_KEY, MONEY_OUT, RM_KEY, isAcknowledged, relevantNotices, requiredFor, wireAcks } from "../../utils/disclaimerAcks";
 
 /**
  * Ticket 22 — the statutory notices every buying flow shows before confirmation.
@@ -28,9 +28,11 @@ const FALLBACK = {
   past_performance: "Past performance is not indicative of future returns. Returns shown are not guaranteed.",
 };
 
-export function useDisclaimers() {
+export function useDisclaimers(orderType = "") {
   const [text, setText] = useState(FALLBACK);
-  const [required, setRequired] = useState(null); // null = not loaded yet
+  const [allRequired, setRequired] = useState(null); // null = not loaded yet
+  // B8 — what the server demands for THIS order type (a redemption drops the buy-only ones).
+  const required = requiredFor(allRequired, orderType);
   // The boxes the investor has ticked. `acked` (below) is what travels with the order.
   const [checked, setChecked] = useState([]);
   const [rmEuin, setRmEuinState] = useState("");
@@ -184,7 +186,8 @@ export function masterConsent(orderType, schemes = []) {
   const what = ORDER_LABEL[orderType] || "order";
   const order = funds.length > 1 ? `basket ${what} across ${funds.length} schemes` : what;
   const risks = [...new Set(funds.map((s) => s.risk || s.riskometer).filter(Boolean))];
-  const risk = risks.length
+  // B8 — the riskometer is about what you buy; a redemption or SWP is not agreeing to it.
+  const risk = MONEY_OUT.has(orderType) ? "" : risks.length
     ? `, including the risk shown on the riskometer (${risks.join(", ")})`
     : `, including the risk shown on ${funds.length > 1 ? "each scheme's" : "the scheme's"} riskometer`;
   return `I have read and agree to all of the above for this ${order}${risk}.`;

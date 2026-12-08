@@ -21,10 +21,18 @@ export function wireAcks(checked = [], rmEuin = "") {
 export const isAcknowledged = (key, checked = [], rmEuin = "") =>
   key === EXEC_KEY && rmEuin ? checked.includes(RM_KEY) : checked.includes(key);
 
-// B8 — only the notices that fit the transaction. Notices about money going in (allotment
-// NAV, no assured returns) mean nothing on a redemption, SWP or SIP cancellation. Required
-// keys are never dropped: the server refuses every order, redemptions included, without them.
-const MONEY_OUT = new Set(["redeem", "swp", "sip_cancel"]);
-const INVEST_ONLY = new Set(["nav_cutoff", "no_guarantee"]);
+// B8 — only the notices that fit the transaction. Notices about choosing and paying into a
+// scheme (allotment NAV, returns, the Regular-plan commission, its SID/SAI/KIM) mean nothing
+// on a redemption, SWP or SIP cancellation. market_risk (SEBI's per-transaction warning) and
+// the execution-only / RM declaration stay on every flow.
+// ponytail: mirrored, not shared — the Backend deploys apart from this bundle. Backend
+// mf/suitability.js holds the same two sets; both test files pin the same table.
+export const MONEY_OUT = new Set(["redeem", "swp", "sip_cancel"]);
+const PURCHASE_ONLY = new Set(["nav_cutoff", "no_guarantee", "past_performance", "regular_plan_commission", "scheme_documents"]);
+const dropped = (k, orderType) => MONEY_OUT.has(orderType) && PURCHASE_ONLY.has(k);
+/** The server's `required` list, cut to what it demands for this order type (checkDisclaimers). */
+export const requiredFor = (required, orderType = "") =>
+  Array.isArray(required) ? required.filter((k) => !dropped(k, orderType)) : required;
+/** Required keys (already cut by requiredFor) are never hidden: the server refuses without them. */
 export const relevantNotices = (keys = [], required = [], orderType = "") =>
-  keys.filter((k) => required.includes(k) || !(MONEY_OUT.has(orderType) && INVEST_ONLY.has(k)));
+  keys.filter((k) => required.includes(k) || !dropped(k, orderType));

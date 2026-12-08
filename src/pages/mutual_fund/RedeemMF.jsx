@@ -140,7 +140,7 @@ export function RedeemForm({ holding, locked, onCancel, onSuccess, replaceRegNo,
   // So block on the tick only when there IS something to tick: a non-empty `required`
   // means the list loaded and the investor has to agree. `[]` (fetch failed, or nothing
   // is required) and `null` (still loading, or the request hung) never block the exit.
-  const disc = useDisclaimers();
+  const disc = useDisclaimers(sched.on ? "swp" : "redeem");
   const mustAck = Array.isArray(disc.required) && disc.required.length > 0 && !disc.ready;
 
   // QA 3.7 — "if I am redeeming 1000 Rs there is no mention how many units".

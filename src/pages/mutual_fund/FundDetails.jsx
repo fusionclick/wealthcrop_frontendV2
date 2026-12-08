@@ -612,7 +612,7 @@ const pctOf = (key) => {
         published says "N/A" (the client asked for exactly that) instead of disappearing.
         Still never a placeholder number: N/A is the honest form of "not published". */}
     {[
-      ["ISIN", fundsList?.scheme_isin, "The public identifier printed on your CAS"],
+      // D2 — ISIN is in the header already; one place only.
       // Ticket 3 — the backend hands this over already in ₹ crore, unit verified against
       // published figures for two funds. Rendered in the Indian digit grouping people read
       // fund sizes in, so 148429 shows as 1,48,429.
@@ -636,7 +636,7 @@ const pctOf = (key) => {
     ].map(([label, value, hint]) => (
         <div key={label} className="bg-[var(--white-5)] p-3 rounded-lg dark:border border-[var(--border-color)]" title={hint || undefined}>
           <p className="text-xs text-[var(--text-secondary)]">{label}</p>
-          <p className={`font-semibold text-[var(--text-primary)] ${label === "ISIN" ? "text-xs font-mono break-all" : "text-sm"}`}>
+          <p className="font-semibold text-sm text-[var(--text-primary)]">
             {value || "N/A"}
           </p>
         </div>
@@ -680,55 +680,8 @@ const pctOf = (key) => {
     onModeChange={setReturnMode}
   />
 
-  <div className="mt-4 grid grid-cols-2 gap-3">
-    <div
-      className="
-        p-4 rounded-xl shadow-sm text-center
-        bg-green-50 dark:bg-emerald-500/15
-      "
-    >
-      <p
-        className="
-          text-xs
-          text-gray-500 dark:text-[var(--text-secondary)]
-        "
-      >
-        1-Year Return
-      </p>
-      <p
-        className="
-          font-semibold
-          text-gray-900 dark:text-emerald-400
-        "
-      >
-        {fmtPct(fundsList?.returns?.["1Y"])}
-      </p>
-    </div>
-
-    <div
-      className="
-        p-4 rounded-xl shadow-sm text-center
-        bg-orange-50 dark:bg-orange-500/15
-      "
-    >
-      <p
-        className="
-          text-xs
-          text-gray-500 dark:text-[var(--text-secondary)]
-        "
-      >
-        Min. SIP
-      </p>
-      <p
-        className="
-          font-semibold
-          text-gray-900 dark:text-[var(--text-primary)]
-        "
-      >
-        {minSipText}
-      </p>
-    </div>
-  </div>
+  {/* D2 (client p.38) — the 1-Year Return and Min. SIP tiles that sat here repeated Returns & Ranks
+      and Investment Limits; the client asked for every metric in one place only. */}
 </div>
 
 

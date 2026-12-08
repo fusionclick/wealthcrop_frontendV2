@@ -7,7 +7,7 @@ export default function FaqList({ items = MF_FAQS, title = "Frequently Asked Que
   const [open, setOpen] = useState(null);
   return (
     <section className={`bg-white shadow-md rounded-xl p-6 md:p-8 dark:bg-[var(--card-bg)] ${className}`}>
-      <h2 className="text-2xl font-semibold text-blue-950 mb-5 dark:text-[var(--text-primary)]">{title}</h2>
+      {title && <h2 className="text-2xl font-semibold text-blue-950 mb-5 dark:text-[var(--text-primary)]">{title}</h2>}
       <div className="divide-y divide-gray-200 dark:divide-[var(--border-color)]">
         {items.map((faq, index) => (
           <div key={faq.question} className="py-4">

@@ -208,3 +208,11 @@ test("statsFor prices any split on the optimiser's own assumptions", () => {
   const bolder = statsFor({ equity: 70, debt: 20, gold: 5, cash: 5 });
   assert.ok(bolder.ret > statsFor({ equity: 50, debt: 40, gold: 5, cash: 5 }).ret, "more equity, more expected return");
 });
+
+test("M5: a short-horizon plan stays 100% debt/liquid after the optimiser", async () => {
+  const { allocationFor } = await import("../src/utils/allocation.js");
+  const glide = allocationFor({ risk: "Aggressive", lifeStage: "young", horizonYears: 2, riskScore: 90 });
+  const out = optimiseAroundGlidePath(glide, "Aggressive");
+  assert.equal(out.weights.equity, 0);
+  assert.equal(out.weights.gold, 0);
+});

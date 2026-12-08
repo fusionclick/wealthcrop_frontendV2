@@ -108,3 +108,9 @@ test("report p.9/p.14: the menu names the Wealthcrop Asset Navigator, never the 
   assert.match(src, /title="Wealthcrop Asset Navigator"/);
   assert.doesNotMatch(src, /Asset Allocation Planner/);
 });
+
+test("N12: the Stocks menu's overlap item opens the existing stock overlap check", () => {
+  const src = readCode("../src/components/hovercomp/StocksMenu.jsx");
+  assert.match(src, /title="Stock Overlap View"[\s\S]{0,160}navigate\("\/user\/mutual_fund\/external\?overlap=1"\)/);
+  assert.match(readCode("../src/pages/mutual_fund/ExternalMF.jsx"), /params\.get\("overlap"\) === "1"/);
+});
