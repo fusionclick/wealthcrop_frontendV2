@@ -53,3 +53,14 @@ test("client 2026-12-08: the SIP screen carries the client's own consent sentenc
   assert.ok(consent.includes('"I have read the scheme documents (SID, SAI & KIM) and agree to the regulatory disclosures and order terms above."'));
   assert.match(consent, /if \(orderType === "sip"\) return SIP_CONSENT;/, "every other order keeps the built sentence");
 });
+
+test("client 2026-12-08: SIP and lumpsum show the client\'s three disclosure paragraphs, plus the declarations the order sends", () => {
+  for (const line of [
+    "Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing.",
+    "No separate platform fee is charged to investors;",
+    "Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms.",
+  ]) assert.ok(consent.includes(line), line);
+  assert.match(consent, /FOLDED\.has\(orderType\) \? \(/, "only the SIP and lumpsum screens get this wording");
+  assert.match(consent, /required\.includes\(EXEC_KEY\) \? <li className=\{liClass\}>\{rm \? fill\(text\[RM_KEY\], rm\) : text\[EXEC_KEY\]\}/, "the execution-only (or RM) declaration the order sends is still shown");
+  assert.doesNotMatch(consent, /ARN-297008/, "the ARN comes from the server, never a literal");
+});

@@ -200,6 +200,8 @@ export function masterConsent(orderType, schemes = []) {
 // Client 2026-12-08 — order screens whose disclosures start folded.
 export const FOLDED = new Set(["sip", "lumpsum"]);
 
+const liClass = "text-[13px] leading-snug text-slate-700 dark:text-[var(--text-secondary)]";
+
 const fill = (template, rm) =>
   String(template || "")
     .split("{rm}").join(rm?.name || "your relationship manager")
@@ -254,6 +256,7 @@ export default function OrderDisclaimers({
   lockRm = false,
   // QA I40 — what is being placed (lumpsum, sip, redeem, …), for the one consent sentence.
   orderType = "",
+  distributor = null,
 }) {
   const scheme = useSchemeName(schemeName);
   const params = useParams();
@@ -287,7 +290,24 @@ export default function OrderDisclaimers({
           <span className="text-[13px] transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
         </summary>
       <ul className="list-disc pl-5 space-y-1.5 mt-2">
-        {keys.map((key) => {
+        {FOLDED.has(orderType) ? (
+          <>
+            {/* Client 2026-12-08 — the SIP and lumpsum wording. The execution-only (or RM) line
+                and the SID/SAI/KIM links stay: the order still declares both, so they are shown. */}
+            <li className={liClass}>
+              Mutual fund investments are subject to market risks; read all scheme-related documents (SID, SAI, KIM) carefully before investing. Past performance is not indicative of future returns, and returns are neither assured nor guaranteed.
+              <ConsentExtra consentKey="scheme_documents" schemeName={scheme} documents={documents} />
+            </li>
+            <li className={liClass}>
+              {`Offered under Regular Plans via ${distributor?.legal_entity || "the distributor"} (AMFI-Registered Mutual Fund Distributor${distributor?.arn ? `, ${distributor.arn}` : ""}). No separate platform fee is charged to investors; ${distributor?.legal_entity?.split(" ")[0] || "the distributor"} receives trail commission from the AMC.`}
+              <ConsentExtra consentKey="regular_plan_commission" commissionUrl={commissionUrl} commissionPublished={commissionPublished} />
+            </li>
+            <li className={liClass}>
+              Orders are executed on exchange rails subject to cut-off times, scheme/AMC rules, and active mandate/2FA terms. Units are allotted at the applicable NAV once funds are realized, which may differ from any indicative NAV displayed.
+            </li>
+            {required.includes(EXEC_KEY) ? <li className={liClass}>{rm ? fill(text[RM_KEY], rm) : text[EXEC_KEY]}</li> : null}
+          </>
+        ) : keys.map((key) => {
           const declKey = key === EXEC_KEY && rm ? RM_KEY : key;
           // Audit #32 — 13px, not 11: these are the statements the investor signs.
           return (
