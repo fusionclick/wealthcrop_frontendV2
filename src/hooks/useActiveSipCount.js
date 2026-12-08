@@ -27,12 +27,14 @@ export function useActiveSipCount(ucc) {
         },
       }),
     // BSE spells the status in either case depending on the endpoint.
-    select: (res) =>
-      xspItems(res).filter((i) => String(i?.status || "").toUpperCase() === "ACTIVE").length,
+    select: (res) => xspItems(res).filter((i) => String(i?.status || "").toUpperCase() === "ACTIVE"),
     enabled: Boolean(ucc),
     staleTime: 60 * 1000,
   });
 
   // null while unknown so the tile can stay quiet rather than claiming a confident 0.
-  return { activeSipCount: isLoading || data === undefined ? null : data, isLoading };
+  // Combined portfolio mockup — "₹15,000 / month": weekly and quarterly SIPs folded into a month.
+  const perMonth = { w: 52 / 12, q: 1 / 3 };
+  const activeSipMonthly = data?.reduce((a, i) => a + (Number(i?.amount) || 0) * (perMonth[i?.freq] || 1), 0) ?? null;
+  return { activeSipCount: isLoading || data === undefined ? null : data.length, activeSipMonthly, isLoading };
 }

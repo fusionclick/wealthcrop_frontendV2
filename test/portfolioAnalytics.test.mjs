@@ -90,7 +90,9 @@ test("the investments page shows insights for the selected portfolio and reports
   assert.match(dash, /holdingKey\(s, "stock"\)/, "stocks are filtered by portfolio like funds");
 
   const insights = code("src/components/mutual_fund/PortfolioInsights.jsx");
-  assert.match(insights, /nodeUrl\("\/portfolio-metrics"\)/, "risk metrics come from the scheme.js maths in Node");
+  // The query moved to one shared file so the combined portfolio reads the same cache.
+  assert.match(insights, /import \{ metricsQuery \} from "\.\.\/\.\.\/hooks\/portfolioMetricsQuery"/);
+  assert.match(code("src/hooks/portfolioMetricsQuery.js"), /nodeUrl\("\/portfolio-metrics"\)/, "risk metrics come from the scheme.js maths in Node");
   // QA I48 — the benchmark is the composite of the funds' own benchmarks; the Nifty 50 is only
   // the fallback when none of them has a series (was: always the Nifty 50).
   assert.match(insights, /benchmarkXirr\(orders, composite \? compositeCandles\(composite\) : nifty\)/);

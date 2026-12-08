@@ -1,9 +1,8 @@
 import React, { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
-import { postApiWithToken } from "../../api/api";
 import { fetchStockChart, fetchStockDetails } from "../../api/marketApi";
-import { nodeUrl } from "../../utils/nodeApi";
+import { metricsQuery } from "../../hooks/portfolioMetricsQuery";
 import { benchmarkXirr, compositeCandles, fundValue, stockValue } from "../../utils/portfolioAnalytics";
 
 /**
@@ -26,15 +25,6 @@ const toHoldings = (rows) =>
   rows
     .filter((f) => Number(f.units) > 0)
     .map((f) => ({ isin: f.scheme_isin || "", scheme_code: f.scheme_bse_code || "", name: f.scheme_name, category: f.scheme_category || "", units: Number(f.units) }));
-
-const metricsQuery = (holdings) => ({
-  queryKey: ["portfolioMetrics", holdings],
-  queryFn: () => postApiWithToken(nodeUrl("/portfolio-metrics"), { holdings }, { silent: true }),
-  select: (res) => res?.data || null,
-  enabled: holdings.length > 0,
-  staleTime: 30 * 60 * 1000,
-  retry: false,
-});
 
 export default function PortfolioInsights({ allocation = [], funds = [], allFunds = null, stocks = [], orders = [], xirr = null, scopeLabel = "" }) {
   // ---- Return & drawdown (Audit #62), for the portfolio in view --------------------------

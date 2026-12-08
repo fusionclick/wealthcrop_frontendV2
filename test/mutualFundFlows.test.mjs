@@ -143,7 +143,7 @@ test("portfolio pies aggregate real holdings, not fixtures", () => {
     assert.match(src, /const allocation = useMemo\(/, `${file}: allocation must be derived`);
     // Audit #54 — DashBoardMF now derives it at market value, stocks included, through
     // allocationByMarketValue (unit-tested in portfolioAnalytics.test.mjs).
-    assert.match(src, /(funds\.forEach|combined\.rows\.forEach|allocationByMarketValue\(visibleFunds, visibleStocks\))/, `${file}: from real rows`);
+    assert.match(src, /(funds\.forEach|combined\.rows\.forEach|inView\.forEach|allocationByMarketValue\(visibleFunds, visibleStocks\))/, `${file}: from real rows`);
     assert.doesNotMatch(src, /allocation = \[\s*\{/, `${file}: no hardcoded allocation`);
   }
 });
