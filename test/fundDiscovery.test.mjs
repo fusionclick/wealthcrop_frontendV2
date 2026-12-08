@@ -259,11 +259,12 @@ test("QA I65 — Funds Directory: count and sort, data-backed curated rows, filt
   // "View all" lands on the directory with that category and sort, which the URL effect applies.
   assert.match(ex, /\?collection=\$\{c\.collection\}/);
   assert.match(ex, /if \(SORTS\.some\(\(\[v\]\) => v && v === params\.get\("sort"\)\)\) setSort/);
-  // Filters sit in a native collapsible panel that says how many are on.
-  const panel = ex.slice(ex.indexOf("<details"), ex.indexOf("</details>"));
-  assert.match(panel, /<summary[\s\S]*activeFilters/);
+  // Owner 2026-12-08 (Cherry layout) — filters are a sidebar from xl up; below that they fold
+  // behind a button that says how many are on.
+  assert.match(ex, /onClick=\{\(\) => setFiltersOpen\(\(v\) => !v\)\}[\s\S]*?Filter &amp; Refine Schemes\{activeFilters \?/);
+  const panel = ex.slice(ex.indexOf("<aside\n"), ex.lastIndexOf("</aside>"));
+  assert.match(panel, /filtersOpen \? "" : "hidden"\} xl:block/);
   assert.match(panel, /FILTER_GROUPS\.map/);
-  assert.match(panel, /Filter &amp; Refine Schemes/);
 });
 
 test("MH2 — curated-row pickers keep only what the row promises", async () => {

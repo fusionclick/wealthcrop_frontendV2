@@ -18,7 +18,7 @@ import { DEFAULT_RISK_POLICY, allowedRiskLevels, canonicalRisk, serverSuitabilit
 import FaqList from "../../components/FaqList";
 import { fetchNfos, NfoCard } from "../NFO";
 import { groupNfos } from "../../utils/nfo";
-import { Rocket } from "lucide-react";
+import { ArrowDown, ArrowUp, Rocket, SlidersHorizontal, Star } from "lucide-react";
 
 const PAGE_SIZE = 20;
 // Collections are quick filters on the list below (the server's `category` slug). The set
@@ -47,8 +47,8 @@ const FILTER_GROUPS = [
   {
     title: "Category",
     filters: [
-      { key: "schemeCategory", label: "Category", facet: "category", any: "All categories" },
-      { key: "subCategory", label: "Sub-category", facet: "sub", any: "All sub-categories" },
+      { key: "schemeCategory", label: "Category", facet: "category", any: "All categories", chips: true },
+      { key: "subCategory", label: "Sub-category", facet: "sub", any: "All sub-categories", list: true },
       { key: "amc", label: "AMC", options: [["", "All AMCs"], ...TOP_AMCS.map(([label, term]) => [term, label])] },
     ],
   },
@@ -60,6 +60,7 @@ const FILTER_GROUPS = [
       {
         key: "risk",
         label: "Risk",
+        chips: true,
         options: [
           ["", "Any risk"],
           ["Low", "Low"],
@@ -185,9 +186,6 @@ const filtersFromUrl = (params) => ({
   amc: params.get("amc") || "",
 });
 
-
-/** "Min ₹500 (platform)" — Audit #2: a minimum only the platform set says so. */
-const minLabel = (amount, source) => `Min ₹${amount}${source === "platform" ? " (platform)" : ""}`;
 
 /** Section heading + optional "View all" — Kotak har row par yehi rakhta hai. */
 const SectionHead = ({ title, accent, subtitle, to }) => (
@@ -345,6 +343,10 @@ const ExploreMF = () => {
   // Sorting now happens server-side over the whole filtered catalogue and comes back
   // already ordered, so this page renders what it was given.
   const shown = funds;
+
+  // Below xl the sidebar folds away behind a button, so the list starts near the top (QA I65).
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [subSearch, setSubSearch] = useState("");
 
   const setFilter = (key, value) => {
     setPage(0);
@@ -630,24 +632,40 @@ const ExploreMF = () => {
         </div>
       </div>
 
-      {/* QA I65 — the filters fold away so the directory list starts near the top on a phone. */}
-      <details className="mb-5">
-        <summary className="cursor-pointer select-none mb-3 text-sm font-medium text-slate-700 dark:text-[var(--text-primary)]">
-          Filter &amp; Refine Schemes{activeFilters ? ` (${activeFilters} active)` : ""}
-        </summary>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <button
+        type="button"
+        onClick={() => setFiltersOpen((v) => !v)}
+        aria-expanded={filtersOpen}
+        className="xl:hidden mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-[var(--border-color)] text-sm font-medium text-slate-700 dark:text-[var(--text-primary)]"
+      >
+        <SlidersHorizontal size={16} /> Filter &amp; Refine Schemes{activeFilters ? ` (${activeFilters} active)` : ""}
+      </button>
+
+      {/* Owner 2026-12-08 — Kotak Cherry's layout: filters in a left sidebar (chips, a searchable
+          sub-category list), the funds as rows with NAV / return / risk columns beside them. */}
+      <div className="xl:grid xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-6 xl:items-start">
+      <aside
+        className={`${filtersOpen ? "" : "hidden"} xl:block mb-5 xl:mb-0 xl:sticky xl:top-24 rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-4 space-y-5`}
+      >
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">
+            Filters
+            {activeFilters > 0 && (
+              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] text-white">{activeFilters}</span>
+            )}
+          </p>
+          <button type="button" onClick={clearAll} disabled={!narrowed} className="text-xs font-medium text-blue-700 dark:text-blue-400 disabled:opacity-40">
+            Clear all
+          </button>
+        </div>
         {FILTER_GROUPS.map((group) => (
-          <fieldset
-            key={group.title}
-            className="rounded-lg border border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] px-3 pb-3 pt-1"
-          >
-            <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)]">
-              {group.title}
-            </legend>
-            <div className="flex flex-wrap items-center gap-2">
-              {group.filters.map((f) =>
-                f.input ? (
-                  <label key={f.key} className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[var(--text-secondary)]">
+          <section key={group.title}>
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-[var(--text-secondary)]">{group.title}</h3>
+            <div className="space-y-3">
+              {group.filters.map((f) => {
+                const opts = f.input ? [] : optionsFor(f);
+                const control = f.input ? (
+                  <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[var(--text-secondary)]">
                     <input
                       type="number"
                       min="0"
@@ -657,7 +675,7 @@ const ExploreMF = () => {
                       placeholder={f.placeholder}
                       value={filters[f.key]}
                       onChange={(e) => setFilter(f.key, e.target.value)}
-                      className={`w-28 ${filterClass(f)}`}
+                      className={`w-24 ${filterClass(f)}`}
                     />
                     {f.suffix}
                     {f.presets && (
@@ -668,32 +686,85 @@ const ExploreMF = () => {
                       </datalist>
                     )}
                   </label>
+                ) : f.chips ? (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={f.label}>
+                    {opts
+                      .filter(([value]) => value)
+                      .map(([value, label]) => {
+                        const on = filters[f.key] === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setFilter(f.key, on ? "" : value)}
+                            className={`px-2.5 py-1 rounded-full border text-xs transition ${
+                              on
+                                ? "bg-blue-600 border-blue-600 text-white"
+                                : "border-slate-200 dark:border-[var(--border-color)] text-slate-600 dark:text-[var(--text-secondary)] hover:border-blue-400"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                  </div>
+                ) : f.list ? (
+                  // ponytail: one sub-category at a time (the server filters on one); ticking
+                  // another replaces it. Multi-select needs `subCategory` to take a list.
+                  <div>
+                    <input
+                      type="search"
+                      aria-label={`Search ${f.label}`}
+                      placeholder="Search by name..."
+                      value={subSearch}
+                      onChange={(e) => setSubSearch(e.target.value)}
+                      className="w-full border rounded-xl px-3 py-1.5 text-sm border-slate-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--white-10)]"
+                    />
+                    <div className="mt-2 max-h-44 overflow-y-auto space-y-1.5 pr-1">
+                      {opts
+                        .filter(([value, label]) => value && label.toLowerCase().includes(subSearch.trim().toLowerCase()))
+                        .map(([value, label]) => {
+                          const on = filters[f.key] === value;
+                          return (
+                            <label key={value} className="flex items-start gap-2 text-sm text-slate-700 dark:text-[var(--text-primary)] cursor-pointer">
+                              <input type="checkbox" checked={on} onChange={() => setFilter(f.key, on ? "" : value)} className="mt-0.5 accent-blue-600" />
+                              {label}
+                            </label>
+                          );
+                        })}
+                      {!subOptions.length && <p className="text-xs text-slate-500 dark:text-[var(--text-secondary)]">None to show</p>}
+                    </div>
+                  </div>
                 ) : (
                   <select
-                    key={f.key}
                     aria-label={f.label}
                     value={filters[f.key]}
                     onChange={(e) => setFilter(f.key, e.target.value)}
-                    className={filterClass(f)}
+                    className={`w-full ${filterClass(f)}`}
                   >
-                    {optionsFor(f).map(([value, label]) => (
+                    {opts.map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
                   </select>
-                )
-              )}
+                );
+                return (
+                  <div key={f.key}>
+                    {group.filters.length > 1 && !f.input && (
+                      <p className="mb-1 text-xs text-slate-500 dark:text-[var(--text-secondary)]">{f.label}</p>
+                    )}
+                    {control}
+                  </div>
+                );
+              })}
             </div>
-          </fieldset>
+          </section>
         ))}
-      </div>
-      </details>
+      </aside>
 
-      {/* Kotak Neo ka scheme list: card grid nahi, ek hi container me dense rows
-          jo hairline se alag hoti hain. Har row — AMC mark, naam + meta, aur
-          dayen taraf NAV. Grid me 4 columns par naam do lines me toot te the aur
-          NAV har card me alag jagah baithti thi; list me sab ek axis par aata hai. */}
+      <div className="min-w-0">
       {isLoading ? (
         FundListSkeleton()
       ) : (
@@ -712,33 +783,52 @@ const ExploreMF = () => {
                 >
                   <AmcMark name={fund.name} className="h-9 w-9 shrink-0" />
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[9rem] flex-1">
                     <p className="text-sm font-medium leading-snug line-clamp-2 text-slate-900 dark:text-[var(--text-primary)]">
                       {titleCase(fund.name) || "—"}
                     </p>
                     {/* Audit #1 — the ISIN, small, under the name: what the investor sees on their CAS. */}
-                    <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5 line-clamp-1">
-                      {fund.scheme_isin && <span className="font-mono">{fund.scheme_isin} · </span>}
-                      {fund.subType || fund.category || "Mutual Fund"}
+                    <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5 line-clamp-1 flex items-center gap-1.5">
+                      {fund.fundRating > 0 && (
+                        <span className="inline-flex text-amber-400" aria-label={`Rated ${fund.fundRating} of 5`}>
+                          {[1, 2, 3, 4, 5].map((i) => (
+                            <Star key={i} size={10} fill={i <= fund.fundRating ? "currentColor" : "none"} />
+                          ))}
+                        </span>
+                      )}
+                      <span className="truncate">
+                        {fund.scheme_isin && <span className="font-mono">{fund.scheme_isin} · </span>}
+                        {fund.subType || fund.category || "Mutual Fund"}
+                      </span>
                     </p>
-                    <FundBadges fund={fund} className="mt-1.5" />
+                    <FundBadges fund={fund} showRisk={false} showTxn={false} className="mt-1.5" />
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">
-                      {navLabel(fund, navs)}
-                    </p>
-                    {/* Returns on the card at last: the list rows carried `returns: null` for
-                        every scheme until the enrichment pass started filling them. */}
-                    {fund.returns?.["3Y"] != null ? (
-                      <p className="text-[11px] mt-0.5 text-emerald-600 dark:text-emerald-400">
-                        {fmtPct(fund.returns["3Y"], { annualised: true })} · 3Y
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5">
-                        {fund.minLumpsum ? minLabel(fund.minLumpsum, fund.minSource?.lumpsum) : navDate(fund, navs) || ""}
-                      </p>
-                    )}
+                  {/* Columns: NAV, the return for the period picked in the filters, risk. */}
+                  <div className="hidden lg:block w-28 shrink-0 text-right">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-[var(--text-primary)]">{navLabel(fund, navs)}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)] mt-0.5">{navDate(fund, navs) || ""}</p>
+                  </div>
+                  {(() => {
+                    const p = filters.returnPeriod;
+                    const r = fund.returns?.[p];
+                    return (
+                      <div className="w-24 shrink-0 text-right">
+                        <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">{p} return</p>
+                        <p
+                          className={`text-sm font-semibold inline-flex items-center gap-0.5 ${
+                            r == null ? "text-slate-400" : r >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                          }`}
+                        >
+                          {r != null && (r >= 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
+                          {r == null ? "—" : fmtPct(Math.abs(r))}
+                        </p>
+                      </div>
+                    );
+                  })()}
+                  <div className="hidden sm:block w-28 shrink-0">
+                    <p className="text-[11px] text-slate-500 dark:text-[var(--text-secondary)]">Risk</p>
+                    <p className="text-sm text-slate-900 dark:text-[var(--text-primary)]">{fund.risk || "—"}</p>
                   </div>
 
                   <MdChevronRight className="text-xl shrink-0 text-slate-400 dark:text-[var(--text-secondary)]" />
@@ -812,6 +902,8 @@ const ExploreMF = () => {
           </button>
         </div>
       )}
+      </div>
+      </div>
 
       {/* SP1 — the operational FAQs on the fund list too. */}
       <FaqList className="mt-10" />
