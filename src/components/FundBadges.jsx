@@ -77,10 +77,11 @@ export function TxnBadges({ txn, className = "" }) {
 
 // Audit #11 — no Physical / Demat wording reaches the investor: physical is the platform's
 // silent default, so the "PHYSICAL ONLY" pill that used to sit here is gone.
-export default function FundBadges({ fund, className = "", showTxn = true }) {
+// showRisk={false}: the Explore list has its own Risk column.
+export default function FundBadges({ fund, className = "", showTxn = true, showRisk = true }) {
   const sip = fund?.sip_allowed;
   const plan = fund?.plan;
-  const risk = fund?.risk;
+  const risk = showRisk ? fund?.risk : null;
   const payout = fund?.payout;
   const lockIn = fund?.lockIn?.label;
   // Set by an admin in the Fund Catalogue, not by BSE. null means nobody classified it.
