@@ -7,7 +7,6 @@ import {
 } from "react-router-dom";
 import Footer from "./components/Footer";
 import CompactFooter from "./components/CompactFooter";
-import FaqList from "./components/FaqList";
 import DistributorIdentity from "./components/DistributorIdentity";
 import { goToAppHost } from "./utils/appHost";
 import WebsiteAccessGate from "./components/WebsiteAccessGate";
@@ -120,9 +119,6 @@ const PUBLIC_LEGAL_ROUTES = ["/terms", "/privacy", "/investor-charter", "/commis
 // Onboarding screens ek viewport me rehni chahiye — footer/disclaimer wahan sirf
 // scroll banate hain. Wahi routes jinme PIN gate nahi lagta.
 const CHROME_FREE_ROUTES = PIN_FREE_ROUTES;
-// SP1 — FAQs on every page. These pages already render the full list in their body.
-const HAS_OWN_FAQS = /^\/(support$|user\/mutual_fund\/explore|mutual_fund\/IN[A-Z0-9]{10})/i;
-
 import LoginPinModal from "./utils/LoginPinModal";
 import KycPrompt from "./components/kyc/KycPrompt";
 import ResetPassword from "./pages/ResetPassword";
@@ -722,16 +718,6 @@ useEffect(() => {
           compliance footer inside the signed-in portal (a token means the investor area: the
           marketing pages live on their own host, QA I76) and, per report p.35, on the phone's
           home page. */}
-      {/* SP1 — client p.13 "FAQs on every page": one collapsed line above whichever footer
-          renders; the onboarding routes stay one viewport, as above. */}
-      {!appEntry && !CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p)) && !HAS_OWN_FAQS.test(pathname) && (
-        <details className="w-full max-w-7xl mx-auto px-4 md:px-6 my-6">
-          <summary className="cursor-pointer text-lg font-semibold text-blue-950 dark:text-[var(--text-primary)]">
-            Frequently Asked Questions
-          </summary>
-          <FaqList title="" className="mt-3" />
-        </details>
-      )}
       {appEntry ? null : CHROME_FREE_ROUTES.some((p) => pathname.startsWith(p)) ? (
         <DistributorIdentity className="px-4 pb-6 text-center" />
       ) : token || (!isLg && showsTicker(pathname)) ? (

@@ -277,17 +277,12 @@ export function AppBanner() {
             ))}
           </ul>
           <div className="mt-8 flex flex-wrap gap-3">
-            {stores.map(([label, url, Icon]) =>
-              url ? (
-                <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-950 hover:bg-blue-900 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-sm font-semibold transition">
-                  <Icon size={18} /> {label}
-                </a>
-              ) : (
-                <span key={label} aria-disabled="true" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-950/60 dark:bg-blue-500/50 text-white text-sm font-semibold cursor-default">
-                  <Icon size={18} /> {label} <span className="text-xs font-medium opacity-80">· Coming soon</span>
-                </span>
-              )
-            )}
+            {/* No href (no app_store_url yet) = same look, but not a link: an <a> without href is inert. */}
+            {stores.map(([label, url, Icon]) => (
+              <a key={label} href={url || undefined} aria-disabled={!url || undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-950 hover:bg-blue-900 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-sm font-semibold transition">
+                <Icon size={18} /> {label}
+              </a>
+            ))}
           </div>
         </div>
         {/* Desktop only: a phone cannot scan its own screen. White in dark mode too, so scanners read it. */}
