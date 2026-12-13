@@ -44,6 +44,7 @@ import DataRights from "./pages/profile/DataRights";
 import UserOrder from "./pages/profile/order/UserOrder";
 import MutualFundOrder from "./pages/profile/order/MutualFundOrder";
 import Support from "./pages/Support";
+import PartnerOnboarding from "./pages/PartnerOnboarding";
 import Grievance from "./pages/Grievance";
 import Reports from "./pages/Reports";
 import AddMoney from "./pages/AddMoney";
@@ -570,6 +571,8 @@ useEffect(() => {
             <Route path="/support" element={<Support />} />
             {/* Client 2026-10-09 — the escalation matrix, public like any disclosure. */}
             <Route path="/grievance-redressal" element={<GrievanceRedressal />} />
+            {/* Client 2026-12-13 — footer "Partner Console": partner self-onboarding, approved in Admin. */}
+            <Route path="/partner-console" element={<PartnerOnboarding />} />
             <Route path="/terms" element={<LegalDocument document="terms" />} />
             <Route path="/privacy" element={<LegalDocument document="privacy" />} />
             <Route path="/investor-charter" element={<LegalDocument document="investor-charter" />} />

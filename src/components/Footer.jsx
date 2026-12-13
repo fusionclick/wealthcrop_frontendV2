@@ -30,6 +30,7 @@ const NAV = [
   ["Learning Center", "/learning-centre"],
   ["Blog & News", "/blogs"],
   ["All Calculators", "/calculators"],
+  ["Partner Console", "/partner-console"], // client 2026-12-13: partner onboarding
 ];
 
 const CATEGORIES = [
