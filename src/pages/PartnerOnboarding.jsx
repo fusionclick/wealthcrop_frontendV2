@@ -299,11 +299,6 @@ const PartnerOnboarding = () => {
             {footer(2, null, <button type="submit" disabled={sending || !decl.accuracy || !decl.rules} className={btnPrimary}>{sending ? "Submitting…" : "Submit Partner Onboarding"}</button>)}
           </>)}
         </form>
-
-        <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
-          <strong>{info?.entity || "Wealthcrop"}</strong>{platformArn && <> · AMFI-registered Mutual Fund Distributor ({platformArn})</>} · Regular Plans Only.
-          {" "}*Trail commission share up to 91% is subject to partner tier, active KYD/EUIN/ARN compliance, and AMC brokerage receipts.
-        </p>
       </main>
     </div>
   );
